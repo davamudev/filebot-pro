@@ -18,6 +18,6 @@
     "@fontsource-variable/roboto": "^5.2.5",
     "astro": "^7.4.13",
     "mdast-util-from-markdown": "^2.1.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   }
 }
