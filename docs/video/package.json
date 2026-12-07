@@ -14,15 +14,15 @@
     },
     "dependencies": {
         "@remotion/cli": "4.0.547",
-        "@remotion/google-fonts": "4.0.547",
-        "@remotion/transitions": "4.0.548",
+        "@remotion/google-fonts": "4.0.548",
+        "@remotion/transitions": "4.0.547",
         "lucide-react": "1.79.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
-        "remotion": "4.0.547"
+        "remotion": "4.0.548"
     },
     "devDependencies": {
-        "@types/react": "19.3.0",
+        "@types/react": "19.3.3",
         "typescript": "7.0.2"
     },
     "overrides": {
