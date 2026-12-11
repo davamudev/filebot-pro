@@ -16,7 +16,7 @@
         "@remotion/cli": "4.0.549",
         "@remotion/google-fonts": "4.0.549",
         "@remotion/transitions": "4.0.549",
-        "lucide-react": "1.79.0",
+        "lucide-react": "1.88.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "remotion": "4.0.549"
