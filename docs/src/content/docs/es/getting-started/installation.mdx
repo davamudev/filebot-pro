@@ -170,6 +170,26 @@ En un NAS Synology, instala el paquete `.spk` o ejecuta la imagen Docker, consul
 En Linux, los archivos de vídeo y subtítulos también muestran **FileBot Pro** en **Abrir con**, y la aplicación usa
 el diálogo de archivos de tu escritorio si está instalado `zenity` (GNOME y la mayoría) o `kdialog` (KDE).
 
+### Flatpak (paquete de la comunidad)
+
+[FlatPark](https://flatpark.org/apps/dev.davamu.filebotpro/) ofrece FileBot Pro como Flatpak para Linux x64.
+Reempaqueta sin cambios el zip portable oficial de Linux y lo ejecuta en el sandbox de Flatpak:
+
+```bash
+flatpak --user remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak --user install flatpark dev.davamu.filebotpro
+flatpak run dev.davamu.filebotpro
+```
+
+El sandbox solo ve algunas carpetas (Descargas, Vídeos, Música y unidades extraíbles). Para darle acceso a otra:
+`flatpak override --user --filesystem=~/Media dev.davamu.filebotpro`. MediaInfo y fpcalc no vienen incluidos.
+
+:::caution[No lo mantiene FileBot Pro]
+Este paquete lo crea y lo mantiene la comunidad, de forma independiente a este proyecto. Las versiones nuevas pueden
+tardar más en llegar que a la página de versiones. Los problemas del propio paquete se reportan en
+[FlatPark](https://github.com/flatpark/flatpark), y los de la aplicación, [aquí](https://github.com/davamudev/filebot-pro/issues).
+:::
+
 Para compilar FileBot Pro tú mismo, consulta [compilar desde el código](/es/development/building/).
 
 En el primer arranque aparece la pantalla de bienvenida. Ciérrala o sigue el enlace a
