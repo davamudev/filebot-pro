@@ -14,7 +14,7 @@
     },
     "dependencies": {
         "@remotion/cli": "4.0.549",
-        "@remotion/google-fonts": "4.0.549",
+        "@remotion/google-fonts": "4.0.550",
         "@remotion/transitions": "4.0.549",
         "lucide-react": "1.91.0",
         "react": "19.3.1",
