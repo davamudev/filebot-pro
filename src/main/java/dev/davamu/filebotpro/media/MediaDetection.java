@@ -358,6 +358,7 @@ public class MediaDetection {
 		SeriesNameMatcher strictSeriesNameMatcher = getSeriesNameMatcher(true);
 
 		// cross-reference known series names against file structure
+		Set<String> indexMatches = new HashSet<String>();
 		try {
 			Set<String> folders = new LinkedHashSet<String>();
 			Set<String> filenames = new LinkedHashSet<String>();
@@ -409,6 +410,7 @@ public class MediaDetection {
 				// trust terms matched by 0-stance
 				unids.addAll(matches);
 			}
+			indexMatches.addAll(matches);
 		} catch (Exception e) {
 			debug.warning("Failed to match folder structure: " + e);
 		}
@@ -459,9 +461,36 @@ public class MediaDetection {
 
 		debug.finest(format("Match Series Name => %s %s", unids, queries));
 
-		List<String> querySet = getUniqueQuerySet(unids, queries);
+		List<String> querySet = dropTruncatedIndexMatches(getUniqueQuerySet(unids, queries), indexMatches);
 		debug.finest(format("Query Series => %s", querySet));
 		return querySet;
+	}
+
+	/**
+	 * Drop names found in the series index that are only the start of a longer detected name (e.g. "La Casa" for "La casa
+	 * de empeños"), which happens when the full title is not in the index.
+	 */
+	private static List<String> dropTruncatedIndexMatches(List<String> querySet, Set<String> indexMatches) {
+		if (indexMatches.isEmpty() || querySet.size() < 2) {
+			return querySet;
+		}
+
+		Function<String, String> normalize = s -> normalizePunctuation(s).toLowerCase().trim();
+		List<String> names = querySet.stream().map(normalize).collect(toList());
+
+		return querySet.stream().filter(q -> {
+			if (!indexMatches.contains(q)) {
+				return true;
+			}
+			String prefix = normalize.apply(q) + " ";
+			return names.stream().noneMatch(n -> n.startsWith(prefix) && isSignificantTail(n.substring(prefix.length())));
+		}).collect(toList());
+	}
+
+	private static boolean isSignificantTail(String tail) {
+		// a year or a short country code (e.g. "Doctor Who 2005", "The Office US") does not make another series name
+		String[] words = tail.trim().split("\\s+");
+		return words.length >= 2 || (words[0].length() >= 4 && !words[0].matches("\\d+"));
 	}
 
 	public static List<String> matchSeriesMappings(Collection<File> files) {

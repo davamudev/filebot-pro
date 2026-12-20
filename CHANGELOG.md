@@ -2,6 +2,12 @@
 
 All notable changes to FileBot Pro.
 
+## [Unreleased]
+
+### Fixed
+
+- Series whose title starts like another known series (e.g. "La casa de empeños") are no longer searched by the shorter name.
+
 ## [1.5.0] - 2026-11-26
 
 ### Added
