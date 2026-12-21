@@ -282,7 +282,7 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 			// multiple results have been found, user must select one
 			SelectDialog<SearchResult> selectDialog = new SelectDialog<SearchResult>(parent, options, thumbnail, true, false, header.getText().isEmpty() ? null : header);
 			selectDialog.setTitle(provider.getIdentifier());
-			selectDialog.getMessageLabel().setText("<html>Select best match for \"<b>" + escapeHTML(query) + "</b>\":</html>");
+			selectDialog.getMessageLabel().setText("<html>" + dev.davamu.filebotpro.ui.i18n.Messages.tr("Select best match for") + " <b>\"" + escapeHTML(query) + "\"</b>:</html>");
 			selectDialog.getCancelAction().putValue(Action.NAME, "Skip");
 			selectDialog.pack();
 

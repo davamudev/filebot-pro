@@ -145,6 +145,8 @@ public class SelectDialog<T> extends JDialog {
 		c.setLayout(new MigLayout("insets 1.5mm 1.5mm 2.7mm 1.5mm, nogrid, novisualpadding, fill", "", header == null ? "[pref!][pref!][fill][pref!]" : "[min!][min!][pref!][fill][pref!]"));
 
 		if (header != null) {
+			// what the selection is for (e.g. a file name) is data
+			header.putClientProperty(dev.davamu.filebotpro.ui.i18n.Translator.KEEP, dev.davamu.filebotpro.ui.i18n.Translator.ALL);
 			c.add(header, "wmin 150px, hmin pref, growx, wrap");
 		}
 		c.add(messageLabel, "wmin 150px, hmin pref, growx, wrap");

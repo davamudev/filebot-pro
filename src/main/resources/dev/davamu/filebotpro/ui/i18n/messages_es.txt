@@ -1,0 +1,1818 @@
+# FileBot Pro en español
+#
+# Cada bloque son dos líneas: el texto en inglés tal como está en el código y su traducción. Los bloques se separan
+# con una línea en blanco. %s y %d son valores que cambian (un nombre, un número); \n es un salto de línea.
+# Un texto que no está aquí se muestra en inglés.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# General
+# ---------------------------------------------------------------------------------------------------------------------
+
+Close
+Cerrar
+
+Cancel
+Cancelar
+
+Save
+Guardar
+
+Open
+Abrir
+
+Copy
+Copiar
+
+Remove
+Quitar
+
+Clear
+Borrar
+
+Clear All
+Borrar todo
+
+Add
+Añadir
+
+Apply
+Aplicar
+
+Select
+Seleccionar
+
+Search
+Buscar
+
+Find
+Buscar
+
+Filter
+Filtrar
+
+Name
+Nombre
+
+Title
+Título
+
+File
+Archivo
+
+Files
+Archivos
+
+Folder
+Carpeta
+
+Folders
+Carpetas
+
+Path
+Ruta
+
+Size
+Tamaño
+
+Date
+Fecha
+
+Language
+Idioma
+
+Languages
+Idiomas
+
+All Languages
+Todos los idiomas
+
+Recently used
+Usados hace poco
+
+Source
+Fuente
+
+History
+Historial
+
+Status
+Estado
+
+Network
+Cadena
+
+Overview
+Sinopsis
+
+First Aired
+Primera emisión
+
+Duration
+Duración
+
+Runtime
+Duración
+
+Season
+Temporada
+
+Season %d
+Temporada %d
+
+All Seasons
+Todas las temporadas
+
+Episode
+Episodio
+
+Episodes
+Episodios
+
+Movie
+Película
+
+Music
+Música
+
+Video
+Vídeo
+
+Subtitle
+Subtítulo
+
+Subtitles
+Subtítulos
+
+Archive
+Archivo comprimido
+
+Archives
+Archivos comprimidos
+
+Other
+Otros
+
+Default
+Por defecto
+
+None
+Ninguno
+
+Automatic
+Automático
+
+Options
+Opciones
+
+Settings
+Ajustes
+
+Advanced
+Avanzado
+
+Help
+Ayuda
+
+Website
+Sitio web
+
+Download
+Descargar
+
+Later
+Más tarde
+
+Loading …
+Cargando …
+
+Cancelled
+Cancelado
+
+Next
+Siguiente
+
+Previous
+Anterior
+
+Next Page
+Página siguiente
+
+Previous Page
+Página anterior
+
+Next Item
+Elemento siguiente
+
+Previous Item
+Elemento anterior
+
+Run
+Ejecutar
+
+Load
+Cargar
+
+Import
+Importar
+
+Export
+Exportar
+
+Skip
+Omitir
+
+Replace
+Reemplazar
+
+Continue
+Continuar
+
+Override
+Sobrescribir
+
+Undo
+Deshacer
+
+Revert
+Revertir
+
+Test
+Probar
+
+Reveal
+Mostrar en la carpeta
+
+Move Up
+Subir
+
+Move Down
+Bajar
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Ventana principal, menús y paneles
+# ---------------------------------------------------------------------------------------------------------------------
+
+Rename
+Renombrar
+
+List
+Lista
+
+Match your files with movie, episode and music data, then rename them all at once.
+Empareja tus archivos con datos de películas, episodios y música, y renómbralos todos a la vez.
+
+Browse and export episode lists from online databases.
+Consulta y exporta listas de episodios de las bases de datos en línea.
+
+Search and download subtitles for your videos.
+Busca y descarga subtítulos para tus vídeos.
+
+Create and verify SFV, MD5 and SHA checksum files.
+Crea y comprueba archivos de verificación SFV, MD5 y SHA.
+
+Inspect media properties, extract archives and organize folders.
+Consulta las propiedades de los medios, extrae archivos comprimidos y ordena carpetas.
+
+Generate numbered lists of names with format expressions.
+Genera listas numeradas de nombres con expresiones de formato.
+
+Appearance
+Apariencia
+
+Follow system
+Como el sistema
+
+Light
+Claro
+
+Dark
+Oscuro
+
+Orange
+Naranja
+
+Blue
+Azul
+
+Green
+Verde
+
+Teal
+Turquesa
+
+Violet
+Violeta
+
+Pink
+Rosa
+
+Red
+Rojo
+
+Getting Started
+Primeros pasos
+
+Format Expressions
+Expresiones de formato
+
+FAQ
+Preguntas frecuentes
+
+Troubleshooting
+Solución de problemas
+
+Command palette…
+Paleta de comandos…
+
+Command Palette
+Paleta de comandos
+
+Type a command
+Escribe un comando
+
+Command
+Comando
+
+Commands
+Comandos
+
+Preferences…
+Preferencias…
+
+Preferences
+Preferencias
+
+Watch folders…
+Carpetas vigiladas…
+
+Watch Folders…
+Carpetas vigiladas…
+
+Watch Folders
+Carpetas vigiladas
+
+Show welcome screen
+Mostrar la bienvenida
+
+System properties…
+Propiedades del sistema…
+
+System Properties
+Propiedades del sistema
+
+Save diagnostic report…
+Guardar informe de diagnóstico…
+
+Save diagnostic report
+Guardar informe de diagnóstico
+
+Export user data…
+Exportar datos de usuario…
+
+Export user data
+Exportar datos de usuario
+
+Restore user data…
+Restaurar datos de usuario…
+
+Restore user data
+Restaurar datos de usuario
+
+Check for updates at startup
+Buscar actualizaciones al iniciar
+
+Update detection data weekly
+Actualizar los datos de detección cada semana
+
+Download new movie, series, anime and disc indexes about once a week (applied on the next start)
+Descarga índices nuevos de películas, series, anime y discos más o menos una vez por semana (se aplican en el siguiente inicio)
+
+Diagnostic report saved to %s. It contains the names of the files in your logs: have a look before you share it.
+Informe de diagnóstico guardado en %s. Contiene los nombres de archivo de tus registros: revísalo antes de compartirlo.
+
+Settings, presets and history exported to %s
+Ajustes, presets e historial exportados a %s
+
+Failed to export user data: %s
+No se pudieron exportar los datos de usuario: %s
+
+Settings and presets will be replaced and the history will be merged.\nRestart the application afterwards to apply all settings.\n\nOnly restore backups you made yourself: a backup can change system properties and API keys.
+Se reemplazarán los ajustes y los presets, y el historial se combinará.\nReinicia después la aplicación para aplicar todos los ajustes.\n\nRestaura solo copias que hayas hecho tú: una copia puede cambiar las propiedades del sistema y las claves API.
+
+User data restored. Please restart the application.
+Datos de usuario restaurados. Reinicia la aplicación.
+
+Failed to restore user data: %s
+No se pudieron restaurar los datos de usuario: %s
+
+Remove '%s' command…
+Quitar el comando «%s»…
+
+Install '%s' command…
+Instalar el comando «%s»…
+
+About %s
+Acerca de %s
+
+Version %s
+Versión %s
+
+Data sources
+Fuentes de datos
+
+%s uses data and artwork from these services:
+%s usa datos e imágenes de estos servicios:
+
+Clear Cache
+Borrar la caché
+
+Cache has been cleared
+Se ha borrado la caché
+
+Open Script Editor
+Abrir el editor de scripts
+
+Open Documentation
+Abrir la documentación
+
+Go to %s
+Ir a %s
+
+Update available
+Actualización disponible
+
+Skip this version
+Omitir esta versión
+
+Drop your files
+Suelta tus archivos
+
+Drag movies, episodes or whole folders into the Rename panel.
+Arrastra películas, episodios o carpetas enteras al panel Renombrar.
+
+Match
+Emparejar
+
+Pick a database and FileBot Pro finds the matching movie or episode.
+Elige una base de datos y FileBot Pro encuentra la película o el episodio.
+
+Preview the new names, tweak the format and rename everything at once.
+Revisa los nombres nuevos, ajusta el formato y renómbralo todo a la vez.
+
+Welcome
+Bienvenida
+
+Welcome to %s
+Te damos la bienvenida a %s
+
+Maybe later
+Quizá más tarde
+
+Open the getting started guide
+Abrir la guía de primeros pasos
+
+Select and remember for next time
+Seleccionar y recordar para la próxima vez
+
+Select once and ask again next time
+Seleccionar esta vez y volver a preguntar
+
+System properties saved. Please restart the application.
+Propiedades del sistema guardadas. Reinicia la aplicación.
+
+Invalid system properties: %s
+Propiedades del sistema no válidas: %s
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Panel Renombrar
+# ---------------------------------------------------------------------------------------------------------------------
+
+Original Files
+Archivos originales
+
+New Names
+Nombres nuevos
+
+Drop files and folders here
+Suelta aquí archivos y carpetas
+
+Fetch data to see the new names
+Busca los datos para ver los nombres nuevos
+
+Fetch Data
+Buscar datos
+
+Fetch & Match Data
+Buscar y emparejar datos
+
+Match against TV, movie and music databases
+Empareja con bases de datos de series, películas y música
+
+Cancel (Esc)
+Cancelar (Esc)
+
+Cancel Fetch Data
+Cancelar la búsqueda de datos
+
+Fetch data has been cancelled
+Se ha cancelado la búsqueda de datos
+
+Episode Mode:
+Modo episodios:
+
+Movie Mode:
+Modo películas:
+
+Music Mode:
+Modo música:
+
+Smart Mode:
+Modo inteligente:
+
+Options:
+Opciones:
+
+Autodetect
+Detección automática
+
+Plain File Mode
+Modo archivo simple
+
+Local Xattr Mode
+Modo atributos guardados
+
+Match Mode
+Modo de emparejado
+
+Opportunistic
+Flexible
+
+Strict
+Estricto
+
+Episode Order
+Orden de episodios
+
+Airdate
+Emisión
+
+Absolute
+Absoluto
+
+Rename Options
+Opciones de renombrado
+
+Extension:
+Extensión:
+
+Preserve
+Conservar
+
+Action:
+Acción:
+
+Format Only:
+Solo formato:
+
+Edit Format
+Editar formato
+
+Edit Match
+Editar coincidencia
+
+Edit Name
+Editar nombre
+
+Edit All Names
+Editar todos los nombres
+
+Edit All Names …
+Editar todos los nombres …
+
+Enter Name:
+Escribe el nombre:
+
+Exclude Selected Items
+Excluir los elementos seleccionados
+
+Undo Last Rename
+Deshacer el último renombrado
+
+Toggle Match Details
+Mostrar u ocultar los detalles
+
+Match Details
+Detalles de la coincidencia
+
+Copy Debug Information
+Copiar información de depuración
+
+Match model has been copied to clipboard
+El modelo de coincidencias se ha copiado al portapapeles
+
+Match model is empty
+El modelo de coincidencias está vacío
+
+Match …
+Emparejar …
+
+Rename …
+Renombrar …
+
+Match %d Selected Items
+Emparejar %d elementos seleccionados
+
+Match %s
+Emparejar %s
+
+Set Attributes
+Guardar atributos
+
+Stored %s in the attributes of [%s]
+Se ha guardado %s en los atributos de [%s]
+
+Failed to set attributes
+No se pudieron guardar los atributos
+
+Move [%s] to the trash?
+¿Mover [%s] a la papelera?
+
+Moved [%s] to the trash
+[%s] se ha movido a la papelera
+
+Failed to move file to trash
+No se pudo mover el archivo a la papelera
+
+Move to Trash
+Mover a la papelera
+
+Rename File
+Renombrar archivo
+
+File already exists: %s
+El archivo ya existe: %s
+
+Failed to rename file
+No se pudo renombrar el archivo
+
+Failed to open file
+No se pudo abrir el archivo
+
+Edit Presets
+Editar presets
+
+New Preset …
+Nuevo preset …
+
+Preset Name:
+Nombre del preset:
+
+My Preset
+Mi preset
+
+Add Default Presets
+Añadir los presets por defecto
+
+Open History
+Abrir el historial
+
+No files have been selected.
+No se ha seleccionado ningún archivo.
+
+Try Opportunistic Mode
+Probar el modo flexible
+
+Try Absolute Order
+Probar el orden absoluto
+
+Select Manually
+Seleccionar a mano
+
+Load Files
+Cargar archivos
+
+Select Folders
+Seleccionar carpetas
+
+Select Files
+Seleccionar archivos
+
+Align Up
+Alinear hacia arriba
+
+Align Down
+Alinear hacia abajo
+
+Disc
+Disco
+
+MISSING EXTENSION
+FALTA LA EXTENSIÓN
+
+Nothing to rename. New Names is empty. Please <Fetch Data> first.
+No hay nada que renombrar: no hay nombres nuevos. Usa antes «Buscar datos».
+
+Renaming files
+Renombrando archivos
+
+Saving rename history
+Guardando el historial de renombrados
+
+Deleting empty folders
+Borrando carpetas vacías
+
+Saving history and metadata
+Guardando historial y metadatos
+
+Test: all files already have their new name.
+Prueba: todos los archivos tienen ya su nombre nuevo.
+
+Original File
+Archivo original
+
+New Path
+Ruta nueva
+
+Nothing to undo.
+No hay nada que deshacer.
+
+File no longer exists
+El archivo ya no existe
+
+Original path is taken by another file
+La ruta original la ocupa otro archivo
+
+Select the rows without a match
+Selecciona las filas sin coincidencia
+
+Select the rows whose match does not fit the file name well
+Selecciona las filas cuya coincidencia no encaja bien con el nombre del archivo
+
+Select the rows whose original or new name contains the text
+Selecciona las filas cuyo nombre original o nuevo contiene el texto
+
+%d file  ·  %d new name
+%d archivo  ·  %d nombre nuevo
+
+%d file  ·  %d new names
+%d archivo  ·  %d nombres nuevos
+
+%d files  ·  %d new name
+%d archivos  ·  %d nombre nuevo
+
+%d files  ·  %d new names
+%d archivos  ·  %d nombres nuevos
+
+%d row without match
+%d fila sin coincidencia
+
+%d rows without match
+%d filas sin coincidencia
+
+%d match to check
+%d coincidencia por revisar
+
+%d matches to check
+%d coincidencias por revisar
+
+%d selected
+%d seleccionados
+
+Finding optimal alignment. This may take a while.
+Buscando la mejor alineación. Puede tardar un rato.
+
+Checking %d combinations...
+Comprobando %d combinaciones...
+
+Media
+Medio
+
+No media file selected
+No hay ningún archivo de medios seleccionado
+
+MediaInfo not available
+MediaInfo no está disponible
+
+Please identify the following files:
+Identifica estos archivos:
+
+Enter series name or id:
+Escribe el nombre o el id de la serie:
+
+Enter movie name or id:
+Escribe el nombre o el id de la película:
+
+Failed to identify some of the following files:
+No se pudieron identificar algunos de estos archivos:
+
+Fetch Episode List
+Buscar lista de episodios
+
+Fetch Movie Info
+Buscar datos de la película
+
+# Conflictos y validación
+
+Conflicts
+Conflictos
+
+Keep the current names of the conflicting files and rename all other files
+Deja como están los archivos en conflicto y renombra todos los demás
+
+Move the existing destination files to the trash and rename. If there is no trash, they are deleted permanently
+Mueve a la papelera los archivos que ya hay en el destino y renombra. Si no hay papelera, se borran para siempre
+
+Destination
+Destino
+
+New name is used by another file
+El nombre nuevo lo usa otro archivo
+
+Duplicate destination path
+Ruta de destino repetida
+
+Destination file already exists
+El archivo de destino ya existe
+
+Missing file extension
+Falta la extensión del archivo
+
+Failed to override destination file
+No se pudo sobrescribir el archivo de destino
+
+The new file name has no file extension. Fix it via Edit Format.
+El nombre nuevo no tiene extensión. Corrígelo con Editar formato.
+
+New name
+Nombre nuevo
+
+Renamed
+Renombrado
+
+Skipped
+Omitido
+
+Other rename
+Otro renombrado
+
+Overwrites
+Sobrescribe
+
+Another file in this batch currently has this name and is renamed too, so the order matters. Continue skips this file and keeps its current name. To rename it, change the format via Edit Format.
+Otro archivo de esta tanda tiene ahora este nombre y también se renombra, así que el orden importa. Continuar omite este archivo y le deja su nombre actual. Para renombrarlo, cambia el formato con Editar formato.
+
+A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.
+Ya existe un archivo con el nombre nuevo. Sobrescribir mueve el archivo existente a la papelera (o lo borra si no hay papelera) y lo reemplaza; Continuar omite este archivo.
+
+Illegal Characters
+Caracteres no válidos
+
+Validate
+Validar
+
+# Editar nombres
+
+Edit Names
+Editar nombres
+
+Column Edit
+Edición por columnas
+
+Regex
+Expresión regular
+
+Changes within the common prefix of all names apply to every name
+Los cambios dentro del prefijo común de todos los nombres se aplican a todos
+
+Replace All
+Reemplazar todo
+
+Names must not be empty
+Los nombres no pueden estar vacíos
+
+Invalid regular expression
+Expresión regular no válida
+
+# Editor de formato y bindings
+
+Syntax
+Sintaxis
+
+Examples
+Ejemplos
+
+Change Sample
+Cambiar el ejemplo
+
+Change Folder
+Cambiar la carpeta
+
+Select Folder
+Seleccionar carpeta
+
+Change Format
+Cambiar el formato
+
+Switch Mode
+Cambiar de modo
+
+Switch to %s Format
+Cambiar al formato de %s
+
+Use Format
+Usar formato
+
+Expression is empty
+La expresión está vacía
+
+Format value has been copied to clipboard
+El valor del formato se ha copiado al portapapeles
+
+Error message has been copied to clipboard
+El mensaje de error se ha copiado al portapapeles
+
+Illegal Sample
+Ejemplo no válido
+
+Info Object
+Objeto de datos
+
+Media File
+Archivo de medios
+
+Preview
+Vista previa
+
+Use Bindings
+Usar bindings
+
+Pending …
+Pendiente …
+
+Open MediaInfo
+Abrir MediaInfo
+
+Select Media File
+Seleccionar archivo de medios
+
+Expression
+Expresión
+
+Value
+Valor
+
+Parameter
+Parámetro
+
+# Presets
+
+Preset Editor
+Editor de presets
+
+Input Folder
+Carpeta de entrada
+
+Includes
+Incluye
+
+File Order
+Orden de los archivos
+
+Format
+Formato
+
+Datasource
+Fuente de datos
+
+Rename Action
+Acción de renombrado
+
+Shortcut
+Atajo
+
+Number key that applies this preset in the Rename panel
+Tecla numérica que aplica este preset en el panel Renombrar
+
+Select Input Folder
+Seleccionar la carpeta de entrada
+
+Open Format Editor
+Abrir el editor de formato
+
+Select Sample File
+Seleccionar un archivo de ejemplo
+
+List Files
+Listar archivos
+
+File Bindings
+Bindings del archivo
+
+No files selected
+No hay archivos seleccionados
+
+Invalid preset settings: %s
+Ajustes del preset no válidos: %s
+
+Save Preset
+Guardar preset
+
+Delete Preset
+Borrar preset
+
+# Historial
+
+Sequences
+Secuencias
+
+Elements
+Elementos
+
+A total of %d files have been renamed since %s.
+Se han renombrado %d archivos en total desde %s.
+
+Clear Filter
+Borrar el filtro
+
+Revert Selection
+Revertir la selección
+
+Change Directory
+Cambiar de carpeta
+
+Are you sure you want to revert %d file(s)?
+¿Seguro que quieres revertir %d archivo(s)?
+
+Some files are missing. Please select a different directory.
+Faltan algunos archivos. Selecciona otra carpeta.
+
+Failed to revert files: %s
+No se pudieron revertir los archivos: %s
+
+Failed to import history: %s
+No se pudo importar el historial: %s
+
+New Name
+Nombre nuevo
+
+Original Name
+Nombre original
+
+New Folder
+Carpeta nueva
+
+Original Folder
+Carpeta original
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Episodios, subtítulos, SFV, filtro y lista
+# ---------------------------------------------------------------------------------------------------------------------
+
+Search Results
+Resultados de la búsqueda
+
+TV Series
+Serie
+
+Number of Episodes
+Número de episodios
+
+Episode order
+Orden de episodios
+
+No episodes found
+No se han encontrado episodios
+
+Select a Show:
+Selecciona una serie:
+
+Send to
+Enviar a
+
+Double Episodes
+Episodios dobles
+
+Single Episodes
+Episodios sueltos
+
+Number of Subtitles
+Número de subtítulos
+
+Drop videos here to download their subtitles
+Suelta aquí vídeos para descargar sus subtítulos
+
+Select a Show / Movie:
+Selecciona una serie o película:
+
+Login
+Iniciar sesión
+
+Username
+Usuario
+
+User name
+Usuario
+
+Password
+Contraseña
+
+Register Account
+Crear una cuenta
+
+Register to download more than 5 subtitles per day
+Regístrate para descargar más de 5 subtítulos al día
+
+Upgrade Account
+Mejorar la cuenta
+
+Upgrade to increase your download quota
+Mejora la cuenta para descargar más
+
+Download Subtitles
+Descargar subtítulos
+
+Subtitle Naming
+Nombre de los subtítulos
+
+Replace existing subtitle files?
+¿Reemplazar los subtítulos que ya existen?
+
+Skip All
+Omitir todos
+
+No subtitles found
+No se han encontrado subtítulos
+
+No subtitles selected
+No hay subtítulos seleccionados
+
+Cancel selection
+Cancelar la selección
+
+Exact Search
+Búsqueda exacta
+
+Fuzzy Search
+Búsqueda aproximada
+
+Fetch
+Buscar
+
+Subtitle Viewer
+Visor de subtítulos
+
+Save Subtitles as ...
+Guardar subtítulos como ...
+
+Export Subtitles to Folder (SubRip / UTF-8)
+Exportar subtítulos a una carpeta (SubRip / UTF-8)
+
+Save As
+Guardar como
+
+Save as
+Guardar como
+
+Select Video Folder
+Seleccionar la carpeta de vídeos
+
+Please select your preferred subtitle language.
+Selecciona el idioma que prefieres para los subtítulos.
+
+Encoding
+Codificación
+
+Timing Offset
+Desfase
+
+Start
+Inicio
+
+End
+Fin
+
+Text
+Texto
+
+Checksums
+Sumas de verificación
+
+Select checksum column:
+Selecciona la columna de verificación:
+
+Drop files or checksum files here
+Suelta aquí archivos o archivos de verificación
+
+SFV, MD5 and SHA files are verified, all other files are hashed
+Los archivos SFV, MD5 y SHA se comprueban; de los demás se calcula la suma
+
+File not found
+Archivo no encontrado
+
+State
+Estado
+
+Total Progress
+Progreso total
+
+Total progress
+Progreso total
+
+Attributes
+Atributos
+
+Stored attributes
+Atributos guardados
+
+Select the features to apply and load files that have been renamed before
+Selecciona qué aplicar y carga archivos que ya se hayan renombrado
+
+Applied %s to %d files
+Se ha aplicado %s a %d archivos
+
+Apply %s to %d files
+Aplicar %s a %d archivos
+
+Artwork
+Imágenes
+
+Cover
+Portada
+
+Tags
+Etiquetas
+
+Finder Tags
+Etiquetas de Finder
+
+Download posters, backdrops and episode thumbnails
+Descarga pósteres, fondos y miniaturas de episodio
+
+Write cover.jpg for each folder, reusing local posters before downloading one
+Escribe cover.jpg en cada carpeta, reutilizando los pósteres locales antes de descargar uno
+
+Write .nfo files for Kodi, Plex, Emby and Jellyfin
+Escribe archivos .nfo para Kodi, Plex, Emby y Jellyfin
+
+Write a .url shortcut to the movie or series page
+Escribe un acceso .url a la página de la película o la serie
+
+Write title, series, season, episode and date into mkv (mkvpropedit) and mp4 (AtomicParsley) files, and attach the cover
+Escribe título, serie, temporada, episodio y fecha dentro de los mkv (mkvpropedit) y mp4 (AtomicParsley), y adjunta la portada
+
+Save the text subtitles inside mkv files as files next to the video (mkvextract)
+Guarda los subtítulos de texto que hay dentro de los mkv como archivos junto al vídeo (mkvextract)
+
+Convert subtitle files to SubRip (.srt) with UTF-8 encoding
+Convierte los subtítulos a SubRip (.srt) con codificación UTF-8
+
+Add Finder tags for the media type, video format and HDR
+Añade etiquetas de Finder para el tipo de medio, el formato de vídeo y HDR
+
+Set the last modified date to now
+Pone la fecha de modificación en este momento
+
+Set the last modified date to the release or air date
+Pone como fecha de modificación la de estreno o emisión
+
+Meta Attributes
+Metadatos
+
+File Path
+Ruta del archivo
+
+Archive contents
+Contenido del archivo comprimido
+
+Extract All
+Extraer todo
+
+Extract to ...
+Extraer en ...
+
+Extract
+Extraer
+
+Extracting files...
+Extrayendo archivos...
+
+Extracting %s
+Extrayendo %s
+
+Extract cancelled
+Extracción cancelada
+
+Drop folders here
+Suelta aquí carpetas
+
+Reveal Folder
+Mostrar la carpeta
+
+Expand all
+Expandir todo
+
+Collapse all
+Contraer todo
+
+File Tree
+Árbol de archivos
+
+File tree
+Árbol de archivos
+
+Media properties
+Propiedades de los medios
+
+View
+Vista
+
+Rename View
+Renombrar vista
+
+Delete View
+Borrar vista
+
+Export View
+Exportar vista
+
+New View
+Nueva vista
+
+Duplicate View
+Duplicar vista
+
+Import Views
+Importar vistas
+
+View Options
+Opciones de la vista
+
+Columns
+Columnas
+
+My View
+Mi vista
+
+Edit View
+Editar vista
+
+View name
+Nombre de la vista
+
+A view with this name already exists.
+Ya existe una vista con ese nombre.
+
+A view with this name already exists
+Ya existe una vista con ese nombre
+
+Default (all columns)
+Por defecto (todas las columnas)
+
+Add Columns
+Añadir columnas
+
+Remove Columns
+Quitar columnas
+
+Available columns (load files to list them)
+Columnas disponibles (carga archivos para verlas)
+
+Available columns
+Columnas disponibles
+
+Field reference
+Referencia de campos
+
+What each MediaInfo property means
+Qué significa cada propiedad de MediaInfo
+
+Columns in view
+Columnas de la vista
+
+Enter a name for the view
+Escribe un nombre para la vista
+
+Add at least one column
+Añade al menos una columna
+
+Parts
+Partes
+
+Size of each part in megabytes
+Tamaño de cada parte en megabytes
+
+Files by part
+Archivos por parte
+
+Split every
+Dividir cada
+
+Volumes
+Volúmenes
+
+Remainder
+Resto
+
+Types
+Tipos
+
+Files by type
+Archivos por tipo
+
+Movie Folder
+Carpeta de película
+
+Disk Folder
+Carpeta de disco
+
+Verification
+Verificación
+
+Clutter
+Sobrantes
+
+Sequence
+Secuencia
+
+From
+Desde
+
+To
+Hasta
+
+Pattern
+Patrón
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Preferencias
+# ---------------------------------------------------------------------------------------------------------------------
+
+Changes take effect the next time the application starts.
+Los cambios tienen efecto la próxima vez que se abra la aplicación.
+
+Sections
+Secciones
+
+Matching
+Emparejado
+
+API keys
+Claves API
+
+Tools
+Herramientas
+
+Logs
+Registros
+
+Browse…
+Examinar…
+
+Included key
+Clave incluida
+
+No key
+Sin clave
+
+Theme
+Tema
+
+Accent color
+Color de acento
+
+Theme and accent color change at once.
+El tema y el color de acento cambian al momento.
+
+The language changes the next time the application starts.
+El idioma cambia la próxima vez que se abra la aplicación.
+
+Subtitles are found and downloaded without an account, five a day. With your OpenSubtitles.com account, downloads use your own allowance.
+Los subtítulos se buscan y se descargan sin cuenta, cinco al día. Con tu cuenta de OpenSubtitles.com, las descargas usan tu propio cupo.
+
+Leave both empty to log out. The login applies at once.
+Deja los dos vacíos para cerrar la sesión. Se aplica al momento.
+
+Open user data folder
+Abrir la carpeta de datos de usuario
+
+Preferences saved. Restart the application to apply them.
+Preferencias guardadas. Reinicia la aplicación para aplicarlas.
+
+Logged out of OpenSubtitles.
+Sesión de OpenSubtitles cerrada.
+
+OpenSubtitles login saved.
+Inicio de sesión de OpenSubtitles guardado.
+
+OpenSubtitles: user name and password go together
+OpenSubtitles: el usuario y la contraseña van juntos
+
+Tell me about new versions
+Avisarme de las versiones nuevas
+
+Checks for a new release when the application starts.
+Comprueba si hay una versión nueva al abrir la aplicación.
+
+Keep the detection data up to date
+Mantener al día los datos de detección
+
+Downloads newer lists of movies, series and anime about once a week.
+Descarga listas más recientes de películas, series y anime más o menos una vez por semana.
+
+Keep the rename history
+Guardar el historial de renombrados
+
+Without the history, renames cannot be undone later.
+Sin el historial, los renombrados no se pueden deshacer después.
+
+Notify me when a long rename is done
+Avisarme cuando termine un renombrado largo
+
+A system notification, when the rename took more than ten seconds and you are working in another application.
+Una notificación del sistema, cuando el renombrado ha durado más de diez segundos y estás en otra aplicación.
+
+Use one window
+Usar una sola ventana
+
+Files opened with the application go to the window that is already open.
+Los archivos que se abren con la aplicación van a la ventana que ya está abierta.
+
+File dialogs
+Diálogos de archivos
+
+The dialogs of your system, or the plain ones of the application.
+Los diálogos de tu sistema, o los sencillos de la aplicación.
+
+System
+Sistema
+
+Application
+Aplicación
+
+Animations
+Animaciones
+
+Buttons, navigation and notifications move smoothly.
+Los botones, la navegación y los avisos se mueven con suavidad.
+
+Fade when the theme changes
+Fundido al cambiar de tema
+
+Remember the match of renamed files
+Recordar la coincidencia de los archivos renombrados
+
+Stored on the file itself, so artwork, tags and later renames need no new lookup.
+Se guarda en el propio archivo, así las imágenes, las etiquetas y los renombrados posteriores no necesitan otra búsqueda.
+
+Keep that data in a folder
+Guardar esos datos en una carpeta
+
+For disks that cannot store data on files. Empty: on the files themselves.
+Para discos que no pueden guardar datos en los archivos. Vacío: en los propios archivos.
+
+Read the media properties of files
+Leer las propiedades de los medios
+
+Resolution, codecs and duration, for formats and for telling movies and episodes apart.
+Resolución, códecs y duración, para los formatos y para distinguir películas de episodios.
+
+Use the bundled lists of movies and series
+Usar las listas incluidas de películas y series
+
+Recognizes titles in file names without going online.
+Reconoce títulos en los nombres de archivo sin conexión.
+
+Media parser
+Lector de medios
+
+MediaInfo is included; ffprobe needs FFmpeg to be installed.
+MediaInfo va incluido; ffprobe necesita que FFmpeg esté instalado.
+
+Threads for formatting new names
+Hilos para formatear los nombres nuevos
+
+Empty: one per processor, at most four.
+Vacío: uno por procesador, cuatro como máximo.
+
+Threads for checksums and lookups
+Hilos para sumas de verificación y búsquedas
+
+Empty: one per processor.
+Vacío: uno por procesador.
+
+Client name registered at anidb.net › Software › Add
+Nombre de cliente registrado en anidb.net › Software › Add
+
+For the place names of photos. Personal: no key is included.
+Para los nombres de lugar de las fotos. Personal: no hay clave incluida.
+
+Proxy server
+Servidor proxy
+
+Host name or address. Empty: the proxy settings of your system.
+Nombre o dirección. Vacío: los ajustes de proxy de tu sistema.
+
+Proxy port
+Puerto del proxy
+
+No proxy for
+Sin proxy para
+
+Hosts separated by |, e.g. localhost|*.example.org
+Equipos separados por |, p. ej. localhost|*.example.org
+
+Use HTTP/2
+Usar HTTP/2
+
+Turn off if a proxy or firewall has trouble with it.
+Desactívalo si un proxy o un cortafuegos da problemas con él.
+
+Music fingerprints (AcoustID). Empty: the included tool, or the one on the PATH.
+Huellas de audio (AcoustID). Vacío: la herramienta incluida o la que haya en el PATH.
+
+Media properties, if chosen as media parser.
+Propiedades de los medios, si se elige como lector de medios.
+
+Tags, covers and default tracks of mkv files.
+Etiquetas, portadas y pistas por defecto de los mkv.
+
+Subtitles inside mkv files.
+Subtítulos dentro de los mkv.
+
+Tags and covers of mp4 files.
+Etiquetas y portadas de los mp4.
+
+The built-in 7-Zip, or the 7z and unrar programs below.
+El 7-Zip integrado, o los programas 7z y unrar de abajo.
+
+Built-in
+Integrado
+
+7z and unrar
+7z y unrar
+
+Detail of the debug log
+Detalle del registro de depuración
+
+More detail helps with bug reports and makes the log larger.
+Más detalle ayuda en los informes de errores y hace el registro más grande.
+
+Warnings
+Avisos
+
+Information
+Información
+
+Details
+Detalles
+
+Everything
+Todo
+
+Size of a log file in MB
+Tamaño de un archivo de registro en MB
+
+Empty: 10. The file starts over when it gets this large.
+Vacío: 10. El archivo empieza de nuevo al llegar a este tamaño.
+
+Old log files to keep
+Archivos de registro antiguos que se conservan
+
+Empty: 3.
+Vacío: 3.
+
+Proxy port: there is no proxy server
+Puerto del proxy: no hay servidor proxy
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Carpetas vigiladas
+# ---------------------------------------------------------------------------------------------------------------------
+
+Run Now
+Ejecutar ahora
+
+Files that arrive in the input folder of a watched preset are matched and renamed with it,
+Los archivos que llegan a la carpeta de entrada de un preset vigilado se emparejan y renombran con él,
+
+while the application is open.
+mientras la aplicación está abierta.
+
+Process the files that are in the folder of the selected preset now
+Procesa ahora los archivos que hay en la carpeta del preset seleccionado
+
+Jobs
+Trabajos
+
+Log of the selected job
+Registro del trabajo seleccionado
+
+No preset has an input folder yet: set one in the Rename panel under Presets › Edit Presets.
+Ningún preset tiene carpeta de entrada todavía: ponla en el panel Renombrar, en Presets › Editar presets.
+
+Watch
+Vigilar
+
+Action
+Acción
+
+Time
+Hora
+
+Result
+Resultado
+
+The preset has no input folder
+El preset no tiene carpeta de entrada
+
+Folder not found: %s
+No se encuentra la carpeta: %s
+
+No files to process in %s
+No hay archivos que procesar en %s
+
+Waiting
+En espera
+
+Running…
+En marcha…
+
+1 file done
+1 archivo hecho
+
+%d files done
+%d archivos hechos
+
+Nothing to do
+Nada que hacer
+
+Failed: %s
+Ha fallado: %s
+
+Open %s
+Abrir %s
+
+Exit
+Salir
+
+%s is watching folders
+%s está vigilando carpetas
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Acerca de, bienvenida y notas largas
+# ---------------------------------------------------------------------------------------------------------------------
+
+Rename and organize your movies, TV shows and anime.
+Renombra y organiza tus películas, series y anime.
+
+Free software under the GNU General Public License v3.0.
+Software libre bajo la Licencia Pública General de GNU v3.0.
+
+This product uses the APIs of TMDB and the other services above
+Este producto usa las API de TMDB y de los demás servicios de arriba,
+
+but is not endorsed or certified by any of them.
+pero ninguno de ellos lo avala ni lo certifica.
+
+Data and artwork belong to their respective services.
+Los datos y las imágenes pertenecen a sus respectivos servicios.
+
+Organize and rename your movies, TV shows and anime,
+Organiza y renombra tus películas, series y anime,
+
+and fetch subtitles and artwork in a few clicks.
+y consigue subtítulos e imágenes en unos pocos clics.
+
+Keys are included for most services. A key of your own takes their place, and is stored in %s in the user data folder.
+La mayoría de los servicios traen su clave incluida. Una clave tuya la sustituye, y se guarda en %s en la carpeta de datos de usuario.
+
+The settings of this window are start options, kept in %s in the user data folder together with any other option you add there by hand. Save your changes before you edit the file.
+Los ajustes de esta ventana son opciones de arranque, guardadas en %s en la carpeta de datos de usuario junto con cualquier otra opción que añadas allí a mano. Guarda los cambios antes de editar el archivo.
+
+Edit %s…
+Editar %s…
+
+omdbapi.com › API key. Personal: no key is included.
+omdbapi.com › API key. Personal: no hay clave incluida.
+
+Meta ID
+Id. de metadatos
+
+or use Load to pick them
+o usa Cargar para elegirlos
+
+or use Load to analyze a folder
+o usa Cargar para analizar una carpeta
+
+# El mismo texto con otro significado según el sitio: Contexto|Texto
+
+Preferences|Network
+Red
+
+Preferences|General
+General
+
+Preferences|Appearance
+Apariencia
+
+Select best match for
+Selecciona la mejor coincidencia para

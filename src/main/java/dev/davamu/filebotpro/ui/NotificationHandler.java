@@ -56,7 +56,7 @@ public class NotificationHandler extends Handler {
 		if (GraphicsEnvironment.isHeadless() || MUTED.get() != null)
 			return;
 
-		String message = getFormatter().format(record);
+		String message = dev.davamu.filebotpro.ui.i18n.Messages.tr(getFormatter().format(record));
 		Level level = record.getLevel();
 
 		SwingUtilities.invokeLater(() -> {

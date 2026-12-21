@@ -39,6 +39,7 @@ import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.SystemPropertiesDialog;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.theme.Accent;
 import dev.davamu.filebotpro.ui.theme.Theme;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
@@ -64,6 +65,8 @@ public class PreferencesDialog extends JDialog {
 
 	private final JLabel message = new JLabel("Changes take effect the next time the application starts.");
 
+	private final JComboBox<String> language = new JComboBox<String>();
+
 	public PreferencesDialog(Window owner, PreferencesModel model) {
 		super(owner, "Preferences", ModalityType.DOCUMENT_MODAL);
 		this.model = model;
@@ -74,6 +77,7 @@ public class PreferencesDialog extends JDialog {
 		sections.setFixedCellHeight(30);
 		sections.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 		sections.putClientProperty(FlatClientProperties.STYLE, "selectionArc: 8");
+		sections.setCellRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, Messages.tr("Preferences", value), index, selected, focus));
 		Accessibility.name(sections, "Sections");
 
 		CardLayout cards = new CardLayout();
@@ -220,7 +224,7 @@ public class PreferencesDialog extends JDialog {
 			break;
 		}
 		case CHOICE: {
-			JComboBox<String> combo = new JComboBox<String>(option.names.toArray(new String[0]));
+			JComboBox<String> combo = new JComboBox<String>(option.names.stream().map(Messages::tr).toArray(String[]::new));
 			combo.setSelectedIndex(Math.max(0, option.values.indexOf(value)));
 			addField(page, option, combo, null);
 			controls.put(option, () -> option.values.get(Math.max(0, combo.getSelectedIndex())));
@@ -290,11 +294,12 @@ public class PreferencesDialog extends JDialog {
 	private void addAppearance(JPanel page) {
 		JComboBox<Theme> theme = new JComboBox<Theme>(Theme.values());
 		theme.setSelectedItem(ThemeManager.getTheme());
-		theme.setRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : value.getLabel(), index, selected, focus));
+		theme.setRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : Messages.tr(value.getLabel()), index, selected, focus));
 		theme.addActionListener(evt -> ThemeManager.setTheme((Theme) theme.getSelectedItem()));
 
 		JComboBox<Accent> accent = new JComboBox<Accent>(Accent.values());
 		accent.setSelectedItem(ThemeManager.getAccent());
+		accent.setRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : Messages.tr(value.name()), index, selected, focus));
 		accent.addActionListener(evt -> ThemeManager.setAccent((Accent) accent.getSelectedItem()));
 
 		JLabel themeLabel = new JLabel("Theme:");
@@ -307,6 +312,17 @@ public class PreferencesDialog extends JDialog {
 		page.add(accentLabel, "gaptop 4");
 		page.add(accent, "span 2, growx 0, w 160::, gaptop 4");
 		page.add(help("Theme and accent color change at once.", 300), "skip 1, span 2, gapbottom 8");
+
+		// the language of the interface is read when the application starts
+		String[] codes = { "", "en", "es" };
+		language.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[] { Messages.tr("System"), "English", "Español" }));
+		language.setSelectedIndex(Math.max(0, List.of(codes).indexOf(Messages.getPreference())));
+
+		JLabel languageLabel = new JLabel("Language:");
+		languageLabel.setLabelFor(language);
+		page.add(languageLabel);
+		page.add(language, "span 2, growx 0, w 160::");
+		page.add(help("The language changes the next time the application starts.", 300), "skip 1, span 2, gapbottom 8");
 	}
 
 	private JPanel createSubtitlesPage() {
@@ -368,6 +384,12 @@ public class PreferencesDialog extends JDialog {
 		try {
 			boolean changed = model.isChanged();
 			model.save();
+
+			String code = new String[] { "", "en", "es" }[Math.max(0, language.getSelectedIndex())];
+			if (!code.equals(Messages.getPreference())) {
+				Messages.setPreference(code);
+				changed = true;
+			}
 
 			if (loginChanged) {
 				WebServices.setLogin(WebServices.LOGIN_OPENSUBTITLES, user, password);

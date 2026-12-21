@@ -60,6 +60,10 @@ shows what was found.
 notifications, theme and accent color, what is stored on renamed files, the OpenSubtitles login, your own
 [API keys](#api-keys), the proxy, the paths of the [native tools](#native-tools) and the logs.
 
+The interface is in English and Spanish. It follows the language of your system, and **Appearance** › **Language**
+sets it to one of them; the names of formats, bindings and media properties, and the messages of the command line,
+stay in English.
+
 Theme, accent color and the login apply at once. Everything else is a [start option](#start-options): **Save** writes
 it to `system.properties` (and the keys to `api-keys.properties`) in the [user data folder](#user-data), and it takes
 effect the next time the application starts. A setting in its default position is not written, and lines that you
@@ -129,6 +133,7 @@ JVM options such as `-Xmx4g` only take effect in the `.cfg` file or in the `JAVA
 | --- | --- |
 | `-Ddev.davamu.filebotpro.theme=dark` | Start with `light`, `dark` or `system` |
 | `-Ddev.davamu.filebotpro.accent=blue` | Start with another accent color: `orange`, `blue`, `green`, `teal`, `violet`, `pink` or `red` |
+| `-Ddev.davamu.filebotpro.language=es` | Language of the interface: `en` or `es` (default: the language of the system, English for other languages) |
 | `-Dflatlaf.animation=false` | Turn off the animations of buttons, navigation and notifications |
 | `-Ddev.davamu.filebotpro.UserFiles.fileChooser=Swing` | File dialogs: `Windows` (Explorer dialog, default on Windows), `COCOA` (default on macOS), `Linux` (the dialog of your desktop via zenity or kdialog, default on Linux; Swing if neither is installed), `AWT` or `Swing`. The Windows dialog selects either files or folders: dialogs that accept both select folders, hold Shift or Alt to select files |
 | `-Dflatlaf.animatedLafChange=false` | Turn off the cross-fade when the theme changes |

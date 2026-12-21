@@ -47,6 +47,11 @@ public abstract class AbstractSearchPanel<S, E> extends JComponent {
 
 	protected final JTabbedPane tabbedPane = new JTabbedPane();
 
+	{
+		// the tab titles are what the user has searched for
+		tabbedPane.putClientProperty(dev.davamu.filebotpro.ui.i18n.Translator.KEEP, Boolean.TRUE);
+	}
+
 	protected final HistoryPanel historyPanel = new HistoryPanel();
 
 	protected final SelectButtonTextField<S> searchTextField = new SelectButtonTextField<S>();

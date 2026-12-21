@@ -424,7 +424,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 			SelectDialog<Movie> selectDialog = new SelectDialog<Movie>(parent, options, thumbnail, true, false, header);
 
 			selectDialog.setTitle(service.getName());
-			selectDialog.getMessageLabel().setText("<html>Select best match for \"<b>" + escapeHTML(query) + "</b>\":</html>");
+			selectDialog.getMessageLabel().setText("<html>" + dev.davamu.filebotpro.ui.i18n.Messages.tr("Select best match for") + " <b>\"" + escapeHTML(query) + "\"</b>:</html>");
 			selectDialog.getCancelAction().putValue(Action.NAME, "Skip");
 			selectDialog.pack();
 

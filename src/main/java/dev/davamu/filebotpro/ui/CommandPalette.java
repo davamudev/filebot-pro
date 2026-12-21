@@ -36,6 +36,8 @@ import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.Timer;
+
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -103,7 +105,7 @@ public final class CommandPalette {
 		}
 
 		List<Command> list = new ArrayList<Command>(commands.values());
-		list.sort(Comparator.comparing(c -> c.name, String.CASE_INSENSITIVE_ORDER));
+		list.sort(Comparator.comparing(c -> Messages.tr(c.name), String.CASE_INSENSITIVE_ORDER));
 		return list;
 	}
 
@@ -128,7 +130,8 @@ public final class CommandPalette {
 
 		List<Command> matches = new ArrayList<Command>();
 		for (Command command : commands) {
-			String name = command.name.toLowerCase(Locale.ROOT);
+			// in the language of the interface, and in English as in the documentation
+			String name = (Messages.tr(command.name) + " " + command.name).toLowerCase(Locale.ROOT);
 			boolean match = true;
 			for (String word : words) {
 				match &= name.contains(word);
@@ -255,7 +258,7 @@ public final class CommandPalette {
 
 		@Override
 		public Component getListCellRendererComponent(JList<? extends Command> list, Command value, int index, boolean isSelected, boolean cellHasFocus) {
-			name.getListCellRendererComponent(list, value.name, index, isSelected, false);
+			name.getListCellRendererComponent(list, Messages.tr(value.name), index, isSelected, false);
 			shortcut.getListCellRendererComponent(list, value.shortcut, index, isSelected, false);
 
 			name.setEnabled(value.action.isEnabled());

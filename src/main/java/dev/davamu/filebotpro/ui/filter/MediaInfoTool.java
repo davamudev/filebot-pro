@@ -68,6 +68,11 @@ class MediaInfoTool extends Tool<MediaInfoTool.MediaInfoData> {
 
 	private JTable table = new JTable(new MediaInfoTableModel());
 
+	{
+		// the column headings are the names of media properties
+		table.putClientProperty(dev.davamu.filebotpro.ui.i18n.Translator.KEEP, Boolean.TRUE);
+	}
+
 	private final List<MediaInfoView> views = MediaInfoView.load();
 	private final DefaultComboBoxModel<MediaInfoView> viewModel = new DefaultComboBoxModel<MediaInfoView>();
 	private final JComboBox<MediaInfoView> viewCombo = new JComboBox<MediaInfoView>(viewModel);

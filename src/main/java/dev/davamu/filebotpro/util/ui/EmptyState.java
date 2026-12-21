@@ -26,8 +26,9 @@ public class EmptyState {
 
 	public EmptyState(String symbol, String title, String hint) {
 		this.symbol = symbol;
-		this.title = title;
-		this.hint = hint;
+		// painted, not a component, so translated here
+		this.title = dev.davamu.filebotpro.ui.i18n.Messages.tr(title);
+		this.hint = dev.davamu.filebotpro.ui.i18n.Messages.tr(hint);
 	}
 
 	public void paint(JComponent c, Graphics g) {

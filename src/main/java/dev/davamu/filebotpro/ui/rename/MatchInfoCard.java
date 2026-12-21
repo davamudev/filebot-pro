@@ -54,6 +54,9 @@ class MatchInfoCard extends JPanel {
 
 	public MatchInfoCard() {
 		super(new MigLayout("insets 4 4 4 8, fill", "[][grow, fill]", "[top]"));
+
+		// titles and plots are data
+		putClientProperty(dev.davamu.filebotpro.ui.i18n.Translator.KEEP, dev.davamu.filebotpro.ui.i18n.Translator.ALL);
 		setOpaque(false);
 
 		poster.setVerticalAlignment(SwingConstants.TOP);

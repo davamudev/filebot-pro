@@ -44,6 +44,7 @@ import dev.davamu.filebotpro.ui.SinglePanelFrame;
 import dev.davamu.filebotpro.ui.UpdateDialog;
 import dev.davamu.filebotpro.ui.WelcomeDialog;
 import dev.davamu.filebotpro.ui.list.ListPanel;
+import dev.davamu.filebotpro.ui.i18n.Translator;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
 import dev.davamu.filebotpro.ui.watch.WatchManager;
 import dev.davamu.filebotpro.ui.watch.WatchTray;
@@ -316,6 +317,9 @@ public class Main {
 
 		// names for screen readers in every window and dialog
 		Accessibility.install();
+
+		// the interface in the language of the user
+		Translator.install();
 
 		// start standard frame or single panel frame
 		List<PanelBuilder> panels = args.getPanelBuilders();

@@ -6,6 +6,7 @@ All notable changes to FileBot Pro.
 
 ### Added
 
+- The interface is available in Spanish: it follows the language of the system, and **Preferences** › **Appearance** changes it.
 - `-serve` takes rename jobs over HTTP with a token, also from the webhooks of Sonarr and Radarr.
 - **Help** › **Preferences…**: the usual settings by section, instead of editing properties by hand.
 - **Help** › **Watch folders…**: presets with an input folder rename the files that arrive in it while the application is open.

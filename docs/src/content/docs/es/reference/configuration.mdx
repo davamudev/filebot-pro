@@ -65,6 +65,11 @@ historial de renombrados y notificaciones, tema y color de acento, lo que se gua
 inicio de sesión de OpenSubtitles, tus propias [claves API](#claves-api), el proxy, las rutas de las
 [herramientas nativas](#herramientas-nativas) y los registros.
 
+La interfaz está en inglés y en español. Sigue el idioma de tu sistema, y **Appearance** › **Language** (en español,
+**Apariencia** › **Idioma**) la fija en uno de los dos; los nombres de formatos, bindings y propiedades de medios, y
+los mensajes de la línea de comandos, siguen en inglés. Esta documentación usa los nombres en inglés de botones y
+menús.
+
 El tema, el color de acento y el inicio de sesión se aplican al momento. Todo lo demás es una
 [opción de arranque](#opciones-de-arranque): **Save** la escribe en `system.properties` (y las claves en
 `api-keys.properties`) en la [carpeta de datos de usuario](#datos-de-usuario), y tiene efecto la próxima vez que se
@@ -137,6 +142,7 @@ de Synology no).
 | --- | --- |
 | `-Ddev.davamu.filebotpro.theme=dark` | Arranca con `light`, `dark` o `system` |
 | `-Ddev.davamu.filebotpro.accent=blue` | Arranca con otro color de acento: `orange`, `blue`, `green`, `teal`, `violet`, `pink` o `red` |
+| `-Ddev.davamu.filebotpro.language=es` | Idioma de la interfaz: `en` o `es` (por defecto, el idioma del sistema; inglés para los demás idiomas) |
 | `-Dflatlaf.animation=false` | Desactiva las animaciones de botones, navegación y notificaciones |
 | `-Ddev.davamu.filebotpro.UserFiles.fileChooser=Swing` | Diálogos de archivos: `Windows` (el diálogo del Explorador, por defecto en Windows), `COCOA` (por defecto en macOS), `Linux` (el diálogo de tu escritorio mediante zenity o kdialog, por defecto en Linux; Swing si no hay ninguno), `AWT` o `Swing`. El diálogo de Windows elige archivos o carpetas, no ambos: los diálogos que aceptan las dos cosas eligen carpetas, y con Mayús o Alt pulsado eligen archivos |
 | `-Dflatlaf.animatedLafChange=false` | Desactiva el fundido al cambiar de tema |

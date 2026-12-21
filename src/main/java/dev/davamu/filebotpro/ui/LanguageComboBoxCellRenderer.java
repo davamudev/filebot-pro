@@ -106,7 +106,7 @@ public class LanguageComboBoxCellRenderer implements ListCellRenderer {
 			g2d.setColor(getSecondaryForeground());
 			// aligned with the flag icon
 			int left = ((JComponent) c).getInsets().left;
-			FlatUIUtils.drawString((JComponent) c, g2d, text, x + left, y + GAP + metrics.getAscent());
+			FlatUIUtils.drawString((JComponent) c, g2d, dev.davamu.filebotpro.ui.i18n.Messages.tr(text), x + left, y + GAP + metrics.getAscent());
 			g2d.dispose();
 		}
 	}
