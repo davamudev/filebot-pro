@@ -169,7 +169,7 @@ public class EmbeddedTags {
 	 * Path as an argument of mkvpropedit and AtomicParsley, which have no option to end the options: a relative path that
 	 * starts with a dash would be read as an option
 	 */
-	private static String argument(File file) {
+	static String argument(File file) {
 		String path = file.getPath();
 		return path.startsWith("-") ? "." + File.separator + path : path;
 	}

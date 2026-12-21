@@ -55,6 +55,7 @@ import dev.davamu.filebotpro.RenameAction;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.EmbeddedTags;
+import dev.davamu.filebotpro.media.MatroskaTracks;
 import dev.davamu.filebotpro.platform.mac.FinderTags;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.vfs.MemoryFile;
@@ -112,6 +113,12 @@ public class PostProcess {
 		 * attach the cover image if there is one
 		 */
 		metadata,
+
+		/**
+		 * Set the default audio and subtitle track of mkv files by language and mark forced subtitles (mkvpropedit), see
+		 * {@link MatroskaTracks}, does not need metadata
+		 */
+		tracks,
 
 		/**
 		 * Add Finder tags for the media type, video format and HDR (macOS only), does not need metadata
@@ -179,7 +186,7 @@ public class PostProcess {
 		 * @return true if the feature only applies to files with xattr metadata from a previous rename
 		 */
 		public boolean needsMetadata() {
-			return this != srt && this != finder && this != touch && this != chmod && this != extras && this != prune && !isRemote();
+			return this != srt && this != tracks && this != finder && this != touch && this != chmod && this != extras && this != prune && !isRemote();
 		}
 
 		/**
@@ -386,6 +393,9 @@ public class PostProcess {
 				case srt:
 					convertSubtitles(file);
 					break;
+				case tracks:
+					setDefaultTracks(file, options.getDefines());
+					break;
 				case finder:
 					writeFinderTags(file);
 					break;
@@ -423,6 +433,23 @@ public class PostProcess {
 		}
 
 		progress.accept(total, total);
+	}
+
+	private static void setDefaultTracks(File file, Map<String, String> defines) {
+		if (!EmbeddedTags.isMatroska(file)) {
+			return;
+		}
+
+		List<String> audio = LibraryRefresh.values(defines, MatroskaTracks.AUDIO_LANGUAGE);
+		List<String> subtitles = LibraryRefresh.values(defines, MatroskaTracks.SUBTITLE_LANGUAGE);
+
+		try {
+			if (MatroskaTracks.apply(file, audio, subtitles)) {
+				log.finest(String.format("[tracks] Updated %s", file));
+			}
+		} catch (Exception e) {
+			log.log(Level.WARNING, e, cause(String.format("[tracks] Failed to update [%s]", file), e));
+		}
 	}
 
 	private static void chmod(File file, Set<PosixFilePermission> permissions) {
