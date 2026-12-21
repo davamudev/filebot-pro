@@ -18,9 +18,11 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 import dev.davamu.filebotpro.ResourceManager;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 
 /**
- * While folders are watched, the window can be put away: minimizing it leaves an icon in the notification area that brings it back
+ * While folders are watched, the window can be put away: minimizing it leaves an icon in the notification area that brings it back. The icon and its menu
+ * are not Swing components, so their texts are translated here
  */
 public class WatchTray {
 
@@ -54,7 +56,7 @@ public class WatchTray {
 	private void update() {
 		try {
 			if (manager.isWatching() && icon == null) {
-				icon = new TrayIcon(getImage(), getApplicationName() + " is watching folders", createMenu());
+				icon = new TrayIcon(getImage(), Messages.tr(getApplicationName() + " is watching folders"), createMenu());
 				icon.setImageAutoSize(true);
 				icon.addActionListener(evt -> restore());
 				SystemTray.getSystemTray().add(icon);
@@ -76,11 +78,11 @@ public class WatchTray {
 	private PopupMenu createMenu() {
 		PopupMenu menu = new PopupMenu();
 
-		MenuItem open = new MenuItem("Open " + getApplicationName());
+		MenuItem open = new MenuItem(Messages.tr("Open " + getApplicationName()));
 		open.addActionListener(evt -> restore());
 		menu.add(open);
 
-		MenuItem watch = new MenuItem("Watch Folders…");
+		MenuItem watch = new MenuItem(Messages.tr("Watch Folders…"));
 		watch.addActionListener(evt -> {
 			restore();
 			WatchFoldersDialog.showDialog(frame);
@@ -89,7 +91,7 @@ public class WatchTray {
 
 		menu.addSeparator();
 
-		MenuItem exit = new MenuItem("Exit");
+		MenuItem exit = new MenuItem(Messages.tr("Exit"));
 		exit.addActionListener(evt -> {
 			restore();
 			frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
