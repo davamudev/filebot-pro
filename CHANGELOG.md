@@ -4,6 +4,10 @@ All notable changes to FileBot Pro.
 
 ## [Unreleased]
 
+### Changed
+
+- The Rename panel computes the new names on several threads, so long lists fill in faster.
+
 ### Fixed
 
 - Series whose title starts like another known series (e.g. "La casa de empeños") are no longer searched by the shorter name.

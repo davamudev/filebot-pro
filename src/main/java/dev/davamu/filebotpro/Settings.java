@@ -184,7 +184,8 @@ public final class Settings {
 	}
 
 	public static int getPreferredParallelism() {
-		return SystemProperty.of("parallelism", Integer::parseInt, 1).get();
+		// new names are formatted in the background: a few threads are enough, since formats mostly wait for MediaInfo and the network
+		return SystemProperty.of("parallelism", Integer::parseInt, Math.clamp(Runtime.getRuntime().availableProcessors(), 1, 4)).get();
 	}
 
 	public static String getEmbeddedHelpURL() {

@@ -19,6 +19,7 @@
 | ✅ | **Simpler APT setup** | One-line install script (`wget -qO- https://apt.davamu.dev/install.sh \| sudo sh`) that adds the repository and installs the package. `filebot-pro.sources` carries the public key in `Signed-By:`, so the manual setup is two commands without a separate `.asc`. The `.deb` package adds the repository too (unless it is already set up or turned off) and `apt purge` removes it. Installation guide updated (EN + ES) |
 | ✅ | **Background watcher** | Documented instead of built in: a docs page (EN + ES) with ready-to-copy setups that keep `fn:watcher` running as a Windows scheduled task, systemd user service, launchd agent or Synology boot task. Docker already runs it as a service |
 | ✅ | **Regression tests** | Offline tests of the file name detection and the format engine (`./gradlew test`), one line per case in `src/test/resources/dev/davamu/filebotpro/corpus/*.tsv`, run on every push and pull request |
+| ✅ | **Faster lists and batches** | The Rename panel formats the new names on several threads (`-Dparallelism`) |
 
 ## 🔭 Later
 
