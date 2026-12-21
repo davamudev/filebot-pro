@@ -56,6 +56,7 @@ import dev.davamu.filebotpro.RenameService;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.UserFiles;
+import dev.davamu.filebotpro.platform.SystemNotification;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.platform.windows.SessionEndHandler;
 import dev.davamu.filebotpro.similarity.Match;
@@ -124,6 +125,7 @@ class RenameAction extends AbstractAction {
 
 			// start processing
 			Map<File, File> renameLog = new LinkedHashMap<File, File>();
+			long startTime = System.currentTimeMillis();
 
 			// Windows: ask the user to wait before logging off or shutting down until all files are renamed
 			boolean nativeShell = useNativeShell() && NativeRenameAction.isSupported(action);
@@ -200,6 +202,9 @@ class RenameAction extends AbstractAction {
 			} catch (Throwable e) {
 				log.log(Level.WARNING, e, cause(getRootCause(e)));
 			}
+
+			// a long batch is done: tell the user if they are working in another application by now
+			SystemNotification.taskFinished(window, String.format("%d %s renamed.", renameLog.size(), renameLog.size() == 1 ? "file" : "files"), startTime);
 		});
 	}
 

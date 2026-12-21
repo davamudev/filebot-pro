@@ -155,6 +155,11 @@ don't apply one by accident: give them a **Shortcut** in the editor.
 never picks the wrong one. Check the **New Names** column before you press **Rename**: nothing changes on disk until
 then. See [Examples](/formats/examples/) for formats with quality tags (`[{vf} {hd} {acf}]`).
 
+When a rename takes longer than ten seconds and you have switched to another application in the meantime, FileBot Pro
+tells you that it is done: the window asks for attention in the taskbar or dock and the system shows a notification
+(on Linux through `notify-send`, if it is installed). Turn it off with
+[`-Dapplication.notify=false`](/reference/configuration/#start-options).
+
 ## Conflicts and validation
 
 Before renaming, FileBot Pro checks the new names:

@@ -163,6 +163,11 @@ servidor multimedia nunca elija la equivocada. Revisa la columna **New Names** a
 en el disco hasta entonces. Consulta [Ejemplos](/es/formats/examples/) para formatos con etiquetas de calidad
 (`[{vf} {hd} {acf}]`).
 
+Cuando un renombrado tarda más de diez segundos y mientras tanto has cambiado a otra aplicación, FileBot Pro te avisa
+de que ha terminado: la ventana pide atención en la barra de tareas o el dock y el sistema muestra una notificación
+(en Linux mediante `notify-send`, si está instalado). Se desactiva con
+[`-Dapplication.notify=false`](/es/reference/configuration/#opciones-de-arranque).
+
 ## Conflictos y validación
 
 Antes de renombrar, FileBot Pro revisa los nombres nuevos:
