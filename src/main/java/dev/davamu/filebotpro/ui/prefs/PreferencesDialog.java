@@ -61,6 +61,9 @@ public class PreferencesDialog extends JDialog {
 	private static final String TRAKT = "Trakt";
 	private static final String HELP = "Help";
 
+	// the item of the accent colors for a color of the user's own
+	private static final String CUSTOM = "Custom";
+
 	// true once the window is closed, so that nothing keeps waiting for a code
 	private volatile boolean closed = false;
 
@@ -378,14 +381,79 @@ public class PreferencesDialog extends JDialog {
 		theme.setRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : Messages.tr(value.getLabel()), index, selected, focus));
 		theme.addActionListener(evt -> ThemeManager.setTheme((Theme) theme.getSelectedItem()));
 
-		JComboBox<Accent> accent = new JComboBox<Accent>(Accent.values());
-		accent.setSelectedItem(ThemeManager.getAccent());
+		// the accents, or any color as #RRGGBB
+		List<Object> accents = new ArrayList<Object>(List.of(Accent.values()));
+		accents.add(CUSTOM);
+		JComboBox<Object> accent = new JComboBox<Object>(accents.toArray());
+		accent.setSelectedItem(ThemeManager.getAccent() != null ? ThemeManager.getAccent() : CUSTOM);
 		accent.setRenderer((list, value, index, selected, focus) -> {
-			JLabel label = (JLabel) new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : Messages.tr(value.name()), index, selected, focus);
-			label.setIcon(value == null ? null : new AppMenus.AccentIcon(value.getColor()));
+			String name = value instanceof Accent ? ((Accent) value).name() : "Custom";
+			JLabel label = (JLabel) new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, Messages.tr(name), index, selected, focus);
+			label.setIcon(new AppMenus.AccentIcon(value instanceof Accent ? ((Accent) value).getColor() : ThemeManager.getAccentColor()));
 			return label;
 		});
-		accent.addActionListener(evt -> ThemeManager.setAccent((Accent) accent.getSelectedItem()));
+
+		// the color as it was chosen: a light one is shown darker on screen
+		java.util.function.Supplier<String> chosen = () -> Accent.hex(ThemeManager.getCustomAccent() != null ? ThemeManager.getCustomAccent() : ThemeManager.getAccentColor());
+		JTextField hex = new JTextField(chosen.get(), 8);
+		hex.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "#RRGGBB");
+		Accessibility.name(hex, "Accent color as #RRGGBB");
+
+		JButton choose = new JButton("Choose…");
+		Accessibility.name(choose, "Choose the accent color");
+
+		boolean[] updating = { false };
+		Runnable showCurrent = () -> {
+			updating[0] = true;
+			accent.setSelectedItem(ThemeManager.getAccent() != null ? ThemeManager.getAccent() : CUSTOM);
+			hex.setText(chosen.get());
+			hex.putClientProperty(FlatClientProperties.OUTLINE, null);
+			updating[0] = false;
+		};
+		java.util.function.Consumer<java.awt.Color> custom = color -> {
+			ThemeManager.setCustomAccent(color);
+			showCurrent.run();
+		};
+		Runnable pick = () -> {
+			java.awt.Color color = javax.swing.JColorChooser.showDialog(this, Messages.tr("Accent color"), Accent.parse(chosen.get()));
+			if (color != null) {
+				custom.accept(color);
+			} else {
+				showCurrent.run();
+			}
+		};
+
+		accent.addActionListener(evt -> {
+			if (updating[0]) {
+				return;
+			}
+			if (accent.getSelectedItem() instanceof Accent) {
+				ThemeManager.setAccent((Accent) accent.getSelectedItem());
+				showCurrent.run();
+			} else {
+				javax.swing.SwingUtilities.invokeLater(pick);
+			}
+		});
+		choose.addActionListener(evt -> pick.run());
+
+		Runnable typed = () -> {
+			java.awt.Color color = Accent.parse(hex.getText());
+			if (color != null) {
+				custom.accept(color);
+			} else {
+				hex.putClientProperty(FlatClientProperties.OUTLINE, FlatClientProperties.OUTLINE_ERROR);
+			}
+		};
+		hex.addActionListener(evt -> typed.run());
+		hex.addFocusListener(new java.awt.event.FocusAdapter() {
+
+			@Override
+			public void focusLost(java.awt.event.FocusEvent e) {
+				if (!hex.getText().trim().equalsIgnoreCase(chosen.get())) {
+					typed.run();
+				}
+			}
+		});
 
 		JLabel themeLabel = new JLabel("Theme:");
 		themeLabel.setLabelFor(theme);
@@ -395,8 +463,13 @@ public class PreferencesDialog extends JDialog {
 		JLabel accentLabel = new JLabel("Accent color:");
 		accentLabel.setLabelFor(accent);
 		page.add(accentLabel, "gaptop 4");
-		page.add(accent, "span 2, growx 0, w 160::, gaptop 4");
-		page.add(help("Theme and accent color change at once.", 300), "skip 1, span 2, gapbottom 8");
+		JPanel accentRow = new JPanel(new MigLayout("insets 0", "[160::][][]"));
+		accentRow.setOpaque(false);
+		accentRow.add(accent, "growx");
+		accentRow.add(hex, "gapleft 8");
+		accentRow.add(choose);
+		page.add(accentRow, "span 2, growx 0, gaptop 4");
+		page.add(help("Theme and accent color change at once. Any color works: type it as #RRGGBB or choose it, and it is made darker if white text on it would be hard to read.", 300), "skip 1, span 2, gapbottom 8");
 
 		// the language of the interface is read when the application starts
 		String[] codes = { "", "en", "es" };

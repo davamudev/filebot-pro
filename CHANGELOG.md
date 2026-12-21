@@ -27,7 +27,7 @@ All notable changes to FileBot Pro.
 - `-json` prints the result of `-rename`, `-list`, `-mediainfo` and `-find` as a JSON document.
 - `--apply refresh` scans Plex, Kodi, Emby and Jellyfin, and `--apply notify` sends a message to ntfy, Gotify, Discord, Telegram, Pushover or a webhook.
 - Command palette (`Ctrl`+`K`): find and run any action of the window or the open panel, with its shortcut.
-- Appearance: choose the accent color (orange, blue, green, teal, violet, pink or red).
+- Appearance: choose the accent color (orange, blue, green, teal, violet, pink or red), or any color as `#RRGGBB`.
 - Match details: poster and main facts of the matched movie or series.
 - Rename panel: `Ctrl`+`C` copies the selected original files, to paste them in the file manager.
 - Rename panel: system notification when a long rename is done while you work in another application.

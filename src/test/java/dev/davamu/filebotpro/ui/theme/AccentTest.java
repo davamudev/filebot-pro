@@ -71,4 +71,25 @@ public class AccentTest {
 		assertEquals(new Color(0xF97316), Accent.Orange.getColor());
 	}
 
+	@Test
+	public void anyColor() throws Exception {
+		// the same variables as the accents
+		Set<String> defined = find(read("FlatLaf.properties"), "^(@accent\\w*)\\s*=");
+		Map<String, String> defaults = Accent.getDefaults(new Color(0x00897B));
+		assertEquals(defined, defaults.keySet());
+
+		// a readable color stays as it is, as the sixth shade
+		assertEquals("#00897B", defaults.get("@accentColor"));
+
+		// a light color gets darker until white text on it can be read
+		Color yellow = new Color(0xFFEB3B);
+		assertTrue(Accent.getContrastWithWhite(yellow) < 3);
+		assertTrue(Accent.getContrastWithWhite(Accent.getReadable(yellow)) >= 3);
+
+		assertEquals(new Color(0x1E88E5), Accent.parse("#1e88e5"));
+		assertEquals(new Color(0x1E88E5), Accent.parse("1E88E5"));
+		assertNull(Accent.parse("#12345"));
+		assertNull(Accent.parse("blue"));
+	}
+
 }

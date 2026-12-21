@@ -1515,8 +1515,20 @@ Tema
 Accent color
 Color de acento
 
-Theme and accent color change at once.
-El tema y el color de acento cambian al momento.
+Custom
+Personalizado
+
+Choose…
+Elegir…
+
+Accent color as #RRGGBB
+Color de acento en #RRGGBB
+
+Choose the accent color
+Elegir el color de acento
+
+Theme and accent color change at once. Any color works: type it as #RRGGBB or choose it, and it is made darker if white text on it would be hard to read.
+El tema y el color de acento cambian al momento. Vale cualquier color: escríbelo como #RRGGBB o elígelo, y se oscurece si el texto blanco encima se leería mal.
 
 The language changes the next time the application starts.
 El idioma cambia la próxima vez que se abra la aplicación.

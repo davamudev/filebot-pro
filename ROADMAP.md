@@ -42,7 +42,7 @@
 | ✅ | **Default tracks of MKV files** | `--apply tracks` sets the default audio and subtitle track by language (`--def audioLanguage=spa,eng subtitleLanguage=spa`) and marks forced subtitles with mkvpropedit, without remuxing |
 | ✅ | **JSON output** | `-json` prints what happened to each file of a `-rename` (status, reason, match) and the output of `-list`, `-mediainfo` and `-find` as one JSON document, with the log on standard error |
 | ✅ | **Command palette** | `Ctrl`+`K` lists every action of the window and of the open panel with its shortcut, finds them as you type and runs the selected one |
-| ✅ | **Accent color** | **Preferences** › **Appearance** offers seven accent colors for buttons, selections and highlights, in the light and the dark theme |
+| ✅ | **Accent color** | **Preferences** › **Appearance** offers seven accent colors, or any color as `#RRGGBB`, for buttons, selections and highlights, in the light and the dark theme |
 | ✅ | **Names for screen readers** | Lists, tables, trees, fields, selectors and icon buttons of the six panels have an accessible name (40 of 73 controls had none); dialogs name their controls when they open, after the label, hint or title next to them |
 | ✅ | **Log rotation** | `--log-file` and `error.log` start over at 10 MB and keep three old files (`-Ddev.davamu.filebotpro.logging.file.limit` / `.count`) |
 | ✅ | **Faster lists and batches** | The Rename panel formats the new names on several threads (`-Dparallelism`); the command line looks up movies and the series of a batch and computes checksums (`-check`) on several threads (`-DthreadPool`); lookups in the online databases go through one shared HTTP/2 client; subtitles are looked up by file hash for four videos at a time |

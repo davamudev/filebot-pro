@@ -43,6 +43,9 @@ public final class ThemeManager {
 
 	private static Accent accent = Accent.Orange;
 
+	// a color of the user's own instead of one of the accents, or null
+	private static Color customAccent = null;
+
 	private static Theme theme = Theme.System;
 	private static boolean dark = false;
 
@@ -62,8 +65,10 @@ public final class ThemeManager {
 		SwingComponentWrapper.setVisualPaddingEnabled(false);
 
 		// the shades of the accent color are variables of the theme files
-		accent = getInitialAccent();
-		FlatLaf.setGlobalExtraDefaults(accent.getDefaults());
+		String initial = System.getProperty("dev.davamu.filebotpro.accent", accentPreference.getValue());
+		customAccent = Accent.parse(initial);
+		accent = Accent.forName(initial);
+		FlatLaf.setGlobalExtraDefaults(customAccent != null ? Accent.getDefaults(customAccent) : accent.getDefaults());
 
 		theme = getInitialTheme();
 		apply(false);
@@ -119,27 +124,56 @@ public final class ThemeManager {
 		return Theme.forName(preference.getValue());
 	}
 
-	private static Accent getInitialAccent() {
-		String override = System.getProperty("dev.davamu.filebotpro.accent");
-		return Accent.forName(override != null ? override : accentPreference.getValue());
-	}
-
 	public static Theme getTheme() {
 		return theme;
 	}
 
+	/**
+	 * @return the accent, or null for a color of the user's own
+	 */
 	public static Accent getAccent() {
-		return accent;
+		return customAccent != null ? null : accent;
+	}
+
+	/**
+	 * @return the color of the accent, also of one of the user's own
+	 */
+	public static Color getAccentColor() {
+		return customAccent != null ? Accent.getReadable(customAccent) : accent.getColor();
+	}
+
+	/**
+	 * @return a color of the user's own, or null for one of the accents
+	 */
+	public static Color getCustomAccent() {
+		return customAccent;
 	}
 
 	public static void setAccent(Accent a) {
-		if (a == accent) {
+		if (a == accent && customAccent == null) {
 			return;
 		}
 
 		accent = a;
+		customAccent = null;
 		accentPreference.setValue(a.name());
 		FlatLaf.setGlobalExtraDefaults(a.getDefaults());
+		reapply();
+		listeners.forEach(Runnable::run);
+	}
+
+	/**
+	 * Any color as accent, saved as #RRGGBB
+	 */
+	public static void setCustomAccent(Color color) {
+		Color c = new Color(color.getRGB() & 0xFFFFFF);
+		if (c.equals(customAccent)) {
+			return;
+		}
+
+		customAccent = c;
+		accentPreference.setValue(Accent.hex(c));
+		FlatLaf.setGlobalExtraDefaults(Accent.getDefaults(c));
 
 		// load the theme again with the new shades
 		reapply();
