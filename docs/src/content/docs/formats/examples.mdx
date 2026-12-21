@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: Ready-to-copy formats for TV shows, movies, anime and music, with the names they produce.
+description: Ready-to-copy formats for TV shows, movies, anime, music and photos, with the names they produce.
 ---
 
 Every example shows an original file name and the new name it produces. The extension is added automatically
@@ -94,6 +94,21 @@ Movies/{if (collection) collection + '/'}{n} ({y})/{n} ({y})
 Input `The.Matrix.Reloaded.2003.1080p.mkv` gives `Movies/The Matrix Collection/The Matrix Reloaded (2003)/The Matrix Reloaded (2003)`.
 A movie that is not part of a collection has no `collection` value, so the `if` returns nothing and the folder is left out.
 
+### A–Z and decade folders
+
+```groovy title="One folder per letter"
+Movies/{az}/{n} ({y})/{n} ({y})
+```
+
+Input `Inception.2010.1080p.mkv` gives `Movies/I/Inception (2010)/Inception (2010)`. `{az}` is the first letter of
+the collection or the name without a leading *The*, *A* or *An*, so *The Matrix* goes to `M`.
+
+```groovy title="One folder per decade"
+Movies/{decade}s/{n} ({y})/{n} ({y})
+```
+
+The same movie gives `Movies/2010s/Inception (2010)/Inception (2010)`.
+
 ### Edition and HDR
 
 ```groovy title="With edition and HDR"
@@ -141,6 +156,18 @@ Music/{albumArtist}/{album} ({y})/{pi.pad(2)} - {t}
 
 Input `05 Comfortably Numb.mp3` tagged as album *The Wall* by Pink Floyd (1979) gives
 `Music/Pink Floyd/The Wall (1979)/05 - Comfortably Numb`. `{pi}` is the track number from the tags.
+
+## Photos
+
+```groovy title="By the date the photo was taken"
+Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM')}/{dt.format('yyyy-MM-dd HH.mm.ss')}
+```
+
+A photo taken on 14 July 2024 at 18:32:05 gives `Photos/2024/2024-07/2024-07-14 18.32.05`. Use the **Exif** source
+(Smart mode › **Attributes**, or `--db exif`): `{dt}` is the date stored by the camera, or the creation date of the
+file when the photo has none. The time uses dots because file names can't have colons.
+
+This is the format of the **Photos** preset, see [presets to start with](/tools/rename/#presets-to-start-with).
 
 ## Subtitles next to their video
 

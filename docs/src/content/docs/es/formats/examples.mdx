@@ -1,6 +1,6 @@
 ---
 title: Ejemplos
-description: Formatos listos para copiar para series, películas, anime y música, con los nombres que producen.
+description: Formatos listos para copiar para series, películas, anime, música y fotos, con los nombres que producen.
 ---
 
 Cada ejemplo muestra el nombre del archivo original y el nombre nuevo que produce. La extensión se añade
@@ -95,6 +95,21 @@ Movies/{if (collection) collection + '/'}{n} ({y})/{n} ({y})
 El archivo `The.Matrix.Reloaded.2003.1080p.mkv` da `Movies/The Matrix Collection/The Matrix Reloaded (2003)/The Matrix Reloaded (2003)`.
 Una película que no forma parte de una colección no tiene valor `collection`, así que el `if` no devuelve nada y se omite esa carpeta.
 
+### Carpetas A–Z y por década
+
+```groovy title="Una carpeta por letra"
+Movies/{az}/{n} ({y})/{n} ({y})
+```
+
+El archivo `Inception.2010.1080p.mkv` da `Movies/I/Inception (2010)/Inception (2010)`. `{az}` es la primera letra de
+la colección o del nombre sin el artículo inicial *The*, *A* o *An*, así que *The Matrix* va a `M`.
+
+```groovy title="Una carpeta por década"
+Movies/{decade}s/{n} ({y})/{n} ({y})
+```
+
+La misma película da `Movies/2010s/Inception (2010)/Inception (2010)`.
+
 ### Edición y HDR
 
 ```groovy title="Con edición y HDR"
@@ -142,6 +157,18 @@ Music/{albumArtist}/{album} ({y})/{pi.pad(2)} - {t}
 
 El archivo `05 Comfortably Numb.mp3`, con las etiquetas del álbum *The Wall* de Pink Floyd (1979), da
 `Music/Pink Floyd/The Wall (1979)/05 - Comfortably Numb`. `{pi}` es el número de pista de las etiquetas.
+
+## Fotos
+
+```groovy title="Por la fecha en que se hizo la foto"
+Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM')}/{dt.format('yyyy-MM-dd HH.mm.ss')}
+```
+
+Una foto hecha el 14 de julio de 2024 a las 18:32:05 da `Photos/2024/2024-07/2024-07-14 18.32.05`. Usa la fuente
+**Exif** (Smart mode › **Attributes**, o `--db exif`): `{dt}` es la fecha que guardó la cámara, o la fecha de creación
+del archivo cuando la foto no tiene ninguna. La hora usa puntos porque los nombres de archivo no admiten dos puntos.
+
+Es el formato del preset **Photos**; consulta [presets para empezar](/es/tools/rename/#presets-para-empezar).
 
 ## Subtítulos junto a su vídeo
 

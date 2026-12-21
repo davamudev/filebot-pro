@@ -36,3 +36,5 @@ moviepart	{type}	MoviePart
 music	{artist} - {t}	Leona Lewis - I See You
 music	Music/{artist}/{album}/{pi.pad(2)} - {t}	Music/Leona Lewis/Avatar/14 - I See You
 music	{n}/{album+'/'}{pi.pad(2)+'. '}{t}	James Horner/Avatar/14. I See You
+movie	Movies/{az}/{ny}/{ny}	Movies/A/Avatar (2009)/Avatar (2009)
+movie	Movies/{decade}s/{ny}/{ny}	Movies/2000s/Avatar (2009)/Avatar (2009)
