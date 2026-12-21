@@ -162,8 +162,43 @@ filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --
 | `--log` | all, fine, info, warning | Log level |
 | `--log-file`, `--log-lock` | file, yes/no | Write the log to a file, which [starts over](/reference/configuration/#start-options) when it reaches 10 MB |
 | `-clear-cache`, `-clear-prefs`, `-clear-history` | | Reset caches, settings or history. `-clear-cache` must be run from an interactive console; in a script it fails with an error |
+| `-json` | | Print the result as one [JSON document](#json-output) instead of plain text |
 | `-diagnostics` | zip file | Save a [diagnostic report](/help/troubleshooting/#logs-and-diagnostics) for a bug report |
 | `-export-data`, `-import-data` | zip file | [Back up or restore](/reference/configuration/#backup-and-restore) settings, presets, history and API keys |
+
+## JSON output
+
+With `-json` the result of `-rename`, `-list`, `-mediainfo` and `-find` is printed as one JSON document on standard
+output, for scripts and other programs. Log messages go to standard error, so the output can be piped as it is:
+
+```bash
+filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | jq -r '.files[] | "\(.status): \(.to)"'
+```
+
+```json
+{
+  "application": "FileBot Pro",
+  "version": "1.5.0",
+  "command": "rename",
+  "exitCode": 0,
+  "files": [
+    {
+      "from": "/downloads/complete/Inception.2010.1080p.BluRay.mkv",
+      "to": "/downloads/complete/Inception (2010).mkv",
+      "action": "TEST",
+      "status": "processed",
+      "match": { "@type": "Movie", "name": "Inception", "year": 2010, "tmdbId": 27205, "imdbId": 1375666 }
+    }
+  ]
+}
+```
+
+- `files` has one entry per file of a `-rename`: `status` is `processed`, `skipped` or `failed`, with a `reason` when
+  the file was not processed, and `match` is the movie, episode or track it was matched with.
+- `output` holds the lines that `-list`, `-mediainfo` and `-find` would print.
+- `exitCode` is the [exit code](#exit-codes), and `error` the message of the error that stopped the command.
+
+The document is printed on a single line. `-json` has no effect on `-script`: scripts print what they want.
 
 ## Media servers and notifications
 

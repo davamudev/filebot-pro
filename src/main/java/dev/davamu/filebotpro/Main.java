@@ -511,6 +511,11 @@ public class Main {
 		if (args.runCLI()) {
 			// CLI logging settings
 			log.setLevel(args.getLogLevel());
+
+			// the result is printed as a JSON document, so everything else goes to standard error
+			if (args.json) {
+				reserveStandardOutput();
+			}
 		} else {
 			// GUI logging settings
 			log.setLevel(Level.INFO);

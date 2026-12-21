@@ -765,6 +765,35 @@ public class CmdlineOperations implements CmdlineInterface {
 
 	private Map<File, File> renameLog = emptyMap();
 
+	// what happened to each file of every rename of this run, for the result of -json
+	private final List<Map<String, Object>> report = new ArrayList<Map<String, Object>>();
+
+	public static final String PROCESSED = "processed";
+	public static final String SKIPPED = "skipped";
+	public static final String FAILED = "failed";
+
+	/**
+	 * One entry per file: from, to, action, status (processed, skipped or failed), the reason if it was not processed and the matched movie, episode or track
+	 */
+	public List<Map<String, Object>> getReport() {
+		return unmodifiableList(report);
+	}
+
+	private void report(File from, File to, RenameAction action, String status, String reason, Object match) {
+		Map<String, Object> entry = new LinkedHashMap<String, Object>();
+		entry.put("from", from.getPath());
+		entry.put("to", to == null ? null : to.getPath());
+		entry.put("action", String.valueOf(action));
+		entry.put("status", status);
+		if (reason != null) {
+			entry.put("reason", reason);
+		}
+		if (match != null) {
+			entry.put("match", match);
+		}
+		report.add(entry);
+	}
+
 	private int execFailures = 0;
 
 	/**
@@ -876,18 +905,21 @@ public class CmdlineOperations implements CmdlineInterface {
 
 					if (!destination.equals(source) && existsNoFollowLinks(destination)) {
 						if (action == ConflictAction.FAIL) {
+							report(source, destination, renameAction, FAILED, "destination already exists", metaInfo.get(source));
 							throw new CmdlineException(String.format("Failed to process [%s] because [%s] already exists", source, destination));
 						}
 
 						// do not allow abuse of online databases by repeatedly processing the same files
 						if (matches != null && renameAction.canRevert() && source.length() > 0 && equalsLastModified(source, destination, 2000) && equalsFileContent(source, destination)) {
 							log.info(format("Skipped [%s] because [%s] is an exact copy and already exists [Last-Modified: %tc]", source, destination, destination.lastModified()));
+							report(source, destination, renameAction, SKIPPED, "exact copy already exists", metaInfo.get(source));
 							continue;
 						}
 
 						// destination is already a link to the source file (e.g. hardlink action applied twice) so there is nothing to override or index
 						if (isSameFile(source, destination)) {
 							log.info(format("Skipped [%s] because [%s] is a link to the same file", source, destination));
+							report(source, destination, renameAction, SKIPPED, "link to the same file", metaInfo.get(source));
 							continue;
 						}
 
@@ -928,6 +960,7 @@ public class CmdlineOperations implements CmdlineInterface {
 						}
 						if (renamed == null) {
 							restoreOverridden(overridden, original);
+							report(source, destination, renameAction, SKIPPED, "file no longer exists", metaInfo.get(source));
 							continue;
 						}
 						destination = renamed;
@@ -944,15 +977,18 @@ public class CmdlineOperations implements CmdlineInterface {
 
 						// remember successfully renamed matches for history entry and possible revert
 						renameLog.put(source, destination);
+						report(source, destination, renameAction, PROCESSED, null, metaInfo.get(source));
 
 						// update history and xattr metadata right away
 						historySequence = writeHistory(renameAction, source, destination, metaInfo.get(source), historySequence);
 					} else {
 						restoreOverridden(overridden, original);
 						log.info(format("Skipped [%s] because [%s] already exists", source, destination));
+						report(source, destination, renameAction, SKIPPED, destination.equals(source) ? "already has its new name" : "destination already exists", metaInfo.get(source));
 					}
 				} catch (IOException e) {
 					log.warning(format("[%s] Failure: %s", renameAction, e));
+					report(it.getKey(), it.getValue(), renameAction, FAILED, e.getMessage(), metaInfo.get(it.getKey()));
 					throw e;
 				}
 			}

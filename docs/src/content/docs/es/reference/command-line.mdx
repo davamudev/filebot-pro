@@ -163,8 +163,45 @@ filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --
 | `--log` | all, fine, info, warning | Nivel del registro |
 | `--log-file`, `--log-lock` | archivo, yes/no | Escribe el registro en un archivo, que [vuelve a empezar](/es/reference/configuration/#opciones-de-arranque) al llegar a 10 MB |
 | `-clear-cache`, `-clear-prefs`, `-clear-history` | | Borra la caché, los ajustes o el historial. `-clear-cache` debe ejecutarse desde una consola interactiva; en un script falla con un error |
+| `-json` | | Muestra el resultado como un único [documento JSON](#salida-json) en lugar de texto |
 | `-diagnostics` | archivo zip | Guarda un [informe de diagnóstico](/es/help/troubleshooting/#registros-y-diagnóstico) para un informe de error |
 | `-export-data`, `-import-data` | archivo zip | [Copia o restaura](/es/reference/configuration/#copia-de-seguridad-y-restauración) los ajustes, los presets, el historial y las claves de API |
+
+## Salida JSON
+
+Con `-json` el resultado de `-rename`, `-list`, `-mediainfo` y `-find` se muestra como un único documento JSON en la
+salida estándar, para scripts y otros programas. Los mensajes del registro van a la salida de errores, así que la
+salida se puede encadenar tal cual:
+
+```bash
+filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | jq -r '.files[] | "\(.status): \(.to)"'
+```
+
+```json
+{
+  "application": "FileBot Pro",
+  "version": "1.5.0",
+  "command": "rename",
+  "exitCode": 0,
+  "files": [
+    {
+      "from": "/downloads/complete/Inception.2010.1080p.BluRay.mkv",
+      "to": "/downloads/complete/Inception (2010).mkv",
+      "action": "TEST",
+      "status": "processed",
+      "match": { "@type": "Movie", "name": "Inception", "year": 2010, "tmdbId": 27205, "imdbId": 1375666 }
+    }
+  ]
+}
+```
+
+- `files` tiene una entrada por cada archivo de un `-rename`: `status` es `processed` (procesado), `skipped` (omitido)
+  o `failed` (fallido), con un `reason` cuando el archivo no se procesó, y `match` es la película, el episodio o la
+  pista con que se emparejó.
+- `output` contiene las líneas que mostrarían `-list`, `-mediainfo` y `-find`.
+- `exitCode` es el [código de salida](#códigos-de-salida), y `error` el mensaje del error que detuvo el comando.
+
+El documento se muestra en una sola línea. `-json` no afecta a `-script`: los scripts muestran lo que quieren.
 
 ## Servidores multimedia y notificaciones
 

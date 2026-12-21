@@ -12,6 +12,7 @@ All notable changes to FileBot Pro.
 - Rename panel: words that a new name adds to the original file name are shown in bold.
 - Format editor: suggestions for bindings and functions while you type.
 - **Help** › **Save diagnostic report…** and `-diagnostics`: versions and recent logs in one zip file for bug reports.
+- `-json` prints the result of `-rename`, `-list`, `-mediainfo` and `-find` as a JSON document.
 - `--apply refresh` scans Plex, Kodi, Emby and Jellyfin, and `--apply notify` sends a message to ntfy, Gotify, Discord, Telegram, Pushover or a webhook.
 - Rename panel: system notification when a long rename is done while you work in another application.
 - Rename panel: status line with counts, rows without match, matches to check and **Find** (`Ctrl`+`F`).

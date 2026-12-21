@@ -318,12 +318,21 @@ public final class Logging {
 
 	}
 
+	private static volatile boolean standardOutputReserved = false;
+
+	/**
+	 * Print all log messages to standard error, so that standard output only holds the result of the command (e.g. -json)
+	 */
+	public static void reserveStandardOutput() {
+		standardOutputReserved = true;
+	}
+
 	public static class ConsoleHandler extends Handler {
 
 		@Override
 		public void publish(LogRecord record) {
 			// use either System.out or System.err depending on the severity of the error
-			PrintStream out = record.getLevel().intValue() < Level.WARNING.intValue() ? System.out : System.err;
+			PrintStream out = record.getLevel().intValue() < Level.WARNING.intValue() && !standardOutputReserved ? System.out : System.err;
 
 			// print messages to selected output stream
 			out.print(getFormatter().format(record));

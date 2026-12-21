@@ -10,6 +10,7 @@ import static dev.davamu.filebotpro.util.FileUtilities.*;
 
 import java.io.Console;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,13 +26,31 @@ import dev.davamu.filebotpro.StandardRenameAction;
 public class ArgumentProcessor {
 
 	public int run(ArgumentBean args) {
+		if (args.json && args.script == null) {
+			output = new ArrayList<String>();
+		}
+
 		try {
 			// interactive mode enables basic selection and confirmation dialogs in the CLI
 			CmdlineInterface cli = createCmdlineInterface(args);
 
 			// execute simple command
 			if (args.script == null) {
-				return runCommand(cli, args);
+				if (!args.json) {
+					return runCommand(cli, args);
+				}
+
+				// print the result as a JSON document, whether the command succeeds or not
+				int code;
+				String error = null;
+				try {
+					code = runCommand(cli, args);
+				} catch (Throwable e) {
+					code = getExitCode(e);
+					error = getRootCauseMessage(e);
+				}
+				System.out.println(JsonReport.toJson(args, cli, output, code, error));
+				return code;
 			}
 
 			// execute user script
@@ -204,7 +223,14 @@ public class ArgumentProcessor {
 		return exitCode;
 	}
 
+	// values of -list, -mediainfo and -find, which are part of the JSON document instead of being printed with -json
+	private List<String> output = null;
+
 	private int print(Stream<?> values) {
+		if (output != null) {
+			values.forEach(v -> output.add(String.valueOf(v)));
+			return output.size() > 0 ? SUCCESS : ERROR;
+		}
 		return values.peek(System.out::println).mapToInt(v -> 1).sum() > 0 ? SUCCESS : ERROR;
 	}
 
