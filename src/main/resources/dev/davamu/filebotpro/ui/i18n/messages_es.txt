@@ -89,6 +89,26 @@ Todos los idiomas
 Recently used
 Usados hace poco
 
+# Idiomas regionales (el resto de nombres de idioma los pone Java)
+
+Brazilian Portuguese
+Portugués de Brasil
+
+Canadian French
+Francés de Canadá
+
+Latin American Spanish
+Español de Latinoamérica
+
+Taiwanese Chinese
+Chino de Taiwán
+
+Cantonese
+Cantonés
+
+Romanized Japanese
+Japonés romanizado
+
 Source
 Fuente
 

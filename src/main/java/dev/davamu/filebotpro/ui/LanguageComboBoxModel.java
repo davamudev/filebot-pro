@@ -20,7 +20,7 @@ public class LanguageComboBoxModel extends AbstractListModel implements ComboBox
 
 	private List<Language> favorites = new Favorites(2);
 
-	private List<Language> values = availableLanguages();
+	private List<Language> values = dev.davamu.filebotpro.ui.i18n.Messages.sortLanguages(availableLanguages());
 
 	public LanguageComboBoxModel(Language defaultLanguage, Language initialSelection) {
 		this.defaultLanguage = defaultLanguage;

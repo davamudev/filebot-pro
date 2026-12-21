@@ -39,7 +39,7 @@ public class LanguageComboBoxCellRenderer implements ListCellRenderer {
 		JLabel c = (JLabel) base.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
 
 		Language language = (Language) value;
-		c.setText(language.getName());
+		c.setText(dev.davamu.filebotpro.ui.i18n.Messages.languageName(language));
 		c.setIcon(ResourceManager.getFlagIcon(language.getCode()));
 
 		// heading above the first item of the recently used languages and of the full language list

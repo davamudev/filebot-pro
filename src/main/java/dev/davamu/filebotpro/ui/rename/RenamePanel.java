@@ -1065,7 +1065,7 @@ public class RenamePanel extends JComponent {
 
 			List<Language> languages = new ArrayList<Language>();
 			languages.addAll(Language.preferredLanguages()); // add preferred languages first
-			languages.addAll(Language.availableLanguages()); // then others
+			languages.addAll(dev.davamu.filebotpro.ui.i18n.Messages.sortLanguages(Language.availableLanguages())); // then others
 
 			JComboBox orderCombo = new JComboBox(SortOrder.values());
 			JList languageList = new JList(languages.toArray());
@@ -1075,7 +1075,7 @@ public class RenamePanel extends JComponent {
 				public Component getListCellRendererComponent(JList list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
 					super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
 					if (value != null) {
-						setText(((Language) value).getName());
+						setText(dev.davamu.filebotpro.ui.i18n.Messages.languageName((Language) value));
 						setIcon(ResourceManager.getFlagIcon(((Language) value).getCode()));
 					}
 					return this;

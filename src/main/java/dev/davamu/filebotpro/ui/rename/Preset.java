@@ -244,7 +244,7 @@ public class Preset {
 	}
 
 	public static Language[] getSupportedLanguages() {
-		return Stream.of(Language.preferredLanguages(), Language.availableLanguages()).flatMap(List::stream).toArray(Language[]::new);
+		return Stream.of(Language.preferredLanguages(), dev.davamu.filebotpro.ui.i18n.Messages.sortLanguages(Language.availableLanguages())).flatMap(List::stream).toArray(Language[]::new);
 	}
 
 	public static String[] getSupportedMatchModes() {

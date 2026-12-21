@@ -7,8 +7,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,6 +19,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.Settings;
 
 /**
@@ -90,6 +93,46 @@ public final class Messages {
 	public static String tr(String context, String text) {
 		String known = instance.exact.get(context + "|" + text);
 		return known != null ? known : instance.translate(text);
+	}
+
+	/**
+	 * Name of a language in the language of the interface (e.g. Alemán for German), or its English name if there is none
+	 */
+	public static String languageName(Language language) {
+		return instance.nameOf(language);
+	}
+
+	/**
+	 * Languages in the alphabetical order of their names in the language of the interface
+	 */
+	public static List<Language> sortLanguages(List<Language> languages) {
+		if (instance.isEmpty()) {
+			return languages;
+		}
+		Collator collator = Collator.getInstance(Locale.forLanguageTag(instance.language));
+		List<Language> sorted = new ArrayList<Language>(languages);
+		sorted.sort(Comparator.comparing(Messages::languageName, collator));
+		return sorted;
+	}
+
+	String nameOf(Language language) {
+		if (language == null) {
+			return null;
+		}
+
+		String english = language.getName();
+		if (isEmpty()) {
+			return english;
+		}
+
+		// names of the JDK for plain languages (e.g. alemán); the catalog for regional ones (e.g. Brazilian Portuguese) and for All Languages
+		Locale display = Locale.forLanguageTag(this.language);
+		String code = language.getCode();
+		String name = Locale.of(code).getDisplayLanguage(display);
+		if (name.isBlank() || name.equalsIgnoreCase(code) || !code.equals(language.getLocale().getLanguage())) {
+			return translate(english);
+		}
+		return name.substring(0, 1).toUpperCase(display) + name.substring(1);
 	}
 
 	static Messages load(String language) {

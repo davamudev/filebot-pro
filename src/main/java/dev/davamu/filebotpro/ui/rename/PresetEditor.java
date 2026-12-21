@@ -270,7 +270,7 @@ public class PresetEditor extends JDialog {
 
 			if (value instanceof Language) {
 				Language it = value;
-				label.setText(it.getName());
+				label.setText(dev.davamu.filebotpro.ui.i18n.Messages.languageName(it));
 				label.setIcon(ResourceManager.getFlagIcon(it.getCode()));
 			}
 

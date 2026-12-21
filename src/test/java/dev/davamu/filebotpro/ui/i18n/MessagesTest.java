@@ -250,4 +250,22 @@ public class MessagesTest {
 		assertEquals("Close", table.getColumnModel().getColumn(0).getHeaderValue());
 	}
 
+	@Test
+	public void languageNames() throws Exception {
+		Messages m = messages("All Languages\nTodos los idiomas\n\nBrazilian Portuguese\nPortugués de Brasil\n");
+
+		// names of Java for plain languages, without the country
+		assertEquals("Alemán", m.nameOf(dev.davamu.filebotpro.Language.getLanguage("de")));
+		assertEquals("Español", m.nameOf(dev.davamu.filebotpro.Language.getLanguage("es")));
+		assertEquals("Noruego", m.nameOf(dev.davamu.filebotpro.Language.getLanguage("no")));
+
+		// regional languages and the default item come from the catalog
+		assertEquals("Portugués de Brasil", m.nameOf(dev.davamu.filebotpro.Language.getLanguage("pb")));
+		assertEquals("Todos los idiomas", m.nameOf(dev.davamu.filebotpro.ui.LanguageComboBoxModel.ALL_LANGUAGES));
+		assertEquals("Romanized Japanese", m.nameOf(dev.davamu.filebotpro.Language.getLanguage("x-jat")));
+
+		// in English as they are
+		assertEquals("German", new Messages("en", Map.of()).nameOf(dev.davamu.filebotpro.Language.getLanguage("de")));
+	}
+
 }

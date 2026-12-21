@@ -157,6 +157,7 @@ class SubtitleDownloadComponent extends JComponent {
 			@Override
 			public void getFilterStrings(List<String> list, SubtitlePackage element) {
 				list.add(element.getLanguage().getName());
+				list.add(dev.davamu.filebotpro.ui.i18n.Messages.languageName(element.getLanguage()));
 				list.add(element.getName());
 			}
 		});
