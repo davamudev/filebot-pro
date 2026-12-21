@@ -42,6 +42,7 @@ All notable changes to FileBot Pro.
 - Lookups in the online databases use HTTP/2 and keep their connections open.
 - Subtitles for several videos are looked up by file hash at the same time.
 - Log files start over at 10 MB and keep the three previous files.
+- Buttons show more clearly when the mouse is over them and when they are pressed.
 
 ### Fixed
 
