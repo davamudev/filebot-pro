@@ -1819,3 +1819,141 @@ Selecciona la mejor coincidencia para
 
 Thumbnails of videos that have no poster. Not included: used if it is installed.
 Miniaturas de los vídeos que no tienen póster. No va incluido: se usa si está instalado.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Textos vistos al probar la ventana
+# ---------------------------------------------------------------------------------------------------------------------
+
+%d files renamed.
+%d archivos renombrados.
+
+%d file renamed.
+%d archivo renombrado.
+
+%d files reverted.
+%d archivos revertidos.
+
+%d file reverted.
+%d archivo revertido.
+
+Revert the last rename of %d files?
+¿Revertir el último renombrado de %d archivos?
+
+Revert the last rename of %d file?
+¿Revertir el último renombrado de %d archivo?
+
+%d file(s) have been reverted.
+Se han revertido %d archivo(s).
+
+%d of %d file(s) have been reverted.
+Se han revertido %d de %d archivo(s).
+
+%d names
+%d nombres
+
+%d lines for %d names
+%d líneas para %d nombres
+
+Episode Format
+Formato de episodios
+
+Movie Format
+Formato de películas
+
+Music Format
+Formato de música
+
+File Format
+Formato de archivos
+
+Switch to Episode Format
+Cambiar al formato de episodios
+
+Switch to Movie Format
+Cambiar al formato de películas
+
+Switch to Music Format
+Cambiar al formato de música
+
+… expression,
+… expresión,
+
+… name,
+… nombre,
+
+… season,
+… temporada,
+
+… episode,
+… episodio,
+
+… title
+… título
+
+<html><nobr>Use <b>Original Files</b> selection</nobr></html>
+<html><nobr>Usar la selección de <b>Archivos originales</b></nobr></html>
+
+<html><nobr>Do <b>Select</b> files</nobr></html>
+<html><nobr><b>Seleccionar</b> archivos</nobr></html>
+
+File Selector Expression
+Expresión para seleccionar archivos
+
+e.g.
+p. ej.
+
+Order of the files before matching (also decides which file wins a name conflict)
+Orden de los archivos antes de emparejar (también decide qué archivo gana un conflicto de nombres)
+
+• name, path
+• nombre, ruta
+
+• date (newest first), size (largest first)
+• fecha (primero los más recientes), tamaño (primero los más grandes)
+
+• resolution (best video quality first)
+• resolución (primero la mejor calidad de vídeo)
+
+• {expression} that yields a sort key, e.g. {-bytes} or {vf.minus('p') as int}
+• una {expresión} que da la clave de orden, p. ej. {-bytes} o {vf.minus('p') as int}
+
+# Opciones de los desplegables
+
+Airdate Order
+Orden de emisión
+
+Official Order
+Orden oficial
+
+DVD Order
+Orden de DVD
+
+Absolute Order
+Orden absoluto
+
+Absolute Airdate Order
+Orden absoluto por emisión
+
+Digital Order
+Orden digital
+
+Story Arc Order
+Orden por arcos
+
+Production Order
+Orden de producción
+
+Keeplink
+Mover y dejar enlace
+
+Symlink
+Enlace simbólico
+
+Hardlink
+Enlace duro
+
+Clone
+Clonar
+
+Hardlink or Copy
+Enlace duro o copia

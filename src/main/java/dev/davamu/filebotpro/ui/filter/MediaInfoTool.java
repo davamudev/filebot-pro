@@ -77,6 +77,11 @@ class MediaInfoTool extends Tool<MediaInfoTool.MediaInfoData> {
 	private final DefaultComboBoxModel<MediaInfoView> viewModel = new DefaultComboBoxModel<MediaInfoView>();
 	private final JComboBox<MediaInfoView> viewCombo = new JComboBox<MediaInfoView>(viewModel);
 
+	{
+		// the views are named by the user
+		viewCombo.putClientProperty(dev.davamu.filebotpro.ui.i18n.Translator.KEEP, Boolean.TRUE);
+	}
+
 	// column widths set by the user, by view name and column name
 	private final Map<String, Map<String, Integer>> columnWidths = MediaInfoView.loadColumnWidths();
 	private boolean columnWidthsChanged = false;

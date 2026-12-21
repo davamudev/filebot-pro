@@ -126,6 +126,76 @@ public class MessagesTest {
 		assertEquals("Ir a Renombrar", m.translate("Go to Rename"));
 	}
 
+	/**
+	 * Run with a Spanish catalog (the tests themselves run in English)
+	 */
+	private static void inSpanish(Runnable test) throws Exception {
+		Messages previous = Translator.catalog;
+		Translator.catalog = messages(CATALOG);
+		try {
+			test.run();
+		} finally {
+			Translator.catalog = previous;
+		}
+	}
+
+	@Test
+	public void theInterfaceIsTranslated() throws Exception {
+		inSpanish(() -> {
+			JPanel panel = new JPanel();
+			JLabel label = new JLabel("Close");
+			JButton button = new JButton("Rename");
+			button.setToolTipText("Find");
+			JTextField field = new JTextField();
+			field.putClientProperty("JTextField.placeholderText", "Find");
+			JTable table = new JTable(new Object[0][0], new Object[] { "Close", "Movie.mkv" });
+			panel.setBorder(new TitledBorder("Rename"));
+			javax.swing.JComboBox<String> choices = new javax.swing.JComboBox<String>(new String[] { "Close", "Other" });
+			panel.add(label);
+			panel.add(button);
+			panel.add(field);
+			panel.add(table);
+			panel.add(choices);
+
+			Translator.translate(panel);
+
+			assertEquals("Cerrar", label.getText());
+			assertEquals("Renombrar", button.getText());
+			assertEquals("Buscar", button.getToolTipText());
+			assertEquals("Buscar", field.getClientProperty("JTextField.placeholderText"));
+			assertEquals("Cerrar", table.getColumnModel().getColumn(0).getHeaderValue());
+			assertEquals("Movie.mkv", table.getColumnModel().getColumn(1).getHeaderValue());
+			assertEquals("Renombrar", ((TitledBorder) panel.getBorder()).getTitle());
+
+			// the choices of a selector are shown translated, the values stay what they are
+			JLabel item = (JLabel) choices.getRenderer().getListCellRendererComponent(new javax.swing.JList<String>(), "Close", 0, false, false);
+			assertEquals("Cerrar", item.getText());
+			assertEquals("Close", choices.getItemAt(0));
+		});
+	}
+
+	@Test
+	public void cellsShowDataAsItIs() throws Exception {
+		inSpanish(() -> {
+			// a renderer made of several parts, as lists of search results use: it is put together before it is used
+			JPanel renderer = new JPanel();
+			JLabel title = new JLabel();
+			renderer.add(title);
+			Translator.translate(renderer);
+
+			// then it is given a movie called Close to paint
+			title.setText("Close");
+			assertEquals("Close", title.getText());
+
+			// a selector that offers data
+			javax.swing.JComboBox<String> history = new javax.swing.JComboBox<String>(new String[] { "Close" });
+			history.putClientProperty(Translator.KEEP, Boolean.TRUE);
+			Translator.translate(history);
+			JLabel item = (JLabel) history.getRenderer().getListCellRendererComponent(new javax.swing.JList<String>(), "Close", 0, false, false);
+			assertEquals("Close", item.getText());
+		});
+	}
+
 	@Test
 	public void dataIsNeverTranslated() {
 		// a movie called Time in a list must not be shown as Hora: cells are skipped, and so is what a component keeps

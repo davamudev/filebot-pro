@@ -44,6 +44,9 @@ public final class Translator {
 
 	private static boolean installed = false;
 
+	// the catalog of the interface (another one in tests)
+	static Messages catalog = Messages.getInstance();
+
 	public static synchronized void install() {
 		Messages messages = Messages.getInstance();
 
@@ -72,7 +75,14 @@ public final class Translator {
 	// texts that are set later (e.g. a status line) are translated as well
 	private static final PropertyChangeListener CHANGE = evt -> {
 		Object source = evt.getSource();
-		if (source instanceof Component && evt.getNewValue() != null) {
+		if (source instanceof javax.swing.JComboBox && evt.getPropertyName().equals("renderer")) {
+			translateItems((javax.swing.JComboBox<?>) source);
+		} else if (source instanceof Component && evt.getNewValue() != null) {
+			// a component that is not part of a window is being prepared to paint a cell: its text is data
+			if (!((Component) source).isDisplayable() || isData((Component) source)) {
+				return;
+			}
+
 			String name = evt.getPropertyName();
 			if (name.equals("text") || name.equals("ToolTipText") || name.equals("title") || name.equals(PLACEHOLDER)) {
 				// after the change is complete
@@ -109,6 +119,11 @@ public final class Translator {
 
 		if (keep == null) {
 			translateTexts(root);
+
+			// the choices of a selector (e.g. Strict, Airdate Order)
+			if (root instanceof javax.swing.JComboBox) {
+				translateItems((javax.swing.JComboBox<?>) root);
+			}
 		}
 
 		if (keep != null) {
@@ -215,8 +230,42 @@ public final class Translator {
 		}
 	}
 
+	/**
+	 * Selectors offer fixed choices, so their items are shown in the language of the interface; a selector that offers data (e.g. what the user has searched
+	 * for) keeps its items with {@link #KEEP}
+	 */
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	private static void translateItems(javax.swing.JComboBox combo) {
+		javax.swing.ListCellRenderer renderer = combo.getRenderer();
+		if (renderer != null && !(renderer instanceof ItemRenderer) && combo.getClientProperty(KEEP) == null) {
+			combo.setRenderer(new ItemRenderer(renderer));
+		}
+	}
+
+	private static class ItemRenderer implements javax.swing.ListCellRenderer<Object> {
+
+		private final javax.swing.ListCellRenderer<Object> renderer;
+
+		ItemRenderer(javax.swing.ListCellRenderer<Object> renderer) {
+			this.renderer = renderer;
+		}
+
+		@Override
+		public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index, boolean selected, boolean focus) {
+			Component c = renderer.getListCellRendererComponent(list, value, index, selected, focus);
+			if (c instanceof JLabel) {
+				JLabel label = (JLabel) c;
+				String text = tr(label.getText());
+				if (text != null && !text.equals(label.getText())) {
+					label.setText(text);
+				}
+			}
+			return c;
+		}
+	}
+
 	private static String tr(String text) {
-		return Messages.tr(text);
+		return catalog.translate(text);
 	}
 
 	private Translator() {

@@ -43,11 +43,14 @@ public final class SystemNotification {
 			return;
 		}
 
+		// in the language of the interface
+		String text = dev.davamu.filebotpro.ui.i18n.Messages.tr(message);
+
 		// the window gets the focus back a moment after the progress dialog has been closed
 		Timer timer = new Timer(500, evt -> {
 			if (!window.isActive()) {
 				requestAttention(window);
-				show(getApplicationName(), message);
+				show(getApplicationName(), text);
 			}
 		});
 		timer.setRepeats(false);

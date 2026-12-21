@@ -87,6 +87,11 @@ public class SelectButtonTextField<T> extends JComponent {
 		return component == null ? null : component.getText();
 	}
 
+	{
+		// the items are what the user has searched for
+		editor.putClientProperty(dev.davamu.filebotpro.ui.i18n.Translator.KEEP, Boolean.TRUE);
+	}
+
 	public JComboBox getEditor() {
 		return editor;
 	}
