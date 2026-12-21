@@ -17,8 +17,13 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.AbstractList;
+import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +70,9 @@ class RenameAction extends AbstractAction {
 	public static final String RENAME_ACTION = "RENAME_ACTION";
 
 	private final RenameModel model;
+
+	// batches renamed in this window (original file and its new path), most recent first
+	private final Deque<Entry<StandardRenameAction, Map<File, File>>> undoStack = new ArrayDeque<Entry<StandardRenameAction, Map<File, File>>>();
 
 	public RenameAction(RenameModel model) {
 		this.model = model;
@@ -143,6 +151,18 @@ class RenameAction extends AbstractAction {
 
 			log.info(String.format("%d files renamed.", renameLog.size()));
 
+			// remember the batch for undo
+			Map<File, File> batch = new LinkedHashMap<File, File>();
+			renameLog.forEach((from, to) -> {
+				File destination = resolve(from, to);
+				if (!equalsCaseSensitive(from, destination)) {
+					batch.put(from, destination);
+				}
+			});
+			if (batch.size() > 0 && action.canRevert()) {
+				undoStack.push(new SimpleImmutableEntry<StandardRenameAction, Map<File, File>>(action, batch));
+			}
+
 			// remove renamed matches
 			renameLog.forEach((from, to) -> {
 				model.matches().remove(model.files().indexOf(from));
@@ -211,6 +231,73 @@ class RenameAction extends AbstractAction {
 
 		String message = String.format("%d of %d %s would be renamed. Nothing has been changed.", rows.size(), renameMap.size(), renameMap.size() == 1 ? "file" : "files");
 		JOptionPane.showMessageDialog(window, new Object[] { message, scrollPane }, "Test", JOptionPane.PLAIN_MESSAGE);
+	}
+
+	/**
+	 * Revert the most recent batch that has been renamed with this action (e.g. via Ctrl+Z) and put the files back into the list
+	 */
+	public void undo(Window window) {
+		Entry<StandardRenameAction, Map<File, File>> batch = undoStack.peek();
+		if (batch == null) {
+			log.info("Nothing to undo.");
+			return;
+		}
+
+		int size = batch.getValue().size();
+		String message = String.format("Revert the last rename of %d %s?", size, size == 1 ? "file" : "files");
+		if (JOptionPane.showConfirmDialog(window, message, "Undo", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
+			return;
+		}
+		undoStack.pop();
+
+		List<File> reverted = new ArrayList<File>();
+		withWaitCursor(window, () -> {
+			batch.getValue().forEach((original, current) -> {
+				try {
+					reverted.add(revert(batch.getKey(), current, original));
+				} catch (Exception e) {
+					log.log(Level.WARNING, String.format("Failed to revert %s: %s", current.getName(), e.getMessage()), e);
+				}
+			});
+		});
+
+		// the original files are back, ready to be matched again
+		List<File> files = new ArrayList<File>(reverted);
+		files.removeAll(model.files());
+		model.files().addAll(files);
+
+		if (reverted.size() == size) {
+			log.info(String.format("%d %s reverted.", size, size == 1 ? "file" : "files"));
+		} else {
+			log.warning(String.format("%d of %d files reverted.", reverted.size(), size));
+		}
+	}
+
+	static File revert(StandardRenameAction action, File current, File original) throws Exception {
+		if (isMissing(current)) {
+			throw new IOException("File no longer exists");
+		}
+
+		// a moved file leaves its original path free: never touch a file that has taken that path since (other than the file itself, if only the case of the name has changed)
+		if ((action == StandardRenameAction.MOVE || action == StandardRenameAction.KEEPLINK) && !isMissing(original)) {
+			if (action == StandardRenameAction.KEEPLINK && Files.isSymbolicLink(original.toPath())) {
+				// the symlink that was left behind is replaced by the file
+			} else if (Files.isSameFile(current.toPath(), original.toPath())) {
+				File file = moveRename(current, original);
+				xattr.invalidate(current, file);
+				xattr.clear(file);
+				return file;
+			} else {
+				throw new IOException("Original path is taken by another file");
+			}
+		}
+
+		File file = StandardRenameAction.revert(current, original);
+
+		// the stored match belongs to the new name
+		xattr.invalidate(current, file);
+		xattr.clear(file);
+		return file;
 	}
 
 	private static void storeMetaInfo(Map<File, File> renameMap, List<Match<Object, File>> matches, Consumer<String> message, BiConsumer<Long, Long> progress, Supplier<Boolean> cancelled) {

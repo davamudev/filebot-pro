@@ -8,6 +8,7 @@ All notable changes to FileBot Pro.
 
 - Rename panel: presets for Plex, Jellyfin, Kodi, anime, music and photos to start with.
 - Rename panel: **Test** action that lists what would be renamed without changing anything.
+- Rename panel: `Ctrl`+`Z` undoes the last rename.
 
 ### Changed
 

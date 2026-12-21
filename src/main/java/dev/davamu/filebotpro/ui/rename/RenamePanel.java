@@ -458,6 +458,14 @@ public class RenamePanel extends JComponent {
 			}
 		});
 
+		// revert the last rename via Ctrl+Z
+		undoAction.putValue(Action.ACCELERATOR_KEY, UNDO_KEY);
+		installAction(this, WHEN_IN_FOCUSED_WINDOW, UNDO_KEY, newAction("Undo Last Rename", evt -> {
+			if (!isTextInputFocused()) {
+				undoAction.actionPerformed(evt);
+			}
+		}));
+
 		// show or hide match details via F6 or SPACE (the lists bind SPACE to selection by default, so override it there as well)
 		installAction(this, WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_F6, 0), matchDetailsAction);
 
@@ -575,6 +583,9 @@ public class RenamePanel extends JComponent {
 	private static final KeyStroke EDIT_MATCH_KEY = getKeyStroke(VK_M, MENU_SHORTCUT);
 	private static final KeyStroke EDIT_NAME_KEY = getKeyStroke(VK_N, MENU_SHORTCUT);
 	private static final KeyStroke EDIT_NAMES_KEY = getKeyStroke(VK_N, MENU_SHORTCUT | SHIFT_DOWN_MASK);
+	private static final KeyStroke UNDO_KEY = getKeyStroke(VK_Z, MENU_SHORTCUT);
+
+	private final Action undoAction = newAction("Undo Last Rename", ResourceManager.getIcon("action.revert"), evt -> renameAction.undo(getWindow(RenamePanel.this)));
 
 	/**
 	 * Index of the selected row (files and names share the same selection) or -1 if there is no selected file
@@ -1098,6 +1109,9 @@ public class RenamePanel extends JComponent {
 
 		// dry run that only shows what would be renamed
 		actionPopup.add(new SetRenameAction(StandardRenameAction.TEST));
+
+		actionPopup.addSeparator();
+		actionPopup.add(undoAction);
 
 		return actionPopup;
 	}
