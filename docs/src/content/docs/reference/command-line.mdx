@@ -58,6 +58,23 @@ filebot-pro -script fn:sysinfo
 filebot-pro -script fn:amc "/downloads/complete" --output "/media" --action move -non-strict --lang en --def clean=y
 ```
 
+### Change the naming scheme of a library
+
+Files renamed with FileBot Pro keep their match, so a library can be moved to another layout without searching for
+anything again. `--db xattr` reads the stored match of each file, and files that were never renamed are left out:
+
+```bash
+# preview the new layout first
+filebot-pro -rename "/media" -r --db xattr --output "/media" --format "Movies/{az}/{n} ({y})/{n} ({y}){subt}" --action test
+
+# then move the files and delete the folders that are left empty
+filebot-pro -rename "/media" -r --db xattr --output "/media" --format "Movies/{az}/{n} ({y})/{n} ({y}){subt}" --apply prune
+```
+
+Subtitles and other files that were renamed with their video move with it. In the desktop app, load the library
+folder and press `F3` (local xattr mode) instead of **Fetch Data**, then edit the format.
+[`fn:health`](#check-a-library) lists the videos without a stored match.
+
 ## Commands
 
 | Option | Does |

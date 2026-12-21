@@ -58,6 +58,24 @@ filebot-pro -script fn:sysinfo
 filebot-pro -script fn:amc "/downloads/complete" --output "/media" --action move -non-strict --lang es --def clean=y
 ```
 
+### Cambiar el esquema de nombres de una biblioteca
+
+Los archivos renombrados con FileBot Pro conservan su coincidencia, así que una biblioteca se puede pasar a otra
+estructura sin volver a buscar nada. `--db xattr` lee la coincidencia guardada de cada archivo, y los archivos que
+nunca se renombraron se dejan fuera:
+
+```bash
+# primero, vista previa de la estructura nueva
+filebot-pro -rename "/media" -r --db xattr --output "/media" --format "Movies/{az}/{n} ({y})/{n} ({y}){subt}" --action test
+
+# después, mover los archivos y borrar las carpetas que quedan vacías
+filebot-pro -rename "/media" -r --db xattr --output "/media" --format "Movies/{az}/{n} ({y})/{n} ({y}){subt}" --apply prune
+```
+
+Los subtítulos y demás archivos que se renombraron con su vídeo se mueven con él. En la aplicación de escritorio,
+carga la carpeta de la biblioteca y pulsa `F3` (modo xattr local) en lugar de **Fetch Data**, y luego edita el formato.
+[`fn:health`](#revisar-una-biblioteca) lista los vídeos sin coincidencia guardada.
+
 ## Comandos
 
 | Opción | Hace |
