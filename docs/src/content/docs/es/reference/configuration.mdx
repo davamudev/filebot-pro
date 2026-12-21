@@ -147,6 +147,8 @@ de Synology no).
 | `-Ddev.davamu.filebotpro.logging.debug=FINE` | Nivel del registro de depuración (por defecto `WARNING`) |
 | `-Ddev.davamu.filebotpro.logging.anonymize=<regex>` | Sustituye en el registro el texto que coincide con la expresión regular, para compartir registros |
 | `-Ddev.davamu.filebotpro.logging.time=true` | Marca de tiempo en la salida de la consola, con el formato de `dev.davamu.filebotpro.logging.time.format` (un patrón de `DateTimeFormatter`) |
+| `-Ddev.davamu.filebotpro.logging.file.limit=<MB>` | Tamaño a partir del cual un archivo de registro (`--log-file` y `error.log`) vuelve a empezar; el anterior se conserva como `.1`, `.2`, ... (por defecto `10`; con `0` crece sin límite) |
+| `-Ddev.davamu.filebotpro.logging.file.count=<n>` | Número de archivos de registro antiguos que se conservan (por defecto `3`) |
 | `-DthreadPool=<n>` | Hilos para las sumas de verificación y la detección de tipos de archivo (por defecto: número de procesadores) |
 | `-Ddev.davamu.filebotpro.web.WebRequest.http2=false` | Envía las peticiones a las bases de datos en línea con una conexión cada una en lugar del cliente HTTP/2 compartido, p. ej. si un proxy o un cortafuegos da problemas con HTTP/2 |
 | `-Dparallelism=<n>` | Hilos que calculan los nombres nuevos en el panel Renombrar (por defecto: número de procesadores, como máximo 4) |

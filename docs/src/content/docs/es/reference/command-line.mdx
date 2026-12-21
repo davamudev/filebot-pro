@@ -161,7 +161,7 @@ filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --
 | `-no-probe` | | Empareja sin leer el contenido de los archivos (sin MediaInfo) |
 | `-no-index` | | No carga las listas locales de series, películas y anime (usa menos memoria, para NAS y equipos con poca memoria) |
 | `--log` | all, fine, info, warning | Nivel del registro |
-| `--log-file`, `--log-lock` | archivo, yes/no | Escribe el registro en un archivo |
+| `--log-file`, `--log-lock` | archivo, yes/no | Escribe el registro en un archivo, que [vuelve a empezar](/es/reference/configuration/#opciones-de-arranque) al llegar a 10 MB |
 | `-clear-cache`, `-clear-prefs`, `-clear-history` | | Borra la caché, los ajustes o el historial. `-clear-cache` debe ejecutarse desde una consola interactiva; en un script falla con un error |
 | `-export-data`, `-import-data` | archivo zip | [Copia o restaura](/es/reference/configuration/#copia-de-seguridad-y-restauración) los ajustes, los presets, el historial y las claves de API |
 

@@ -1,18 +1,20 @@
 package dev.davamu.filebotpro;
 
-import static java.nio.channels.Channels.*;
 import static java.util.Arrays.*;
 import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.util.RegularExpressions.*;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -20,13 +22,13 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
+import java.util.logging.ErrorManager;
 import java.util.logging.Formatter;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
-import java.util.logging.StreamHandler;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -45,6 +47,8 @@ public final class Logging {
 	private static final SystemProperty<Pattern> anonymizePattern = SystemProperty.of("dev.davamu.filebotpro.logging.anonymize", Pattern::compile);
 	private static final SystemProperty<Boolean> color = SystemProperty.of("dev.davamu.filebotpro.logging.color", Boolean::parseBoolean, EscapeCode.isSupported());
 	private static final SystemProperty<Boolean> timeStamp = SystemProperty.of("dev.davamu.filebotpro.logging.time", Boolean::parseBoolean, false);
+	private static final SystemProperty<Long> logFileLimit = SystemProperty.of("dev.davamu.filebotpro.logging.file.limit", Long::parseLong, 10L);
+	private static final SystemProperty<Integer> logFileCount = SystemProperty.of("dev.davamu.filebotpro.logging.file.count", Integer::parseInt, 3);
 	private static final SystemProperty<DateTimeFormatter> timeStampFormat = SystemProperty.of("dev.davamu.filebotpro.logging.time.format", DateTimeFormatter::ofPattern, DateTimeFormatter.ofPattern("'['uuuu-MM-dd HH:mm:ss.SSS']' "));
 
 	public static final Logger log = createConsoleLogger("dev.davamu.filebotpro.console", Level.ALL);
@@ -58,33 +62,133 @@ public final class Logging {
 		return log;
 	}
 
-	public static StreamHandler createSimpleFileHandler(File file, Level level) throws IOException {
-		StreamHandler handler = new StreamHandler(new FileOutputStream(file, true), new SimpleFormatter());
-		handler.setEncoding("UTF-8");
-		handler.setLevel(level);
-		return handler;
+	public static Handler createSimpleFileHandler(File file, Level level) throws IOException {
+		return new RotatingFileHandler(file, false, new SimpleFormatter(), level, logFileLimit.get() * MEGABYTE, logFileCount.get());
 	}
 
-	public static StreamHandler createLogFileHandler(File file, boolean lock, Level level) throws IOException {
+	public static Handler createLogFileHandler(File file, boolean lock, Level level) throws IOException {
 		if (!file.exists() && !file.getParentFile().mkdirs() && !file.createNewFile()) {
 			throw new IOException("Failed to create log file: " + file);
 		}
 
-		// open file channel and lock
-		FileChannel channel = FileChannel.open(file.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND);
-		if (lock) {
-			try {
-				log.config("Locking " + file);
-				channel.lock();
-			} catch (Exception e) {
-				throw new IOException("Failed to acquire lock: " + file, e);
+		return new RotatingFileHandler(file, lock, new ConsoleFormatter(anonymizePattern.get(), false, createTimeStampFormat()), level, logFileLimit.get() * MEGABYTE, logFileCount.get());
+	}
+
+	private static final long MEGABYTE = 1024 * 1024;
+
+	/**
+	 * Log file that starts over when it gets too large: log.txt becomes log.txt.1, log.txt.1 becomes log.txt.2 and so on, and the oldest file is deleted. The file
+	 * is checked when it is opened and after each message, so that a process that runs for months (e.g. a folder watcher) never fills the disk.
+	 */
+	public static class RotatingFileHandler extends Handler {
+
+		private final File file;
+		private final boolean lock;
+		private final long limit;
+		private final int count;
+
+		private FileChannel channel;
+		private long size;
+
+		/**
+		 * @param limit
+		 *            size in bytes after which the file starts over, or 0 to let it grow
+		 * @param count
+		 *            number of old files to keep
+		 */
+		public RotatingFileHandler(File file, boolean lock, Formatter formatter, Level level, long limit, int count) throws IOException {
+			this.file = file;
+			this.lock = lock;
+			this.limit = limit;
+			this.count = count;
+
+			setFormatter(formatter);
+			setLevel(level);
+
+			// a file that has grown too large in earlier runs
+			if (limit > 0 && file.length() > limit) {
+				rotate();
+			}
+			open();
+		}
+
+		private void open() throws IOException {
+			channel = FileChannel.open(file.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND);
+			if (lock) {
+				try {
+					log.config("Locking " + file);
+					channel.lock();
+				} catch (Exception e) {
+					throw new IOException("Failed to acquire lock: " + file, e);
+				}
+			}
+			size = channel.size();
+		}
+
+		private void rotate() throws IOException {
+			if (count <= 0) {
+				Files.deleteIfExists(file.toPath());
+				return;
+			}
+
+			for (int i = count; i >= 1; i--) {
+				File from = i == 1 ? file : new File(file.getPath() + "." + (i - 1));
+				File to = new File(file.getPath() + "." + i);
+				if (from.exists()) {
+					Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
+				}
 			}
 		}
 
-		StreamHandler handler = new StreamHandler(newOutputStream(channel), new ConsoleFormatter(anonymizePattern.get(), false, createTimeStampFormat()));
-		handler.setEncoding("UTF-8");
-		handler.setLevel(level);
-		return handler;
+		@Override
+		public synchronized void publish(LogRecord record) {
+			if (!isLoggable(record) || channel == null) {
+				return;
+			}
+
+			try {
+				ByteBuffer bytes = ByteBuffer.wrap(getFormatter().format(record).getBytes(StandardCharsets.UTF_8));
+				size += bytes.remaining();
+				while (bytes.hasRemaining()) {
+					channel.write(bytes);
+				}
+
+				if (limit > 0 && size > limit) {
+					channel.close();
+					try {
+						rotate();
+					} catch (IOException e) {
+						// keep writing to the same file if it can't be renamed (e.g. another process has it open)
+						reportError(null, e, ErrorManager.GENERIC_FAILURE);
+					}
+					open();
+				}
+			} catch (Exception e) {
+				reportError(null, e, ErrorManager.WRITE_FAILURE);
+			}
+		}
+
+		@Override
+		public synchronized void flush() {
+			try {
+				if (channel != null && channel.isOpen()) {
+					channel.force(false);
+				}
+			} catch (Exception e) {
+				reportError(null, e, ErrorManager.FLUSH_FAILURE);
+			}
+		}
+
+		@Override
+		public synchronized void close() {
+			try {
+				if (channel != null) {
+					channel.close();
+				}
+			} catch (Exception e) {
+				reportError(null, e, ErrorManager.CLOSE_FAILURE);
+			}
+		}
 	}
 
 	public static ConsoleHandler createConsoleHandler(Level level) {

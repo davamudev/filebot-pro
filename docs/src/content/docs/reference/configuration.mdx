@@ -140,6 +140,8 @@ JVM options such as `-Xmx4g` only take effect in the `.cfg` file or in the `JAVA
 | `-Ddev.davamu.filebotpro.logging.debug=FINE` | Level of the debug log (default `WARNING`) |
 | `-Ddev.davamu.filebotpro.logging.anonymize=<regex>` | Replace text matching the regular expression in the log output, for sharing logs |
 | `-Ddev.davamu.filebotpro.logging.time=true` | Time stamps in the console output, formatted with `dev.davamu.filebotpro.logging.time.format` (a `DateTimeFormatter` pattern) |
+| `-Ddev.davamu.filebotpro.logging.file.limit=<MB>` | Size at which a log file (`--log-file` and `error.log`) starts over; the old one is kept as `.1`, `.2`, ... (default `10`, `0` lets it grow) |
+| `-Ddev.davamu.filebotpro.logging.file.count=<n>` | Number of old log files to keep (default `3`) |
 | `-DthreadPool=<n>` | Threads for checksum and file type work (default: number of processors) |
 | `-Ddev.davamu.filebotpro.web.WebRequest.http2=false` | Send the requests to the online databases over one connection each instead of the shared HTTP/2 client, e.g. if a proxy or firewall has trouble with HTTP/2 |
 | `-Dparallelism=<n>` | Threads that format the new names in the Rename panel (default: number of processors, at most 4) |

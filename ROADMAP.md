@@ -24,6 +24,7 @@
 | ✅ | **New names at a glance** | Words that a new name adds to the original file name are shown in bold, so a wrong match stands out |
 | ✅ | **Status line in the Rename panel** | Counts of files and new names, one click to select the rows without match or the matches to check, and **Find** (`Ctrl`+`F`) to select rows by name |
 | ✅ | **Suggestions in the format editor** | Inside `{ }` the editor suggests every binding with its description and an example, and the usual functions after a dot (`Ctrl`+`Space`) |
+| ✅ | **Log rotation** | `--log-file` and `error.log` start over at 10 MB and keep three old files (`-Ddev.davamu.filebotpro.logging.file.limit` / `.count`) |
 | ✅ | **Faster lists and batches** | The Rename panel formats the new names on several threads (`-Dparallelism`); the command line looks up movies and computes checksums (`-check`) on several threads (`-DthreadPool`); lookups in the online databases go through one shared HTTP/2 client |
 
 ## 🔭 Later
