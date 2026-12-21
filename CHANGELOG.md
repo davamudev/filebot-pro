@@ -11,6 +11,7 @@ All notable changes to FileBot Pro.
 - Rename panel: `Ctrl`+`Z` undoes the last rename.
 - Rename panel: words that a new name adds to the original file name are shown in bold.
 - Format editor: suggestions for bindings and functions while you type.
+- Rename panel: status line with counts, rows without match, matches to check and **Find** (`Ctrl`+`F`).
 
 ### Changed
 

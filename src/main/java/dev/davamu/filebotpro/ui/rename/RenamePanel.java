@@ -172,6 +172,8 @@ public class RenamePanel extends JComponent {
 
 	protected final MatchDetailsPanel matchDetails = new MatchDetailsPanel();
 
+	private RenameStatusBar statusBar;
+
 	// fetch data in progress
 	private boolean matching = false;
 	private SwingWorker<?, ?> matchWorker = null;
@@ -392,6 +394,10 @@ public class RenamePanel extends JComponent {
 		namesOverlay.setCancelAction(this::cancelMatch, "Cancel (Esc)");
 		add(namesOverlay, "grow, sizegroupx list");
 
+		// counts, rows to check and find below the lists (Ctrl+F)
+		statusBar = new RenameStatusBar(renameModel, selectionModel, filesList.getListComponent(), cellrenderer::getMatchProbablity);
+		add(statusBar, "newline, span 3, growx, gaptop 2px");
+
 		// match details below the lists (F6)
 		matchDetails.setVisible(Boolean.parseBoolean(persistentMatchDetails.getValue()));
 		add(matchDetails, "newline, span 3, growx, w 0:0, h 260px!, hidemode 3");
@@ -457,6 +463,9 @@ public class RenamePanel extends JComponent {
 				editName(i);
 			}
 		});
+
+		// find rows by name via Ctrl+F
+		installAction(this, WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_F, MENU_SHORTCUT), newAction("Find", evt -> statusBar.focusFind()));
 
 		// revert the last rename via Ctrl+Z
 		undoAction.putValue(Action.ACCELERATOR_KEY, UNDO_KEY);
