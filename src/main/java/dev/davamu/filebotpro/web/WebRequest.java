@@ -4,24 +4,37 @@ import static java.nio.charset.StandardCharsets.*;
 import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FileNotFoundException;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodySubscriber;
+import java.net.http.HttpResponse.BodySubscribers;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.CodingErrorAction;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -31,6 +44,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -206,6 +226,21 @@ public final class WebRequest {
 	}
 
 	public static ByteBuffer fetch(URL url, long ifModifiedSince, Object etag, Map<String, String> requestParameters, Consumer<Map<String, List<String>>> responseParameters) throws IOException {
+		HttpRequest.Builder request = newHttpRequest(url);
+		if (request != null) {
+			if (ifModifiedSince > 0) {
+				request.setHeader("If-Modified-Since", DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.ofInstant(Instant.ofEpochMilli(ifModifiedSince), ZoneOffset.UTC)));
+			} else if (etag != null) {
+				// If-Modified-Since must not be set if If-None-Match is set and vice versa
+				request.setHeader("If-None-Match", etag.toString());
+			}
+			return send(request.GET(), url, requestParameters, responseParameters, true);
+		}
+
+		return fetchWithURLConnection(url, ifModifiedSince, etag, requestParameters, responseParameters);
+	}
+
+	private static ByteBuffer fetchWithURLConnection(URL url, long ifModifiedSince, Object etag, Map<String, String> requestParameters, Consumer<Map<String, List<String>>> responseParameters) throws IOException {
 		URLConnection connection = openConnection(url);
 
 		if (ifModifiedSince > 0) {
@@ -276,6 +311,16 @@ public final class WebRequest {
 	}
 
 	public static ByteBuffer post(URL url, byte[] postData, String contentType, Map<String, String> requestParameters) throws IOException {
+		HttpRequest.Builder request = newHttpRequest(url);
+		if (request != null) {
+			request.setHeader("Content-Type", contentType);
+			return send(request.POST(BodyPublishers.ofByteArray(postData)), url, requestParameters, null, false);
+		}
+
+		return postWithURLConnection(url, postData, contentType, requestParameters);
+	}
+
+	private static ByteBuffer postWithURLConnection(URL url, byte[] postData, String contentType, Map<String, String> requestParameters) throws IOException {
 		HttpURLConnection connection = (HttpURLConnection) openConnection(url);
 
 		connection.addRequestProperty("Content-Length", String.valueOf(postData.length));
@@ -327,6 +372,196 @@ public final class WebRequest {
 		return buffer.getByteBuffer();
 	}
 
+	/**
+	 * Requests go through the shared HTTP/2 client, which keeps its connections open for the next request. The connections of URLConnection are used instead for
+	 * anything that is not a web address, if the client can't be started (e.g. loopback connections blocked on Windows) or with
+	 * -Ddev.davamu.filebotpro.web.WebRequest.http2=false
+	 */
+	private static final boolean USE_HTTP_CLIENT = !"false".equalsIgnoreCase(System.getProperty("dev.davamu.filebotpro.web.WebRequest.http2"));
+
+	private static volatile boolean httpClientUnavailable = false;
+
+	private static HttpClient getHttpClient() {
+		if (!USE_HTTP_CLIENT || httpClientUnavailable) {
+			return null;
+		}
+
+		try {
+			return HttpClients.get();
+		} catch (IOException e) {
+			// do not try again for every request
+			httpClientUnavailable = true;
+			debug.log(Level.WARNING, e, e::getMessage);
+			return null;
+		}
+	}
+
+	/**
+	 * @return a request for the HTTP client, or null if the URL must be opened with URLConnection
+	 */
+	private static HttpRequest.Builder newHttpRequest(URL url) {
+		if (!isHttp(url) || getHttpClient() == null) {
+			return null;
+		}
+
+		try {
+			HttpRequest.Builder request = HttpRequest.newBuilder(url.toURI());
+
+			// time until the response starts, a response that stalls later is stopped by the read timeout
+			request.timeout(Duration.ofMillis(CONNECT_TIMEOUT_MILLIS + READ_TIMEOUT_MILLIS));
+
+			request.setHeader("Accept-Encoding", ENCODING_GZIP);
+			request.setHeader("Accept-Charset", CHARSET_UTF8);
+
+			String agent = System.getProperty("http.agent");
+			if (agent != null && !agent.isEmpty()) {
+				request.setHeader("User-Agent", agent);
+			}
+			return request;
+		} catch (URISyntaxException | IllegalArgumentException e) {
+			// URLConnection accepts addresses that are not valid URIs (e.g. unescaped characters)
+			debug.finest(e::toString);
+			return null;
+		}
+	}
+
+	private static ByteBuffer send(HttpRequest.Builder request, URL url, Map<String, String> requestParameters, Consumer<Map<String, List<String>>> responseParameters, boolean emptyAsNull) throws IOException {
+		if (requestParameters != null) {
+			requestParameters.forEach((name, value) -> {
+				try {
+					request.setHeader(name, value);
+				} catch (IllegalArgumentException e) {
+					// headers that the client sets on its own (e.g. Content-Length or Host)
+					debug.finest(e::toString);
+				}
+			});
+		}
+
+		AtomicLong lastActivity = new AtomicLong(System.nanoTime());
+		HttpResponse<byte[]> response = await(getHttpClient().sendAsync(request.build(), info -> new ResponseBody(lastActivity)), lastActivity);
+		int status = response.statusCode();
+		debug.finest(() -> String.format("%s %d: %s", response.version(), status, redact(String.valueOf(url))));
+
+		// same errors as URLConnection, which the callers know how to handle (e.g. resource not found, invalid API key)
+		if (status == HttpURLConnection.HTTP_NOT_FOUND || status == HttpURLConnection.HTTP_GONE) {
+			throw new FileNotFoundException(url.toString());
+		}
+		if (status >= 400) {
+			throw new IOException("Server returned HTTP response code: " + status + " for URL: " + url);
+		}
+
+		// store response headers
+		if (responseParameters != null) {
+			responseParameters.accept(response.headers().map());
+		}
+
+		byte[] body = response.body();
+
+		// no data, e.g. If-Modified-Since requests
+		if (emptyAsNull && (status == HttpURLConnection.HTTP_NOT_MODIFIED || (body.length == 0 && response.headers().firstValue("Content-Length").isEmpty()))) {
+			return null;
+		}
+
+		if (body.length > 0 && response.headers().firstValue("Content-Encoding").filter(ENCODING_GZIP::equalsIgnoreCase).isPresent()) {
+			ByteBufferOutputStream buffer = new ByteBufferOutputStream(Math.min(Math.max(body.length * 4L, BUFFER_SIZE), MAX_INITIAL_BUFFER_BYTES));
+			try (InputStream in = limit(new GZIPInputStream(new ByteArrayInputStream(body)))) {
+				buffer.transferFully(in);
+			}
+			return buffer.getByteBuffer();
+		}
+
+		return ByteBuffer.wrap(body);
+	}
+
+	/**
+	 * Wait for the response, but not for a server that has stopped sending data
+	 */
+	private static <T> T await(CompletableFuture<T> response, AtomicLong lastActivity) throws IOException {
+		while (true) {
+			try {
+				return response.get(1, TimeUnit.SECONDS);
+			} catch (TimeoutException e) {
+				if (System.nanoTime() - lastActivity.get() > TimeUnit.MILLISECONDS.toNanos(CONNECT_TIMEOUT_MILLIS + READ_TIMEOUT_MILLIS)) {
+					response.cancel(true);
+					throw new SocketTimeoutException("Read timed out");
+				}
+			} catch (InterruptedException e) {
+				response.cancel(true);
+				Thread.currentThread().interrupt();
+				throw new InterruptedIOException("Request interrupted");
+			} catch (ExecutionException e) {
+				if (e.getCause() instanceof IOException) {
+					throw (IOException) e.getCause();
+				}
+				throw new IOException(e.getCause());
+			}
+		}
+	}
+
+	/**
+	 * Response body as it was sent (e.g. compressed), which notes when data arrives and stops a response that is too large
+	 */
+	private static class ResponseBody implements BodySubscriber<byte[]> {
+
+		private final BodySubscriber<byte[]> body = BodySubscribers.ofByteArray();
+		private final AtomicLong lastActivity;
+
+		private Flow.Subscription subscription;
+		private long count = 0;
+		private boolean failed = false;
+
+		public ResponseBody(AtomicLong lastActivity) {
+			this.lastActivity = lastActivity;
+		}
+
+		@Override
+		public CompletionStage<byte[]> getBody() {
+			return body.getBody();
+		}
+
+		@Override
+		public void onSubscribe(Flow.Subscription subscription) {
+			this.subscription = subscription;
+			lastActivity.set(System.nanoTime());
+			body.onSubscribe(subscription);
+		}
+
+		@Override
+		public void onNext(List<ByteBuffer> item) {
+			if (failed) {
+				return;
+			}
+
+			lastActivity.set(System.nanoTime());
+			for (ByteBuffer buffer : item) {
+				count += buffer.remaining();
+			}
+
+			if (count > MAX_RESPONSE_BYTES) {
+				failed = true;
+				subscription.cancel();
+				body.onError(new ResponseTooLargeException("Response too large (limit: " + MAX_RESPONSE_BYTES + " bytes)"));
+				return;
+			}
+
+			body.onNext(item);
+		}
+
+		@Override
+		public void onError(Throwable throwable) {
+			if (!failed) {
+				body.onError(throwable);
+			}
+		}
+
+		@Override
+		public void onComplete() {
+			if (!failed) {
+				body.onComplete();
+			}
+		}
+	}
+
 	public static int head(URL url) throws IOException {
 		HttpURLConnection c = (HttpURLConnection) openConnection(url);
 		c.setRequestMethod("HEAD");
@@ -365,10 +600,12 @@ public final class WebRequest {
 	}
 
 	public static Optional<String> getETag(Map<String, List<String>> responseHeaders) {
-		List<String> header = responseHeaders.get("ETag");
-		if (header != null && header.size() > 0) {
-			// e.g. W/"ca0072135d8a475a716e6595f577ae8b"
-			return Optional.of(header.get(0));
+		// header names are lower case with HTTP/2
+		for (Entry<String, List<String>> header : responseHeaders.entrySet()) {
+			if ("ETag".equalsIgnoreCase(header.getKey()) && header.getValue() != null && header.getValue().size() > 0) {
+				// e.g. W/"ca0072135d8a475a716e6595f577ae8b"
+				return Optional.of(header.getValue().get(0));
+			}
 		}
 		return Optional.empty();
 	}

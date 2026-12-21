@@ -211,8 +211,8 @@ application {
     applicationDefaultJvmArgs = jvmFlags
 }
 
-// offline regression tests of the file name detection and the format engine: they use the bundled data only and their
-// own empty data folder, never the user data folder or the network
+// offline regression tests (file name detection, format engine, web requests against a server on this computer): they
+// use the bundled data only and their own empty data folder, never the user data folder or the internet
 tasks.test {
     useJUnitPlatform()
     jvmArgs(jvmFlags)
