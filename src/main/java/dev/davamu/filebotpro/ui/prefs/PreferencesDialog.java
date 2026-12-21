@@ -37,6 +37,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.WebServices;
+import dev.davamu.filebotpro.cli.TraktSync;
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.SystemPropertiesDialog;
 import dev.davamu.filebotpro.ui.i18n.Messages;
@@ -53,6 +54,10 @@ public class PreferencesDialog extends JDialog {
 
 	private static final String SUBTITLES = "Subtitles";
 	private static final String ADVANCED = "Advanced";
+	private static final String TRAKT = "Trakt";
+
+	// true once the window is closed, so that nothing keeps waiting for a code
+	private volatile boolean closed = false;
 
 	private final PreferencesModel model;
 
@@ -88,6 +93,8 @@ public class PreferencesDialog extends JDialog {
 			if (name.equals("API keys")) {
 				names.addElement(SUBTITLES);
 				pages.add(scroll(createSubtitlesPage()), SUBTITLES);
+				names.addElement(TRAKT);
+				pages.add(scroll(createTraktPage()), TRAKT);
 			}
 
 			JPanel page = createPage();
@@ -345,6 +352,81 @@ public class PreferencesDialog extends JDialog {
 		return page;
 	}
 
+	/**
+	 * Trakt: the user signs in with a code that is entered at trakt.tv, which applies at once
+	 */
+	private JPanel createTraktPage() {
+		JPanel page = createPage();
+		addNote(page, "With your Trakt account, the movies and episodes you rename can be added to your collection: Trakt in the Attributes tool of the Filter panel, or --apply trakt on the command line.");
+
+		JLabel status = new JLabel();
+		JLabel code = new JLabel();
+		code.putClientProperty(FlatClientProperties.STYLE_CLASS, "h2");
+		JButton connect = new JButton();
+
+		Runnable refresh = () -> {
+			String user = WebServices.getTraktUser();
+			boolean signedIn = WebServices.getTraktSession() != null;
+			status.setText(signedIn ? "Signed in as " + (user == null || user.isEmpty() ? "your account" : user) : WebServices.Trakt.hasClientId() ? "Not signed in" : "No Trakt client id: add trakt.id under API keys");
+			connect.setText(signedIn ? "Sign out" : "Sign in…");
+			connect.setEnabled(signedIn || WebServices.Trakt.hasClientId());
+			code.setText("");
+		};
+
+		connect.addActionListener(evt -> {
+			if (WebServices.getTraktSession() != null) {
+				TraktSync.signOut();
+				refresh.run();
+				return;
+			}
+
+			connect.setEnabled(false);
+			status.setText("Asking Trakt for a code…");
+
+			Thread worker = new Thread(() -> {
+				try {
+					String user = TraktSync.signIn(device -> javax.swing.SwingUtilities.invokeLater(() -> {
+						status.setText("Enter this code at " + device.verificationUrl);
+						code.setText(device.userCode);
+						try {
+							java.awt.Desktop.getDesktop().browse(java.net.URI.create(device.verificationUrl));
+						} catch (Exception e) {
+							// the address is on screen
+						}
+					}), () -> closed);
+
+					javax.swing.SwingUtilities.invokeLater(() -> {
+						refresh.run();
+						if (user != null) {
+							log.info("Signed in to Trakt");
+						}
+					});
+				} catch (Exception e) {
+					debug.log(Level.WARNING, e, e::toString);
+					javax.swing.SwingUtilities.invokeLater(() -> {
+						refresh.run();
+						status.setText(e.getMessage() == null ? e.toString() : e.getMessage());
+					});
+				}
+			}, "Trakt sign in");
+			worker.setDaemon(true);
+			worker.start();
+		});
+
+		page.add(status, "span 3");
+		page.add(code, "span 3, gaptop 4");
+		page.add(connect, "span 3, growx 0, gaptop 8");
+
+		refresh.run();
+		return page;
+	}
+
+	@Override
+	public void dispose() {
+		closed = true;
+		super.dispose();
+	}
+
 	private JPanel createAdvancedPage() {
 		JPanel page = createPage();
 		addNote(page, "The settings of this window are start options, kept in " + SystemPropertiesDialog.FILE_NAME + " in the user data folder together with any other option you add there by hand. Save your changes before you edit the file.");
@@ -424,6 +506,7 @@ public class PreferencesDialog extends JDialog {
 	public List<String> getSectionNames() {
 		List<String> names = new ArrayList<String>(model.getSections().keySet());
 		names.add(names.indexOf("API keys"), SUBTITLES);
+		names.add(names.indexOf("API keys"), TRAKT);
 		names.add(ADVANCED);
 		return names;
 	}

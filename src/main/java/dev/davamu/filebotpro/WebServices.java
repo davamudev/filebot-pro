@@ -50,6 +50,7 @@ import dev.davamu.filebotpro.web.SubtitleProvider;
 import dev.davamu.filebotpro.web.SubtitleSearchResult;
 import dev.davamu.filebotpro.web.TVMazeClient;
 import dev.davamu.filebotpro.web.TheTVDBSearchResult;
+import dev.davamu.filebotpro.web.TraktClient;
 import dev.davamu.filebotpro.web.ThumbnailProvider;
 import dev.davamu.filebotpro.web.VideoHashSubtitleService;
 
@@ -315,6 +316,59 @@ public final class WebServices {
 	 */
 	private WebServices() {
 		throw new UnsupportedOperationException();
+	}
+
+	// collection of the user at Trakt (the client id identifies the application, the user signs in with a code)
+	public static final TraktClient Trakt = new TraktClient(getApiKey("trakt.id"), getApplicationName() + "/" + getApplicationVersion());
+
+	private static final String TRAKT_SESSION = "trakt.session";
+
+	/**
+	 * @return the Trakt session of the user, or null if nobody is signed in
+	 */
+	public static TraktClient.Token getTraktSession() {
+		String[] values = getTraktValues();
+		try {
+			return values == null ? null : new TraktClient.Token(values[0], values[1], Long.parseLong(values[2]));
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	/**
+	 * @return the name of the user that is signed in to Trakt, or null
+	 */
+	public static String getTraktUser() {
+		String[] values = getTraktValues();
+		return values == null ? null : values[3];
+	}
+
+	private static String[] getTraktValues() {
+		try {
+			String stored = Settings.forPackage(WebServices.class).get(TRAKT_SESSION, "");
+			if (stored == null || stored.isEmpty()) {
+				return null;
+			}
+			String[] values = decodePassword(stored).split("\n", 4);
+			return values.length == 4 ? values : null;
+		} catch (Exception e) {
+			debug.log(Level.WARNING, e, e::toString);
+			return null;
+		}
+	}
+
+	/**
+	 * Keep the session like the OpenSubtitles password: encrypted with the Windows user account on Windows
+	 *
+	 * @param token
+	 *            the session, or null to sign out
+	 */
+	public static void setTraktSession(TraktClient.Token token, String user) {
+		if (token == null) {
+			Settings.forPackage(WebServices.class).remove(TRAKT_SESSION);
+		} else {
+			Settings.forPackage(WebServices.class).put(TRAKT_SESSION, encodePassword(String.join("\n", token.accessToken, token.refreshToken, String.valueOf(token.expires), user == null ? "" : user)));
+		}
 	}
 
 	public static final String LOGIN_SEPARATOR = ":";

@@ -146,6 +146,8 @@ class AttributeTool extends Tool<TableModel> {
 			return "Tags";
 		case subtitles:
 			return "Subtitles";
+		case trakt:
+			return "Trakt";
 		case srt:
 			return "SRT";
 		case finder:
@@ -171,6 +173,8 @@ class AttributeTool extends Tool<TableModel> {
 			return "Write a .url shortcut to the movie or series page";
 		case metadata:
 			return "Write title, series, season, episode and date into mkv (mkvpropedit) and mp4 (AtomicParsley) files, and attach the cover";
+		case trakt:
+			return "Add the movies and episodes to your collection at Trakt (sign in under Preferences first)";
 		case subtitles:
 			return "Save the text subtitles inside mkv files as files next to the video (mkvextract)";
 		case srt:

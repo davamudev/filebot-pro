@@ -107,6 +107,7 @@ Estos scripts vienen dentro de la aplicación, así que no se descarga nada. Tie
 | `fn:artwork.tmdb`, `fn:artwork.tvdb` | Carátulas y archivos NFO de carpetas completas de películas o series, buscadas por el nombre de la carpeta (o `--q`) en TheMovieDB o TheTVDB |
 | `fn:miss`, `fn:duplicates` | Lista episodios que faltan o archivos duplicados (`--mode binary --action hardlink` sustituye las copias idénticas por enlaces duros, así ocupan espacio una sola vez) |
 | `fn:health` | Revisa una biblioteca y lista lo que falta, sin cambiar nada: consulta [revisar una biblioteca](#revisar-una-biblioteca) |
+| `fn:trakt` | Inicia sesión en Trakt para `--apply trakt`: consulta [Colección de Trakt](#colección-de-trakt) |
 | `fn:history` | Muestra el historial de renombrados |
 | `fn:configure` | Guarda el usuario de OpenSubtitles |
 | `fn:sysinfo` | Versiones, herramientas nativas y carpeta de datos |
@@ -187,7 +188,7 @@ Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada
 | `--q` | texto | Fuerza la serie o película: un nombre, un id (`id:1399`, `tvdb:73255`, `tmdb:603`, un id de serie de 5 a 9 cifras, un id de IMDb como `tt0133093`) o varios separados por `\|` (cada archivo se empareja con el más parecido) |
 | `--filter` | expresión | Solo conserva las coincidencias para las que la expresión es `true` |
 | `--mapper` | expresión | Empareja los episodios con otra numeración, p. ej. `db.AniDB` o `AnimeList.AniDB`; los nombres nuevos siguen usando los datos originales del episodio |
-| `--apply` | artwork, cover, thumbnail, nfo, url, subtitles, srt, metadata (o tag), tracks, finder, date, touch, chmod, import, prune, refresh, notify, o un closure de Groovy o un archivo `.groovy` | Tras renombrar: descarga carátulas, escribe un `cover.jpg` por carpeta (reutiliza primero un póster local, y usa `<nombre>-cover.jpg` si la carpeta tiene otras películas o temporadas), crea miniaturas de vídeo a partir del póster para NAS Synology (`@eaDir/<archivo>/SYNOVIDEO_VIDEO_SCREENSHOT.jpg`) y QNAP (`.@__thumb`), para que File Station, DS File, Qfile y los servidores multimedia las muestren (`thumbnail`, cuando se ejecuta en el NAS o la carpeta ya tiene una carpeta `@eaDir` o `.@__thumb`), escribe archivos NFO, crea accesos `.url` a la ficha de la película o serie, guarda los subtítulos de texto que hay dentro de los mkv como archivos junto al vídeo (`subtitles`: `Movie.eng.srt`, `Movie.spa.forced.ass`; `--def extractLanguage=spa,eng` para extraer solo esos idiomas; necesita mkvextract), convierte a SRT en UTF-8 los subtítulos renombrados y los que están junto a los vídeos renombrados (los de otros formatos, como ASS, y los subtítulos `.txt` TMPlayer y MPL2, se conservan junto al nuevo `.srt`), escribe título, serie, temporada, episodio y fecha dentro de los mkv y mp4 y les adjunta la portada (reducida a 1000 píxeles de alto), añade etiquetas de Finder con el tipo, el formato de vídeo y HDR (macOS), pone la fecha de estreno como fecha de modificación, pone la fecha actual como fecha de modificación (`touch`), aplica permisos POSIX (`chmod`, o `chmod=644` para otros permisos distintos de los `664` por defecto; Linux y macOS), se lleva los extras junto a los vídeos renombrados (`import`: archivos como `Pelicula-trailer.mkv`, renombrados según el nombre nuevo, y las carpetas de extras de Plex como `Trailers` o `Featurettes` de las carpetas con un solo vídeo) y, tras mover, borra las carpetas de origen que queden realmente vacías (`--apply artwork nfo`). `srt`, `finder`, `touch` y `chmod` también funcionan con archivos renombrados sin datos en línea. Un closure (`--apply "{ f, m -> println f }"`) o un archivo `.groovy` que lo contenga se ejecuta para cada archivo renombrado, con el archivo y, si recibe dos parámetros, sus datos de coincidencia. Con `--apply`, `-exec` se ejecuta después de estos pasos. `prune` nunca borra las carpetas pasadas como argumento, y una carpeta con archivos ocultos no cuenta como vacía, salvo las carpetas de miniaturas de los NAS como `@eaDir` |
+| `--apply` | artwork, cover, thumbnail, nfo, url, subtitles, srt, metadata (o tag), tracks, finder, date, touch, chmod, import, prune, trakt, refresh, notify, o un closure de Groovy o un archivo `.groovy` | Tras renombrar: descarga carátulas, escribe un `cover.jpg` por carpeta (reutiliza primero un póster local, y usa `<nombre>-cover.jpg` si la carpeta tiene otras películas o temporadas), crea miniaturas de vídeo a partir del póster para NAS Synology (`@eaDir/<archivo>/SYNOVIDEO_VIDEO_SCREENSHOT.jpg`) y QNAP (`.@__thumb`), para que File Station, DS File, Qfile y los servidores multimedia las muestren (`thumbnail`, cuando se ejecuta en el NAS o la carpeta ya tiene una carpeta `@eaDir` o `.@__thumb`), escribe archivos NFO, crea accesos `.url` a la ficha de la película o serie, guarda los subtítulos de texto que hay dentro de los mkv como archivos junto al vídeo (`subtitles`: `Movie.eng.srt`, `Movie.spa.forced.ass`; `--def extractLanguage=spa,eng` para extraer solo esos idiomas; necesita mkvextract), convierte a SRT en UTF-8 los subtítulos renombrados y los que están junto a los vídeos renombrados (los de otros formatos, como ASS, y los subtítulos `.txt` TMPlayer y MPL2, se conservan junto al nuevo `.srt`), escribe título, serie, temporada, episodio y fecha dentro de los mkv y mp4 y les adjunta la portada (reducida a 1000 píxeles de alto), añade etiquetas de Finder con el tipo, el formato de vídeo y HDR (macOS), pone la fecha de estreno como fecha de modificación, pone la fecha actual como fecha de modificación (`touch`), aplica permisos POSIX (`chmod`, o `chmod=644` para otros permisos distintos de los `664` por defecto; Linux y macOS), se lleva los extras junto a los vídeos renombrados (`import`: archivos como `Pelicula-trailer.mkv`, renombrados según el nombre nuevo, y las carpetas de extras de Plex como `Trailers` o `Featurettes` de las carpetas con un solo vídeo) y, tras mover, borra las carpetas de origen que queden realmente vacías (`--apply artwork nfo`). `srt`, `finder`, `touch` y `chmod` también funcionan con archivos renombrados sin datos en línea. Un closure (`--apply "{ f, m -> println f }"`) o un archivo `.groovy` que lo contenga se ejecuta para cada archivo renombrado, con el archivo y, si recibe dos parámetros, sus datos de coincidencia. Con `--apply`, `-exec` se ejecuta después de estos pasos. `prune` nunca borra las carpetas pasadas como argumento, y una carpeta con archivos ocultos no cuenta como vacía, salvo las carpetas de miniaturas de los NAS como `@eaDir` |
 | `--file-filter` | expresión | Solo procesa los archivos para los que la expresión es `true` (con `-script`, el script recibe los archivos elegidos en lugar de las carpetas) |
 | `--output` | ruta | Carpeta de destino (con `-extract`, una ruta relativa se resuelve respecto a la carpeta de cada archivo comprimido) |
 | `--encoding` | UTF-8, Windows-1252 | Codificación de los archivos de texto que se escriben |
@@ -331,6 +332,28 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --output "/media" --ap
 
 Una pista de subtítulos cuyo nombre lo indica (*Forced*, *Forzados*, *Forcés*, ...) recibe la marca de forzada y nunca
 pasa a ser la pista de subtítulos completos por defecto. El idioma de las pistas no se cambia.
+
+## Colección de Trakt
+
+`--apply trakt` añade las películas y los episodios renombrados a tu colección de [Trakt](https://trakt.tv). Inicia
+sesión una vez:
+
+```bash
+filebot-pro -script fn:trakt
+```
+
+Muestra un código y una dirección: introduce el código allí con tu cuenta de Trakt. La sesión se guarda y se renueva
+sola; `filebot-pro -script fn:trakt --def logout=y` la cierra. En la aplicación de escritorio, inicia sesión en
+**Ayuda** › **Preferencias…** › **Trakt**, y añade archivos con **Trakt** en la
+[herramienta Atributos](/es/tools/filter/).
+
+```bash
+filebot-pro -rename "/downloads/complete" --db TheMovieDB --output "/media" --apply trakt
+```
+
+Las películas se envían por su id de TheMovieDB o IMDb, y los episodios por serie, temporada y número, así que los
+episodios necesitan una coincidencia de TheTVDB o TheMovieDB con número de temporada. Las coincidencias que no los
+tienen, como el anime en orden absoluto o las canciones, se dejan fuera y se cuentan en el resultado.
 
 ## Servidores multimedia y notificaciones
 

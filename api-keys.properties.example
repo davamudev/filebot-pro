@@ -28,6 +28,10 @@ anidb =
 # OpenSubtitles.org XML-RPC user agent, see https://trac.opensubtitles.org/projects/opensubtitles/wiki/DevReadFirst
 opensubtitles =
 
+# Client ID of the application at Trakt (collection of the user, signs users in without a secret), see
+# https://developer.trakt.tv/docs/create-an-app
+trakt.id =
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Personal keys, never embedded (per-key quota, licensing or billing): only read from the api-keys.properties in the
 # user data folder, FILEBOT_PRO_APIKEY_<NAME> environment variables or -Dapikey.<name>=<key> at runtime

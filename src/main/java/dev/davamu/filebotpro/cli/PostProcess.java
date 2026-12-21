@@ -161,6 +161,12 @@ public class PostProcess {
 		prune,
 
 		/**
+		 * Add the renamed movies and episodes to the collection of the user at Trakt (once for all files), see
+		 * {@link TraktSync}
+		 */
+		trakt,
+
+		/**
 		 * Tell Plex, Kodi, Emby or Jellyfin to scan their library (after everything else), see {@link LibraryRefresh}
 		 */
 		refresh,
@@ -360,6 +366,18 @@ public class PostProcess {
 				} else {
 					Notifier.send(options.getDefines(), selection);
 				}
+				done += selection.size();
+				continue;
+			}
+
+			// the collection is sent in one request
+			if (feature == Feature.trakt) {
+				if (cancelled.get()) {
+					return;
+				}
+				message.accept(String.format("%s · %d files", feature, selection.size()));
+				progress.accept(done, total);
+				TraktSync.add(selection);
 				done += selection.size();
 				continue;
 			}

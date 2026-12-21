@@ -56,6 +56,7 @@ public class PreferencesModel {
 				Option.apiKey("acoustid", "AcoustID", "acoustid.org › New application"), //
 				Option.apiKey("anidb", "AniDB", "Client name registered at anidb.net › Software › Add"), //
 				Option.apiKey("opensubtitles", "OpenSubtitles", "opensubtitles.com › API consumers"), //
+				Option.apiKey("trakt.id", "Trakt", "Client ID of an application at trakt.tv › Settings › Your API apps"), //
 				Option.apiKey("omdb", "OMDb", "omdbapi.com › API key. Personal: no key is included."), //
 				Option.apiKey("google.geocode", "Google Geocoding", "For the place names of photos. Personal: no key is included."));
 

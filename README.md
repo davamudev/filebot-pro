@@ -79,6 +79,7 @@ cp api-keys.properties.example api-keys.properties   # git-ignored, then fill in
 | `opensubtitles` | [OpenSubtitles](https://www.opensubtitles.com/en/consumers) | Subtitles (REST API key; 5 downloads per day without login, more with the user's own account) | Yes |
 | `acoustid` | [AcoustID](https://acoustid.org/new-application) | Music fingerprinting | Yes |
 | `fanart.tv` | [Fanart.tv](https://fanart.tv/get-an-api-key/) | Artwork | Yes |
+| `trakt.id` | [Trakt](https://developer.trakt.tv/docs/create-an-app) | Collection of the user (Client ID of the application, no secret) | Yes |
 | `omdb` | [OMDb](https://www.omdbapi.com/apikey.aspx) | IMDb ratings | No |
 | `google.geocode` | [Google Geocoding](https://developers.google.com/maps/documentation/geocoding) | Photo locations | No |
 

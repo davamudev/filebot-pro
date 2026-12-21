@@ -119,7 +119,7 @@ val commit = providers.gradleProperty("app.commit").orElse(providers.of(GitOutpu
  * Only services whose terms allow one application key shared by all users. OMDb (daily quota per key) and Google Geocoding
  * (billed per key) are never embedded: users configure their own key at runtime.
  */
-val apiKeyNames = listOf("themoviedb", "thetvdb", "fanart.tv", "acoustid", "anidb", "opensubtitles")
+val apiKeyNames = listOf("themoviedb", "thetvdb", "fanart.tv", "acoustid", "anidb", "opensubtitles", "trakt.id")
 
 val apiKeys: Map<String, String> = run {
     val file = Properties()

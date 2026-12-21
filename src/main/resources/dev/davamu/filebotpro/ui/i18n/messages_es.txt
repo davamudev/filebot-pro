@@ -1957,3 +1957,38 @@ Clonar
 
 Hardlink or Copy
 Enlace duro o copia
+
+# Trakt
+
+With your Trakt account, the movies and episodes you rename can be added to your collection: Trakt in the Attributes tool of the Filter panel, or --apply trakt on the command line.
+Con tu cuenta de Trakt, las películas y los episodios que renombres se pueden añadir a tu colección: Trakt en la herramienta Atributos del panel Filtro, o --apply trakt en la línea de comandos.
+
+Signed in as %s
+Sesión iniciada como %s
+
+Not signed in
+Sin sesión iniciada
+
+No Trakt client id: add trakt.id under API keys
+Falta el identificador de cliente de Trakt: añade trakt.id en Claves API
+
+Sign out
+Cerrar sesión
+
+Sign in…
+Iniciar sesión…
+
+Asking Trakt for a code…
+Pidiendo un código a Trakt…
+
+Enter this code at %s
+Introduce este código en %s
+
+Signed in to Trakt
+Sesión de Trakt iniciada
+
+Client ID of an application at trakt.tv › Settings › Your API apps
+Client ID de una aplicación en trakt.tv › Settings › Your API apps
+
+Add the movies and episodes to your collection at Trakt (sign in under Preferences first)
+Añade las películas y los episodios a tu colección de Trakt (inicia antes sesión en Preferencias)
