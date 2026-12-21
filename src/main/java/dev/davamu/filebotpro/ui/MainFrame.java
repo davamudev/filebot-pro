@@ -128,6 +128,9 @@ public class MainFrame extends JFrame {
 		// Ctrl+K (Cmd on macOS) lists every action of the window and of the open panel with its shortcut
 		installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_K, menuShortcut), newAction("Command Palette", evt -> showCommandPalette()));
 
+		// settings by section
+		installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_COMMA, menuShortcut), newAction("Preferences", evt -> dev.davamu.filebotpro.ui.prefs.PreferencesDialog.showDialog(this)));
+
 		// folders that are watched while the application is open
 		installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_W, menuShortcut | SHIFT_DOWN_MASK), newAction("Watch Folders", evt -> dev.davamu.filebotpro.ui.watch.WatchFoldersDialog.showDialog(this)));
 

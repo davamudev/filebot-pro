@@ -58,6 +58,19 @@ Las herramientas se buscan en la carpeta `native` de la aplicación, en la carpe
 [carpeta de datos](#datos-de-usuario), en las rutas de instalación habituales y en el `PATH`.
 `filebot-pro -script fn:sysinfo` muestra lo que se ha encontrado.
 
+## Preferencias
+
+**Help** › **Preferences…** (`Ctrl`+`,`) reúne los ajustes habituales por secciones: aviso de versiones nuevas,
+historial de renombrados y notificaciones, tema y color de acento, lo que se guarda en los archivos renombrados, el
+inicio de sesión de OpenSubtitles, tus propias [claves API](#claves-api), el proxy, las rutas de las
+[herramientas nativas](#herramientas-nativas) y los registros.
+
+El tema, el color de acento y el inicio de sesión se aplican al momento. Todo lo demás es una
+[opción de arranque](#opciones-de-arranque): **Save** la escribe en `system.properties` (y las claves en
+`api-keys.properties`) en la [carpeta de datos de usuario](#datos-de-usuario), y tiene efecto la próxima vez que se
+abre la aplicación. Un ajuste en su posición por defecto no se escribe, y las líneas que hayas añadido a mano a esos
+archivos se conservan. **Advanced** abre `system.properties` para las opciones que la ventana no muestra.
+
 ## Datos de usuario
 
 | Sistema | Carpeta |
