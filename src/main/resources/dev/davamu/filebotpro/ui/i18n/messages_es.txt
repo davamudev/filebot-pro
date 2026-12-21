@@ -882,10 +882,10 @@ Another file in this batch currently has this name and is renamed too, so the or
 Otro archivo de esta tanda tiene ahora este nombre y también se renombra, así que el orden importa. Continuar omite este archivo y le deja su nombre actual. Para renombrarlo, cambia el formato con Editar formato.
 
 A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.
-Ya existe un archivo con el nombre nuevo. Sobrescribir mueve el archivo existente a la papelera (o lo borra si no hay papelera) y lo reemplaza; Continuar omite este archivo.
+Ya existe un archivo con el nombre nuevo. Sobrescribir mueve el archivo existente a la papelera (o lo borra si no hay papelera) y lo reemplaza. Continuar omite este archivo.
 
 %d files would get the same new name. Only the highest-quality file is renamed, this one is skipped.
-%d archivos tendrían el mismo nombre nuevo. Solo se renombra el de más calidad; este se omite.
+%d archivos tendrían el mismo nombre nuevo. Solo se renombra el de más calidad, y este se omite.
 
 The existing file could not be moved to the trash: %s
 El archivo existente no se pudo mover a la papelera: %s
@@ -1251,7 +1251,7 @@ Drop files or checksum files here
 Suelta aquí archivos o archivos de verificación
 
 SFV, MD5 and SHA files are verified, all other files are hashed
-Los archivos SFV, MD5 y SHA se comprueban; de los demás se calcula la suma
+Los archivos SFV, MD5 y SHA se comprueban, y de los demás se calcula la suma
 
 File not found
 Archivo no encontrado
@@ -1633,7 +1633,7 @@ Media parser
 Lector de medios
 
 MediaInfo is included; ffprobe needs FFmpeg to be installed.
-MediaInfo va incluido; ffprobe necesita que FFmpeg esté instalado.
+MediaInfo va incluido. ffprobe necesita que FFmpeg esté instalado.
 
 Threads for formatting new names
 Hilos para formatear los nombres nuevos
