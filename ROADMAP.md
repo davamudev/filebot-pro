@@ -22,6 +22,7 @@
 | ✅ | **Starter presets** | Presets for Plex, Jellyfin, Kodi, anime, music and photos are added the first time the Rename panel opens; **Edit Presets** › **Add Default Presets** brings them back |
 | ✅ | **Test and undo in the desktop app** | **Test** rename action that lists what would be renamed without touching the files, and `Ctrl`+`Z` to revert the last rename of the session |
 | ✅ | **New names at a glance** | Words that a new name adds to the original file name are shown in bold, so a wrong match stands out |
+| ✅ | **Suggestions in the format editor** | Inside `{ }` the editor suggests every binding with its description and an example, and the usual functions after a dot (`Ctrl`+`Space`) |
 | ✅ | **Faster lists and batches** | The Rename panel formats the new names on several threads (`-Dparallelism`); the command line looks up movies and computes checksums (`-check`) on several threads (`-DthreadPool`); lookups in the online databases go through one shared HTTP/2 client |
 
 ## 🔭 Later

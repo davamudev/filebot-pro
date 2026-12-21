@@ -1,0 +1,191 @@
+# Suggestions of the format editor: kind (binding, method or function), text that is inserted, description, example.
+# Tab separated. The bindings follow docs/src/content/docs/formats/bindings.mdx: keep both in step when a binding is added.
+
+binding	n	Episodes: Series name · Movies: Movie name	Breaking Bad · Inception
+binding	y	Episodes: Year of the first episode · Movies: Year	2008 · 2010
+binding	decade	Episodes: Decade of the first episode · Movies: Decade	2000 · 2010
+binding	ny	Episodes: Series name with the year · Movies: Name with the year	Breaking Bad (2008) · Inception (2010)
+binding	s	Season number	2
+binding	e	Episode number	3
+binding	es	Episode numbers of multi-episode files	[3, 4]
+binding	sxe	Season and episode	2x03
+binding	s00e00	Season and episode (a range for multi-episode files)	S02E03, S02E03-E04
+binding	e00	Episode, two digits (a range for multi-episode files)	03, 03-04
+binding	t	Episode title	Bit by a Dead Bee
+binding	d	Airdate	2009-03-22
+binding	airdate	Airdate, same as d	2009-03-22
+binding	absolute	Absolute episode number	10
+binding	special	Special number	1
+binding	sc	Number of seasons	5
+binding	sn	Season name (TheMovieDB, TheTVDB)	The Final Season
+binding	sy	Years of the season	[2009]
+binding	startdate	Date of the first episode	2008-01-20
+binding	age	Days since the airdate	5800
+binding	regular	true for regular episodes, false for specials	true
+binding	anime	Episodes: true for anime: AniDB data, TheTVDB series listed in the anime mapping, the Anime genre, or animation in Japanese · Movies: true for Japanese animated movies	false · false
+binding	episodelist	Every episode of the series	
+binding	episode	The episode, and every episode of a multi-episode file	
+binding	episodes	The episode, and every episode of a multi-episode file	
+binding	series	Series information	{series.name}
+binding	seasonize	AniDB episodes with TheTVDB season numbers	{seasonize.s00e00}
+binding	primaryTitle	Original title; for anime on TheTVDB, the romanized AniDB title	Inception, Shingeki no Kyojin
+binding	alias	Alternative titles	
+binding	collection	Collection name	The Matrix Collection
+binding	ci	Position in the collection	1
+binding	cy	Years of the collection	[1999, 2003]
+binding	genres	Genres, first genre	Action
+binding	genre	Genres, first genre	Action
+binding	director	Director	
+binding	actors	Main actors	
+binding	certification	Age rating (movies and series); {info.certifications.DE} for another country	PG-13
+binding	country	First production country (ISO code; movies and series)	US
+binding	rating	User rating and number of votes	8.4
+binding	votes	User rating and number of votes	8.4
+binding	runtime	Runtime in minutes (of the episode if the source has it, otherwise the typical runtime of the series)	148
+binding	languages	Spoken languages	[eng]
+binding	language	Original language (movies and series)	jpn
+binding	localize	Names in another language	{localize.spa.n}
+binding	az	First letter for A–Z folders	I
+binding	movie	The movie	
+binding	id	Id in the source database	
+binding	tmdbid	TheMovieDB and IMDb ids	
+binding	imdbid	TheMovieDB and IMDb ids	
+binding	tvdbid	TheTVDB series id, also for series matched with TheMovieDB or AniDB (looked up through TheMovieDB or the anime lists)	
+binding	info	Every field of the source as an object ({info.overview}). {info.status} is the release status (Released for movies, Ended or Continuing for series) and {info.video} is true for direct-to-video movies on TheMovieDB	
+binding	omdb	Extra data from OMDb	
+binding	order	The episode in another order ({order.DVD.sxe})	
+binding	AnimeList	The episode mapped between AniDB and TheTVDB with the anime lists ({AnimeList.TheTVDB.sxe})	
+binding	XEM	The episode mapped with TheXEM to AniDB, TheTVDB or scene numbering ({XEM.Scene.sxe})	
+binding	db	The episode mapped to another database: tries the anime lists first and TheXEM after that, and maps between TheTVDB and TheMovieDB with the TheMovieDB external ids ({db.AniDB.n}, {db.TheTVDB.s00e00}, {db.TheMovieDB.id})	
+binding	object	The matched episode, movie or track	
+binding	json	The matched data as JSON	
+binding	vf	Video format	1080p
+binding	hpi	Exact height with scan type	1080i
+binding	dim	Width and height	[1920, 1080]
+binding	resolution	Resolution	1920x1080
+binding	width	Resolution	1920x1080
+binding	height	Resolution	1920x1080
+binding	hd	Definition: UHD (2160p), QHD (1440p), FHD (1080p), HD (720p) or SD	FHD
+binding	vk	4K (2160p) or 8K (4320p) tag, undefined for lower resolutions	4K
+binding	ws	Widescreen	WS
+binding	ar	Display aspect ratio	16∶9, 2.39∶1
+binding	vc	Video codec	x265
+binding	vcf	Video compression format	HEVC
+binding	hdr	HDR format: DV, DV HDR10, DV HDR10+, DV HLG, HDR10+, HDR10, HLG, or HDR for 10-bit BT.2020 video without HDR metadata	HDR10
+binding	dovi	DV for Dolby Vision video	DV
+binding	bitdepth	Bit depth	10
+binding	fps	Frame rate ({fps.format()} = 23.976 fps)	23.976
+binding	ac	Audio codec	AAC
+binding	af	Audio channels	6ch
+binding	channels	Audio channel layout	5.1
+binding	acf	Audio codec and channel layout, as in release names	DD5.1, DDP5.1, AAC2.0
+binding	aco	Audio codec profile	
+binding	cf	Container format	mkv
+binding	bitrate	Overall bit rate. bitrate is in bits per second: {bitrate.Mbps} = 4.5, {bitrate.kbps} = 4500, {bitrate.format()} = 4.5 Mbps	4.5 Mbps, 4500 kbps
+binding	kbps	Overall bit rate. bitrate is in bits per second: {bitrate.Mbps} = 4.5, {bitrate.kbps} = 4500, {bitrate.format()} = 4.5 Mbps	4.5 Mbps, 4500 kbps
+binding	mbps	Overall bit rate. bitrate is in bits per second: {bitrate.Mbps} = 4.5, {bitrate.kbps} = 4500, {bitrate.format()} = 4.5 Mbps	4.5 Mbps, 4500 kbps
+binding	vbr	Video and audio bit rate, same units as bitrate ({vbr.format()})	4.1 Mbps
+binding	abr	Video and audio bit rate, same units as bitrate ({vbr.format()})	4.1 Mbps
+binding	khz	Audio sample rate	48.0 kHz
+binding	duration	Duration. {minutes} and {seconds} are numbers; {duration} alone prints ISO-8601 (PT2H28M)	148 ({minutes})
+binding	minutes	Duration. {minutes} and {seconds} are numbers; {duration} alone prints ISO-8601 (PT2H28M)	148 ({minutes})
+binding	seconds	Duration. {minutes} and {seconds} are numbers; {duration} alone prints ISO-8601 (PT2H28M)	148 ({minutes})
+binding	hours	Duration in hours and minutes, with a ratio sign (∶) instead of a colon, which file names don't allow	2∶28
+binding	audioLanguages	Audio and subtitle languages	[eng, spa]
+binding	textLanguages	Audio and subtitle languages	[eng, spa]
+binding	media	Every MediaInfo field	{video.codecID}
+binding	video	Every MediaInfo field	{video.codecID}
+binding	audio	Every MediaInfo field	{video.codecID}
+binding	text	Every MediaInfo field	{video.codecID}
+binding	menu	Every MediaInfo field	{video.codecID}
+binding	chapters	Every MediaInfo field	{video.codecID}
+binding	image	Every MediaInfo field of an image	{image.width}
+binding	mediaTitle	Title stored in the file	
+binding	mediaTags	Tags stored in the file (title, comment, genre, ...)	{mediaTags.Comment}
+binding	encodedDate	Date the file was encoded	2010-07-16
+binding	ffprobe	Every field reported by ffprobe (needs ffprobe on the PATH)	
+binding	source	Source as written in the name	BDRip, WEB.DL
+binding	vs	Standard source tag	BluRay, WEB-DL, WEBRip, HDTV, DVD
+binding	group	Release group	
+binding	tags	Edition tags	[Extended, Unrated]
+binding	s3d	3D format	SBS
+binding	subt	Language and tags of a subtitle file	.eng.forced
+binding	lang	Language of a subtitle file	eng
+binding	crc32	CRC32 checksum	A1B2C3D4
+binding	fn	Original file name without extension	
+binding	ext	Extension	
+binding	mediaFileName	Name of the video file without extension: for subtitles, nfo or artwork, the video they belong to	
+binding	f	The file itself ({f.parent})	
+binding	folder	Folder of the file	
+binding	files	Files inside a folder, or the contents of an archive as relative paths ({files.size()})	
+binding	original	Name before the first rename	
+binding	history	Original path from the rename history	
+binding	bytes	File size. bytes also has units: {bytes.GB}, {bytes.GiB}, {bytes.format()} = 4.8 GB	
+binding	megabytes	File size. bytes also has units: {bytes.GB}, {bytes.GiB}, {bytes.format()} = 4.8 GB	
+binding	gigabytes	File size. bytes also has units: {bytes.GB}, {bytes.GiB}, {bytes.format()} = 4.8 GB	
+binding	drive	Drive letter, network share or mount point of the file (D:\, \\server\share, /Volumes/Media)	
+binding	ct	Creation and last modification date of the file ({ct.format('yyyy-MM-dd')})	
+binding	mt	Creation and last modification date of the file ({ct.format('yyyy-MM-dd')})	
+binding	dt	Date the photo was taken (EXIF), or the file's creation date when it has no EXIF date	
+binding	today	Today's date	
+binding	home	Your home folder	
+binding	mime	Media type	
+binding	type	Media type	
+binding	file	The file as it was added, before any lookup	
+binding	mediaPath	Path of the file inside its media library folder	
+binding	relativeFile	Path of the file inside its media library folder	
+binding	xattr	Match data saved in the file's extended attributes by an earlier rename	
+binding	output	Output folder given with --output (command line)	
+binding	defines	Values given with --def name=value; label is the first one whose name ends in label (ut_label)	
+binding	label	Values given with --def name=value; label is the first one whose name ends in label (ut_label)	
+binding	artist	Music tags	
+binding	albumArtist	Music tags	
+binding	album	Music tags	
+binding	pi	Track number and track count (also part number and count of multi-part movies)	
+binding	pn	Track number and track count (also part number and count of multi-part movies)	
+binding	medium	Disc number and disc count of multi-disc albums	
+binding	mediumCount	Disc number and disc count of multi-disc albums	
+binding	exif	Photo data	
+binding	camera	Photo data	
+binding	location	Photo data	
+binding	music	The music track and the photo metadata	
+binding	photo	The music track and the photo metadata	
+binding	plex	Standard Plex path: TV Shows/Breaking Bad/Season 02/Breaking Bad - S02E03 - Bit by a Dead Bee	
+binding	kodi	Standard Kodi path, with the year in the series folder: TV Shows/Breaking Bad (2008)/Season 02/Breaking Bad - 2x03 - Bit by a Dead Bee	
+binding	emby	Standard Emby path	
+binding	jellyfin	Standard Jellyfin path, with the year in the series folder	
+binding	disc	Title of a disc rip identified with TheDiscDB (e.g. title_t01.mkv by MakeMKV): {disc.type} (Episode, MainMovie, Extra, Featurette, DeletedScene, Trailer, Interview, ...), {disc.title}, {disc.extra}, {disc.folder} (Plex extras folder, e.g. Featurettes), {disc.disc}, {disc.index}, {disc.release}. With {plex}, {jellyfin}, {emby} and {kodi}, extras go to the extras folder of the movie, season or series: Movies/The Matrix (1999)/Featurettes/The Burly Man Chronicles	
+binding	i	Position of the item in the list	
+binding	di	Duplicate index and count, for items that appear more than once	
+binding	dc	Duplicate index and count, for items that appear more than once	
+binding	self	The whole data object and every item being renamed	
+binding	model	The whole data object and every item being renamed	
+
+method	lower()	Lower case	breaking bad
+method	upper()	Upper case	BREAKING BAD
+method	upperInitial()	First letter of each word in upper case	Breaking Bad
+method	lowerTrail()	Everything but the first letter of each word in lower case	Breaking Bad
+method	space('.')	Replace spaces	Breaking.Bad
+method	colon(' - ')	Replace colons	Star Wars - The Clone Wars
+method	slash('-')	Replace slashes	
+method	pad(2)	Add leading zeros	03
+method	ascii()	Convert to plain characters	Amelie
+method	transliterate('Any-Latin')	Convert to another script	
+method	sortName()	Drop a leading The, A or An	Simpsons
+method	sortInitial()	First letter without a leading The, A or An	S
+method	acronym()	First letter of each word	BB
+method	initialName()	First name as an initial	B. Bad
+method	replaceAll(/pattern/, '')	Replace every match of a regular expression	
+method	removeAll(/pattern/)	Remove every match of a regular expression	
+method	match(/pattern/)	Part of the value that matches the regular expression	
+method	findMatch(/pattern/)	true or false: whether the value matches, for use in {if …}	
+method	before(/pattern/)	Part of the value before the match	
+method	after(/pattern/)	Part of the value after the match	
+method	truncate(40)	Shorten to a number of characters	
+method	roman()	Roman numerals	III
+method	format('yyyy-MM-dd')	Format a date or a number	
+method	join(' ')	Join the values of a list	eng spa
+
+function	any{vf}{'SD'}	The first value that exists	
+function	allOf{vf}{vc}{ac}.join(' ')	Every value that exists	
+function	if (vf == '2160p') 'UHD'	Text that depends on a condition	

@@ -15,6 +15,7 @@ flatlaf-fonts-jetbrains-mono = { module = "com.formdev:flatlaf-fonts-jetbrains-m
 miglayout-swing = { module = "com.miglayout:miglayout-swing", version = "11.5.2" }
 glazedlists = { module = "com.glazedlists:glazedlists", version = "1.12.0" }
 rsyntaxtextarea = { module = "com.fifesoft:rsyntaxtextarea", version = "4.1.0" }
+autocomplete = { module = "com.fifesoft:autocomplete", version = "4.0.0" }
 imgscalr = { module = "org.imgscalr:imgscalr-lib", version = "4.2" }
 
 # Scripting (format expressions and CLI scripts)
@@ -70,7 +71,7 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [bundles]
-ui = ["flatlaf", "flatlaf-extras", "flatlaf-fonts-inter", "flatlaf-fonts-jetbrains-mono", "miglayout-swing", "glazedlists", "rsyntaxtextarea", "imgscalr"]
+ui = ["flatlaf", "flatlaf-extras", "flatlaf-fonts-inter", "flatlaf-fonts-jetbrains-mono", "miglayout-swing", "glazedlists", "rsyntaxtextarea", "autocomplete", "imgscalr"]
 groovy = ["groovy", "groovy-jsr223", "groovy-xml", "groovy-json", "groovy-templates", "groovy-dateutil", "groovy-datetime", "groovy-nio"]
 cli = ["args4j", "lanterna"]
 core = ["guava", "streamex", "caffeine", "json-io", "jaxb-api", "jsoup", "icu4j", "simmetrics", "language-detector"]

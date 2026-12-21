@@ -286,6 +286,9 @@ public class FormatDialog extends JDialog {
 		// install editor suggestions popup
 		editor.setComponentPopupMenu(createRecentFormatPopup());
 
+		// suggest bindings and methods while typing
+		FormatCompletion.install(editor);
+
 		// initialize window properties
 		setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
 		setMinimumSize(new Dimension(650, 530));

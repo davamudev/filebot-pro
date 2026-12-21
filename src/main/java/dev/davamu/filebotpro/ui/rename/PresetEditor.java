@@ -93,6 +93,7 @@ public class PresetEditor extends JDialog {
 
 		filterEditor = new FormatExpressionTextArea(new RSyntaxDocument(RSyntaxDocument.SYNTAX_STYLE_GROOVY));
 		formatEditor = new FormatExpressionTextArea();
+		FormatCompletion.install(formatEditor);
 
 		actionCombo = createRenameActionCombo();
 		providerCombo = createDataProviderCombo();

@@ -10,6 +10,7 @@ All notable changes to FileBot Pro.
 - Rename panel: **Test** action that lists what would be renamed without changing anything.
 - Rename panel: `Ctrl`+`Z` undoes the last rename.
 - Rename panel: words that a new name adds to the original file name are shown in bold.
+- Format editor: suggestions for bindings and functions while you type.
 
 ### Changed
 

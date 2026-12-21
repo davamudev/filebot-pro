@@ -48,6 +48,7 @@ Bundled with every build (licenses as declared by each project):
 | [com.cedarsoftware:json-io](https://github.com/jdereg/json-io) | 4.117.0 | The Apache Software License, Version 2.0 |
 | [com.dampcake:bencode](http://github.com/dampcake/bencode) | 1.4.2 | The Apache Software License, Version 2.0 |
 | [com.drewnoakes:metadata-extractor](https://drewnoakes.com/code/exif/) | 2.21.0 | The Apache Software License, Version 2.0 |
+| [com.fifesoft:autocomplete](https://github.com/bobbylight/AutoComplete) | 4.0.0 | BSD-3-Clause |
 | [com.fifesoft:rsyntaxtextarea](https://github.com/bobbylight/rsyntaxtextarea) | 3.6.3 | BSD-3-Clause |
 | [com.formdev:flatlaf](https://github.com/JFormDesigner/FlatLaf) | 3.7.2 | The Apache License, Version 2.0 |
 | [com.formdev:flatlaf-extras](https://github.com/JFormDesigner/FlatLaf) | 3.7.2 | The Apache License, Version 2.0 |
