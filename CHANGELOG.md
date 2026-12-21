@@ -45,6 +45,7 @@ All notable changes to FileBot Pro.
 
 ### Fixed
 
+- A series whose title is the same as the query is chosen over one that only has it as an alternative title, e.g. Firefly instead of Ateşböceği.
 - Series whose title starts like another known series (e.g. "La casa de empeños") are no longer searched by the shorter name.
 - The media properties of a file are read from the cache again instead of from the file on every run.
 - Rename panel: the shortcuts in the menu of a file show their modifier key, e.g. Ctrl+O instead of O.

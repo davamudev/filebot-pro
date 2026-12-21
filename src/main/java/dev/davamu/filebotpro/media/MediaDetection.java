@@ -1567,6 +1567,12 @@ public class MediaDetection {
 			if (sameName.size() == 1) {
 				return sameName;
 			}
+
+			// an alias may have the same name too (e.g. Ateşböceği also known as Firefly) so prefer the only option whose primary name is the same
+			List<T> samePrimaryName = probableMatches.stream().filter(it -> it.getName() != null && removeTrailingBrackets(it.getName()).equalsIgnoreCase(q)).collect(toList());
+			if (samePrimaryName.size() == 1) {
+				return samePrimaryName;
+			}
 		}
 
 		return sortBySimilarity(probableMatches, singleton(query), new NameSimilarityMetric(), names);
