@@ -135,6 +135,80 @@ public class MainFrame extends JFrame {
 		installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_W, menuShortcut | SHIFT_DOWN_MASK), newAction("Watch Folders", evt -> dev.davamu.filebotpro.ui.watch.WatchFoldersDialog.showDialog(this)));
 
 		SwingEventBus.getInstance().register(this);
+
+		// a panel is built the first time it is shown, which makes the first visit of each one stutter: build them while the window waits for the user
+		addWindowListener(new WindowAdapter() {
+
+			@Override
+			public void windowOpened(WindowEvent e) {
+				prepareOtherPanels(panels);
+			}
+		});
+	}
+
+	/**
+	 * Build the panels that have not been shown yet, one at a time and a moment apart, and lay them out and paint them once off screen
+	 */
+	private void prepareOtherPanels(List<PanelBuilder> builders) {
+		java.util.Deque<PanelBuilder> todo = new java.util.ArrayDeque<PanelBuilder>(builders);
+		javax.swing.Timer timer = new javax.swing.Timer(200, null);
+		timer.setInitialDelay(800);
+		timer.addActionListener(evt -> {
+			PanelBuilder next = todo.poll();
+			if (next == null || !isDisplayable()) {
+				timer.stop();
+				return;
+			}
+			if (findPanel(next) == null) {
+				try {
+					warmUp(createPanel(next));
+				} catch (Exception e) {
+					debug.log(Level.WARNING, e, e::toString);
+				}
+			}
+		});
+		timer.start();
+	}
+
+	private JComponent findPanel(PanelBuilder builder) {
+		for (int i = 0; i < contentPanel.getComponentCount(); i++) {
+			JComponent panel = (JComponent) contentPanel.getComponent(i);
+			if (builder.equals(panel.getClientProperty(PanelBuilder.class.getName()))) {
+				return panel;
+			}
+		}
+		return null;
+	}
+
+	private JComponent createPanel(PanelBuilder builder) {
+		JComponent panel = builder.create();
+		Accessibility.nameButtons(panel);
+		panel.setVisible(false); // invisible by default
+		panel.putClientProperty(PanelBuilder.class.getName(), builder);
+		contentPanel.add(panel, "grow");
+		return panel;
+	}
+
+	/**
+	 * Layout and painting of a panel are slow the first time (fonts, icons, classes): do them once where nobody sees them
+	 */
+	private void warmUp(JComponent panel) {
+		int width = contentPanel.getWidth();
+		int height = contentPanel.getHeight();
+		if (width <= 0 || height <= 0) {
+			return;
+		}
+
+		panel.setBounds(0, 0, width, height);
+		panel.validate();
+
+		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		try {
+			panel.paint(g);
+		} finally {
+			g.dispose();
+		}
 	}
 
 	public void showCommandPalette() {
@@ -200,11 +274,7 @@ public class MainFrame extends JFrame {
 		}
 
 		if (selectedPanel == null) {
-			selectedPanel = selectedBuilder.create();
-			Accessibility.nameButtons(selectedPanel);
-			selectedPanel.setVisible(false); // invisible by default
-			selectedPanel.putClientProperty(PanelBuilder.class.getName(), selectedBuilder);
-			contentPanel.add(selectedPanel, "grow");
+			selectedPanel = createPanel(selectedBuilder);
 		}
 
 		headerPanel.setTitle(selectedBuilder.getName());
