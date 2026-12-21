@@ -17,20 +17,17 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 
 import javax.swing.BorderFactory;
-import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
-import javax.swing.ListSelectionModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
@@ -76,14 +73,7 @@ public class PreferencesDialog extends JDialog {
 		super(owner, "Preferences", ModalityType.DOCUMENT_MODAL);
 		this.model = model;
 
-		DefaultListModel<String> names = new DefaultListModel<String>();
-		JList<String> sections = new JList<String>(names);
-		sections.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		sections.setFixedCellHeight(30);
-		sections.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-		sections.putClientProperty(FlatClientProperties.STYLE, "selectionArc: 8");
-		sections.setCellRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, Messages.tr("Preferences", value), index, selected, focus));
-		Accessibility.name(sections, "Sections");
+		List<String> names = new ArrayList<String>();
 
 		CardLayout cards = new CardLayout();
 		JPanel pages = new JPanel(cards);
@@ -91,9 +81,9 @@ public class PreferencesDialog extends JDialog {
 		model.getSections().forEach((name, options) -> {
 			// the login belongs between the lookups and the keys
 			if (name.equals("API keys")) {
-				names.addElement(SUBTITLES);
+				names.add(SUBTITLES);
 				pages.add(scroll(createSubtitlesPage()), SUBTITLES);
-				names.addElement(TRAKT);
+				names.add(TRAKT);
 				pages.add(scroll(createTraktPage()), TRAKT);
 			}
 
@@ -106,23 +96,20 @@ public class PreferencesDialog extends JDialog {
 			}
 			options.forEach(option -> add(page, option));
 
-			names.addElement(name);
+			names.add(name);
 			pages.add(scroll(page), name);
 		});
 
-		names.addElement(ADVANCED);
+		names.add(ADVANCED);
 		pages.add(scroll(createAdvancedPage()), ADVANCED);
 
-		sections.addListSelectionListener(evt -> {
-			if (sections.getSelectedValue() != null) {
-				cards.show(pages, sections.getSelectedValue());
-			}
-		});
+		SectionList sections = new SectionList(names);
+		sections.addSelectionListener(name -> cards.show(pages, name));
 		sections.setSelectedIndex(0);
 
 		JScrollPane sectionPane = new JScrollPane(sections);
 		sectionPane.setBorder(BorderFactory.createEmptyBorder());
-		sectionPane.setPreferredSize(new Dimension(150, 10));
+		sectionPane.setPreferredSize(new Dimension(sections.getPreferredSize().width + 8, 10));
 
 		message.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
 
