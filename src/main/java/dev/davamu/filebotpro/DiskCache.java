@@ -35,9 +35,10 @@ final class DiskCache {
 
 	/**
 	 * Cache files live in the user folder, but treat them as untrusted anyway: only plain data types and the classes that are
-	 * stored in caches may be deserialized (java.net.URL is the type of the image and link fields of those classes).
+	 * stored in caches may be deserialized (java.net.URL is the type of the image and link fields of those classes, and
+	 * StreamKind the key of the media properties of a file).
 	 */
-	private static final ObjectInputFilter FILTER = ObjectInputFilter.Config.createFilter("maxdepth=100;java.lang.*;java.util.*;java.time.*;java.math.*;java.net.URI;java.net.URL;dev.davamu.filebotpro.Cache$Entry;dev.davamu.filebotpro.Language;dev.davamu.filebotpro.media.IndexEntry;dev.davamu.filebotpro.web.*;!*");
+	private static final ObjectInputFilter FILTER = ObjectInputFilter.Config.createFilter("maxdepth=100;java.lang.*;java.util.*;java.time.*;java.math.*;java.net.URI;java.net.URL;dev.davamu.filebotpro.Cache$Entry;dev.davamu.filebotpro.Language;dev.davamu.filebotpro.media.IndexEntry;dev.davamu.filebotpro.mediainfo.MediaInfo$StreamKind;dev.davamu.filebotpro.web.*;!*");
 
 	private final Path folder;
 	private final Duration defaultTimeToLive;

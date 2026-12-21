@@ -30,6 +30,7 @@ All notable changes to FileBot Pro.
 ### Fixed
 
 - Series whose title starts like another known series (e.g. "La casa de empeños") are no longer searched by the shorter name.
+- The media properties of a file are read from the cache again instead of from the file on every run.
 
 ## [1.5.0] - 2026-11-26
 
