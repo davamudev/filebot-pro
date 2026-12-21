@@ -1641,14 +1641,11 @@ URL base
 Empty: the API of the provider. For another service, its base URL, e.g. http://localhost:11434/v1 for Ollama.
 Vacía: la API del proveedor. Para otro servicio, su URL base, p. ej. http://localhost:11434/v1 para Ollama.
 
-Anthropic API Key
-Clave de API de Anthropic
+API Key
+Clave de API
 
 Your own key, from the Claude Console. No key is included.
 Tu propia clave, de la Claude Console. No hay clave incluida.
-
-OpenAI Compatible API Key
-Clave de API compatible con OpenAI
 
 The key of that service. Not needed for a local server.
 La clave de ese servicio. No hace falta con un servidor local.

@@ -58,8 +58,8 @@ public class PreferencesModel {
 				Option.off(NameAssistant.ENABLED, "true", "Ask an AI model about names that are not recognized", "Sends the names of those files and of their folder to the provider, and nothing else. What it proposes is looked up in the database as usual."), //
 				Option.choice(NameAssistant.PROVIDER, "API Provider", "OpenAI Compatible: OpenAI, OpenRouter, Groq, Mistral, DeepSeek or a local server such as Ollama or LM Studio.", "", "Anthropic", "openai", "OpenAI Compatible"), //
 				Option.text("Base URL", "Empty: the API of the provider. For another service, its base URL, e.g. http://localhost:11434/v1 for Ollama.", NameAssistant.URL), //
-				Option.apiKey(NameAssistant.Provider.anthropic.keyName, "Anthropic API Key", "Your own key, from the Claude Console. No key is included."), //
-				Option.apiKey(NameAssistant.Provider.openai.keyName, "OpenAI Compatible API Key", "The key of that service. Not needed for a local server."), //
+				Option.apiKey(NameAssistant.Provider.anthropic.keyName, "API Key", "Your own key, from the Claude Console. No key is included."), //
+				Option.apiKey(NameAssistant.Provider.openai.keyName, "API Key", "The key of that service. Not needed for a local server."), //
 				Option.text("Model ID", "Empty: claude-haiku-5-5. OpenAI Compatible needs the name the service gives to the model, e.g. llama3.2 in Ollama.", NameAssistant.MODEL), //
 				Option.choice(NameAssistant.EFFORT, "Reasoning Effort", "Low is enough to name files, and is fast and cheap. Models that do not reason ignore it.", "", "Default", "low", "Low", "medium", "Medium", "high", "High"));
 

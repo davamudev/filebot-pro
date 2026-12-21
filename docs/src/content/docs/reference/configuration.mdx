@@ -50,8 +50,8 @@ with **Ask an AI model about names that are not recognized**, and pick the **API
 
 | API Provider | Key | Model ID | Base URL |
 | --- | --- | --- | --- |
-| **Anthropic** (Claude) | **Anthropic API Key**, from the [Claude Console](https://platform.claude.com/settings/keys) | Empty for `claude-haiku-5-5`, or another Claude model | Empty |
-| **OpenAI Compatible**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | **OpenAI Compatible API Key**, the key of that service | Required: the name the service gives to the model | Empty for OpenAI, or the base address of the service (e.g. `https://openrouter.ai/api/v1`) |
+| **Anthropic** (Claude) | **API Key**, from the [Claude Console](https://platform.claude.com/settings/keys) | Empty for `claude-haiku-5-5`, or another Claude model | Empty |
+| **OpenAI Compatible**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | **API Key**, the key of that service | Required: the name the service gives to the model | Empty for OpenAI, or the base address of the service (e.g. `https://openrouter.ai/api/v1`) |
 | **OpenAI Compatible**, a local server: Ollama, LM Studio | Not needed | Required, e.g. `llama3.2` | `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio) |
 
 Only the key of the chosen provider is shown, and it is kept with your other keys in `api-keys.properties` (`anthropic`
