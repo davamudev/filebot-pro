@@ -87,6 +87,7 @@ These scripts ship with the application, so nothing is downloaded. They are lice
 | `fn:artwork`, `fn:nfo` | Artwork and NFO files for media centers, for files renamed with FileBot Pro (read from their stored metadata) |
 | `fn:artwork.tmdb`, `fn:artwork.tvdb` | Artwork and NFO files for whole movie or series folders, looked up by the folder name (or `--q`) on TheMovieDB or TheTVDB |
 | `fn:miss`, `fn:duplicates` | Lists missing episodes or duplicate files (`--mode binary --action hardlink` replaces identical copies with hard links, so they use the disk space only once) |
+| `fn:health` | Checks a library and lists what is missing, without changing anything: see [check a library](#check-a-library) |
 | `fn:history` | Prints the rename history |
 | `fn:configure` | Sets the OpenSubtitles login |
 | `fn:sysinfo` | Versions, native tools and data folder |
@@ -130,6 +131,27 @@ on torrent finished*:
 ```bash
 filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --lang en --log-file amc.log --def excludeList=amc.txt clean=y ut_label="%L"
 ```
+
+### Check a library
+
+`fn:health` goes through the videos of a library and lists what is missing, grouped by kind of problem. It reads the
+files and the match stored on them by earlier renames: nothing is changed and nothing is looked up online.
+
+```bash
+filebot-pro -script fn:health "/media" --def subtitles=spa minHeight=720
+```
+
+| Check | Lists |
+| --- | --- |
+| `metadata` | Videos without a stored match (not renamed with FileBot Pro yet) |
+| `artwork` | Movie and series folders without `poster.jpg`, `folder.jpg` or `cover.jpg` |
+| `nfo` | Movies without an NFO file, and series folders without `tvshow.nfo` |
+| `subtitles` | Videos without subtitles in the language of `--def subtitles=spa`, as a file next to the video or as a track inside it (`subtitles=any` for any language). Skipped without `subtitles` |
+| `quality` | Videos below the height of `--def minHeight=720`. Skipped without `minHeight` |
+| `empty` | Video files of 0 bytes |
+
+All checks run by default: pick some with `--def check=artwork,nfo`. Each group says which command fixes it
+(`--apply artwork`, `--apply nfo`, `-get-subtitles`).
 
 ## Options
 

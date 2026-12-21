@@ -87,6 +87,7 @@ Estos scripts vienen dentro de la aplicación, así que no se descarga nada. Tie
 | `fn:artwork`, `fn:nfo` | Carátulas y archivos NFO para centros multimedia, de archivos renombrados con FileBot Pro (leen sus metadatos guardados) |
 | `fn:artwork.tmdb`, `fn:artwork.tvdb` | Carátulas y archivos NFO de carpetas completas de películas o series, buscadas por el nombre de la carpeta (o `--q`) en TheMovieDB o TheTVDB |
 | `fn:miss`, `fn:duplicates` | Lista episodios que faltan o archivos duplicados (`--mode binary --action hardlink` sustituye las copias idénticas por enlaces duros, así ocupan espacio una sola vez) |
+| `fn:health` | Revisa una biblioteca y lista lo que falta, sin cambiar nada: consulta [revisar una biblioteca](#revisar-una-biblioteca) |
 | `fn:history` | Muestra el historial de renombrados |
 | `fn:configure` | Guarda el usuario de OpenSubtitles |
 | `fn:sysinfo` | Versiones, herramientas nativas y carpeta de datos |
@@ -131,6 +132,27 @@ programa externo al finalizar el torrent*:
 ```bash
 filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --lang es --log-file amc.log --def excludeList=amc.txt clean=y ut_label="%L"
 ```
+
+### Revisar una biblioteca
+
+`fn:health` recorre los vídeos de una biblioteca y lista lo que falta, agrupado por tipo de problema. Lee los archivos
+y la coincidencia guardada en ellos por renombrados anteriores: no cambia nada ni consulta nada en línea.
+
+```bash
+filebot-pro -script fn:health "/media" --def subtitles=spa minHeight=720
+```
+
+| Comprobación | Lista |
+| --- | --- |
+| `metadata` | Vídeos sin coincidencia guardada (aún no renombrados con FileBot Pro) |
+| `artwork` | Carpetas de películas y series sin `poster.jpg`, `folder.jpg` ni `cover.jpg` |
+| `nfo` | Películas sin archivo NFO y carpetas de series sin `tvshow.nfo` |
+| `subtitles` | Vídeos sin subtítulos en el idioma de `--def subtitles=spa`, como archivo junto al vídeo o como pista dentro de él (`subtitles=any` para cualquier idioma). Se omite sin `subtitles` |
+| `quality` | Vídeos por debajo de la altura de `--def minHeight=720`. Se omite sin `minHeight` |
+| `empty` | Archivos de vídeo de 0 bytes |
+
+Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada grupo indica qué comando lo arregla
+(`--apply artwork`, `--apply nfo`, `-get-subtitles`).
 
 ## Opciones
 
