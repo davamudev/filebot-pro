@@ -19,6 +19,8 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Level;
 
@@ -31,6 +33,9 @@ import com.google.common.eventbus.Subscribe;
 import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.cli.GroovyPad;
+import dev.davamu.filebotpro.ui.theme.Accent;
+import dev.davamu.filebotpro.ui.theme.Theme;
+import dev.davamu.filebotpro.ui.theme.ThemeManager;
 import dev.davamu.filebotpro.util.PreferencesMap.PreferencesEntry;
 import dev.davamu.filebotpro.util.ui.SwingEventBus;
 import com.formdev.flatlaf.util.Animator;
@@ -87,7 +92,7 @@ public class MainFrame extends JFrame {
 			});
 		}));
 
-		installAction(getRootPane(), getKeyStroke(VK_F5, 0), newAction("Run", evt -> {
+		installAction(getRootPane(), getKeyStroke(VK_F5, 0), newAction("Open Script Editor", evt -> {
 			withWaitCursor(getRootPane(), () -> {
 				GroovyPad pad = new GroovyPad();
 
@@ -111,16 +116,42 @@ public class MainFrame extends JFrame {
 			});
 		}));
 
-		installAction(this.getRootPane(), getKeyStroke(VK_F1, 0), newAction("Help", evt -> openURI(getEmbeddedHelpURL())));
+		installAction(this.getRootPane(), getKeyStroke(VK_F1, 0), newAction("Open Documentation", evt -> openURI(getEmbeddedHelpURL())));
 
 		// Ctrl+1 ... Ctrl+9 (Cmd on macOS) switch between panels
 		int menuShortcut = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
 		for (int i = 0; i < Math.min(panels.size(), 9); i++) {
 			int index = i;
-			installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_1 + i, menuShortcut), newAction("Show Panel " + (i + 1), evt -> navigation.setSelectedIndex(index)));
+			installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_1 + i, menuShortcut), newAction("Go to " + panels.get(i).getName(), evt -> navigation.setSelectedIndex(index)));
 		}
 
+		// Ctrl+K (Cmd on macOS) lists every action of the window and of the open panel with its shortcut
+		installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_K, menuShortcut), newAction("Command Palette", evt -> showCommandPalette()));
+
 		SwingEventBus.getInstance().register(this);
+	}
+
+	public void showCommandPalette() {
+		List<CommandPalette.Command> commands = new ArrayList<CommandPalette.Command>(CommandPalette.getCommands(getRootPane()));
+
+		// the panel that is open
+		for (int i = 0; i < contentPanel.getComponentCount(); i++) {
+			JComponent panel = (JComponent) contentPanel.getComponent(i);
+			if (panel.isVisible() && panel.getClientProperty(PanelBuilder.class.getName()) != null) {
+				commands.addAll(CommandPalette.getCommands(panel));
+			}
+		}
+
+		// appearance
+		for (Theme theme : Theme.values()) {
+			commands.add(new CommandPalette.Command("Appearance: " + theme.getLabel(), "", newAction(theme.getLabel(), evt -> ThemeManager.setTheme(theme)), this));
+		}
+		for (Accent accent : Accent.values()) {
+			commands.add(new CommandPalette.Command("Accent Color: " + accent.name(), "", newAction(accent.name(), evt -> ThemeManager.setAccent(accent)), this));
+		}
+
+		commands.sort(Comparator.comparing(c -> c.name, String.CASE_INSENSITIVE_ORDER));
+		CommandPalette.show(this, commands);
 	}
 
 	@Subscribe

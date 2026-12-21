@@ -124,6 +124,14 @@ public final class AppMenus {
 			menu.add(createLink("Troubleshooting", getApplicationProperty("link.help")));
 			menu.addSeparator();
 
+			// every action of the window and of the open panel, with its shortcut
+			if (getWindow(button) instanceof MainFrame) {
+				JMenuItem palette = new JMenuItem("Command palette…");
+				palette.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_K, java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
+				palette.addActionListener(e -> ((MainFrame) getWindow(button)).showCommandPalette());
+				menu.add(palette);
+			}
+
 			JMenuItem welcome = new JMenuItem("Show welcome screen");
 			welcome.addActionListener(e -> WelcomeDialog.showWelcome(getWindow(button)));
 			menu.add(welcome);

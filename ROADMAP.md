@@ -31,6 +31,7 @@
 | ✅ | **Library check** | `fn:health` lists videos without a stored match, folders without artwork or NFO, videos without subtitles in a language, videos below a resolution and empty files, without changing anything |
 | ✅ | **Default tracks of MKV files** | `--apply tracks` sets the default audio and subtitle track by language (`--def audioLanguage=spa,eng subtitleLanguage=spa`) and marks forced subtitles with mkvpropedit, without remuxing |
 | ✅ | **JSON output** | `-json` prints what happened to each file of a `-rename` (status, reason, match) and the output of `-list`, `-mediainfo` and `-find` as one JSON document, with the log on standard error |
+| ✅ | **Command palette** | `Ctrl`+`K` lists every action of the window and of the open panel with its shortcut, finds them as you type and runs the selected one |
 | ✅ | **Accent color** | The Appearance menu offers seven accent colors for buttons, selections and highlights, in the light and the dark theme |
 | ✅ | **Names for screen readers** | Lists, tables, trees, fields, selectors and icon buttons of the six panels have an accessible name (40 of 73 controls had none) |
 | ✅ | **Log rotation** | `--log-file` and `error.log` start over at 10 MB and keep three old files (`-Ddev.davamu.filebotpro.logging.file.limit` / `.count`) |
