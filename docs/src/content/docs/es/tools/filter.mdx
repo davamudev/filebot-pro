@@ -3,21 +3,21 @@ title: Filtro
 description: Analiza un árbol de carpetas, lee propiedades multimedia, extrae archivos comprimidos y reparte carpetas.
 ---
 
-Suelta carpetas sobre **File Tree** a la izquierda (o usa **Load**). Las pestañas de la derecha trabajan con
+Suelta carpetas sobre **Árbol de archivos** a la izquierda (o usa **Cargar**). Las pestañas de la derecha trabajan con
 todo lo que haya en el árbol.
 
 ![El panel de filtros: una carpeta en File Tree y sus archivos agrupados en Types](/img/filter-light.png)
 
 | Pestaña | Qué muestra o hace |
 | --- | --- |
-| **Archives** | Cada archivo comprimido (zip, rar, 7z, …) y su contenido; **Extract All** los extrae con 7-Zip |
-| **Types** | Archivos agrupados por tipo: episodio, película, carpeta de película, subtítulos, audio, imágenes, comprimidos, … |
-| **Parts** | Reparte los archivos en volúmenes del tamaño que elijas (**Split every … MB**), por ejemplo para discos |
-| **Attributes** | Los datos que FileBot Pro guardó en cada archivo al renombrarlo. **Apply** ejecuta las acciones marcadas en las filas seleccionadas (o en todas): carátulas, cover, NFO, URL, Tags, SRT, Finder Tags, Touch, Chmod o Date (ver abajo) |
+| **Archivos comprimidos** | Cada archivo comprimido (zip, rar, 7z, …) y su contenido; **Extraer todo** los extrae con 7-Zip |
+| **Tipos** | Archivos agrupados por tipo: episodio, película, carpeta de película, subtítulos, audio, imágenes, comprimidos, … |
+| **Partes** | Reparte los archivos en volúmenes del tamaño que elijas (**Split every … MB**), por ejemplo para discos |
+| **Atributos** | Los datos que FileBot Pro guardó en cada archivo al renombrarlo. **Aplicar** ejecuta las acciones marcadas en las filas seleccionadas (o en todas): carátulas, cover, NFO, URL, Tags, SRT, Finder Tags, Touch, Chmod o Date (ver abajo) |
 | **MediaInfo** | Propiedades de vídeo, audio y subtítulos de cada archivo multimedia |
 
-Haz clic derecho en un archivo o carpeta del árbol para enviarlo a otro panel (**Send to**), mostrarlo en tu
-explorador (**Reveal**, o **Reveal Folder** para la carpeta que lo contiene) o llevarlo a la papelera (**Move to Trash**).
+Haz clic derecho en un archivo o carpeta del árbol para enviarlo a otro panel (**Enviar a**), mostrarlo en tu
+explorador (**Mostrar en la carpeta**, o **Mostrar la carpeta** para la carpeta que lo contiene) o llevarlo a la papelera (**Mover a la papelera**).
 
 :::tip
 **MediaInfo** necesita la biblioteca MediaInfo: consulta
@@ -26,40 +26,40 @@ explorador (**Reveal**, o **Reveal Folder** para la carpeta que lo contiene) o l
 
 ## Attributes
 
-Marca las acciones que quieras y pulsa **Apply**:
+Marca las acciones que quieras y pulsa **Aplicar**:
 
 | Acción | Qué hace |
 | --- | --- |
-| Artwork | Descarga pósteres, fondos y miniaturas de episodio |
-| Cover | Escribe `cover.jpg` en cada carpeta, reutilizando los pósteres locales antes de descargar uno |
+| Imágenes | Descarga pósteres, fondos y miniaturas de episodio |
+| Portada | Escribe `cover.jpg` en cada carpeta, reutilizando los pósteres locales antes de descargar uno |
 | NFO | Escribe archivos `.nfo` para Kodi, Plex, Emby y Jellyfin |
 | URL | Escribe un acceso `.url` a la página de la película o la serie |
-| Tags | Escribe título, serie, temporada, episodio y fecha dentro de los mkv (mkvpropedit) y mp4 (AtomicParsley), y adjunta la carátula |
-| Subtitles | Guarda los subtítulos de texto que hay dentro de los mkv como archivos junto al vídeo, p. ej. `Movie.eng.srt` (necesita mkvextract) |
+| Etiquetas | Escribe título, serie, temporada, episodio y fecha dentro de los mkv (mkvpropedit) y mp4 (AtomicParsley), y adjunta la carátula |
+| Subtítulos | Guarda los subtítulos de texto que hay dentro de los mkv como archivos junto al vídeo, p. ej. `Movie.eng.srt` (necesita mkvextract) |
 | SRT | Convierte los subtítulos a SubRip (`.srt`) con codificación UTF-8 |
-| Finder Tags | Añade etiquetas de Finder para el tipo de medio, el formato de vídeo y HDR (macOS) |
+| Etiquetas de Finder | Añade etiquetas de Finder para el tipo de medio, el formato de vídeo y HDR (macOS) |
 | Touch | Pone la fecha de modificación en este momento |
 | Chmod | Pone los permisos por defecto del archivo |
-| Date | Pone la fecha de modificación a la fecha de estreno o emisión |
+| Fecha | Pone la fecha de modificación a la fecha de estreno o emisión |
 
 ## Vistas de MediaInfo
 
 La pestaña **MediaInfo** muestra todas las propiedades por defecto. Para ver solo las columnas que te interesan, crea
 una vista:
 
-1. Pulsa **Columns …**. Elige columnas de **Available columns** (usa el filtro para encontrarlas) y pásalas con el
+1. Pulsa **Columnas …**. Elige columnas de **Columnas disponibles** (usa el filtro para encontrarlas) y pásalas con el
    botón de flecha; también funciona el doble clic. Ordénalas con los botones de subir y bajar.
 2. Una columna que aún no está en los archivos cargados se puede escribir por su nombre, p. ej. `Video.Width` o
    `Audio[1].Language`. Pasa el ratón por una columna para ver qué significa y su valor en uno de los archivos
-   cargados; **Field reference** abre la lista completa de propiedades de MediaInfo. La resolución, por ejemplo, es
+   cargados; **Referencia de campos** abre la lista completa de propiedades de MediaInfo. La resolución, por ejemplo, es
    `Video.Width` y `Video.Height`.
-3. Ponle un nombre a la vista y pulsa **Save**. Queda seleccionada y se recuerda para la próxima vez.
+3. Ponle un nombre a la vista y pulsa **Guardar**. Queda seleccionada y se recuerda para la próxima vez.
 
-Cambia de vista con la lista **View**. El botón **⋯** de al lado permite crear, duplicar, renombrar y borrar vistas, y
-exportarlas o importarlas (**Export** / **Import**) como archivos `.json` para compartirlas o llevarlas a otro equipo.
-La vista **Default** no se puede modificar: al editar sus columnas se crea una vista nueva.
+Cambia de vista con la lista **Vista**. El botón **⋯** de al lado permite crear, duplicar, renombrar y borrar vistas, y
+exportarlas o importarlas (**Exportar** / **Importar**) como archivos `.json` para compartirlas o llevarlas a otro equipo.
+La vista **Por defecto** no se puede modificar: al editar sus columnas se crea una vista nueva.
 
 Al pasar el ratón por la cabecera de una columna de la tabla se ve la misma descripción.
 
-El ancho de las columnas se recuerda en cada vista, también en **Default**: arrastra el borde de una columna y mantiene
+El ancho de las columnas se recuerda en cada vista, también en **Por defecto**: arrastra el borde de una columna y mantiene
 ese ancho al cambiar de vista o cargar otros archivos.

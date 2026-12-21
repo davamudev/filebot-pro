@@ -3,7 +3,7 @@ title: Renombrar
 description: Empareja archivos con bases de datos en línea y renómbralos con tu propio esquema.
 ---
 
-El panel Rename tiene dos listas: **Original Files** a la izquierda y **New Names** a la derecha. Cada fila de
+El panel Renombrar tiene dos listas: **Archivos originales** a la izquierda y **Nombres nuevos** a la derecha. Cada fila de
 la izquierda se renombra con la fila que tiene al lado.
 
 ## Archivos originales
@@ -11,49 +11,49 @@ la izquierda se renombra con la fila que tiene al lado.
 | Botón | Acción |
 | --- | --- |
 | ↓ ↑ | Baja o sube las filas seleccionadas para alinearlas con los nombres nuevos |
-| ✕ | Quita las filas seleccionadas: **Exclude Selected Items** (`Supr`) |
-| **Load** | Añade archivos o carpetas (también arrastrando). Con clic derecho: **Select Folders** o **Select Files** |
-| Clear All | Vacía las dos listas |
+| ✕ | Quita las filas seleccionadas: **Excluir los elementos seleccionados** (`Supr`) |
+| **Cargar** | Añade archivos o carpetas (también arrastrando). Con clic derecho: **Seleccionar carpetas** o **Seleccionar archivos** |
+| Borrar todo | Vacía las dos listas |
 | Historial | Abre el [historial](#historial) |
 | Presets | Aplica o edita [presets](#presets) |
 
 ## Nombres nuevos
 
-**Fetch Data** busca cada archivo:
+**Buscar datos** busca cada archivo:
 
 | Modo | Fuentes |
 | --- | --- |
-| Episode mode | TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList, Kitsu |
-| Movie mode | TheMovieDB, OMDb |
-| Music mode | AcoustID (huella de audio), etiquetas ID3, MusicBrainz (por las etiquetas o, si no hay, por los nombres de archivo y carpeta). Los archivos con el mismo nombre que una canción (letras `.lrc`, carátulas, ...) se renombran con ella |
-| Smart mode | **Autodetect**: episodios, películas y música a la vez. **Attributes**: los datos guardados en los propios archivos (renombrados anteriores, Exif de las fotos, etiquetas ID3 de la música, etiquetas de serie y episodio de los vídeos) |
+| Modo episodios | TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList, Kitsu |
+| Modo películas | TheMovieDB, OMDb |
+| Modo música | AcoustID (huella de audio), etiquetas ID3, MusicBrainz (por las etiquetas o, si no hay, por los nombres de archivo y carpeta). Los archivos con el mismo nombre que una canción (letras `.lrc`, carátulas, ...) se renombran con ella |
+| Modo inteligente | **Detección automática**: episodios, películas y música a la vez. **Atributos**: los datos guardados en los propios archivos (renombrados anteriores, Exif de las fotos, etiquetas ID3 de la música, etiquetas de serie y episodio de los vídeos) |
 
-El mismo menú tiene **Edit Format** (la [expresión de formato](/es/formats/syntax/) de los nombres nuevos) y
-**Preferences**:
+El mismo menú tiene **Editar formato** (la [expresión de formato](/es/formats/syntax/) de los nombres nuevos) y
+**Preferencias**:
 
-- **Match Mode**: *Opportunistic* se esfuerza más y adivina más, *Strict* solo acepta coincidencias fiables.
-- **Language**: idioma de títulos y nombres.
-- **Episode Order**: Airdate, Official, DVD, Absolute, AbsoluteAirdate, Digital, StoryArc o Production (con TheTVDB, Official es el Aired Order, Digital el Alternate Order, StoryArc el Alternate DVD Order y Production el Regional Order, y Airdate sigue el orden por defecto de la serie; con TheMovieDB, Digital, StoryArc y Production son grupos de episodios. Las series sin ese orden usan el orden por defecto).
+- **Modo de emparejado**: *Opportunistic* se esfuerza más y adivina más, *Strict* solo acepta coincidencias fiables.
+- **Idioma**: idioma de títulos y nombres.
+- **Orden de episodios**: Airdate, Official, DVD, Absolute, AbsoluteAirdate, Digital, StoryArc o Production (con TheTVDB, Official es el Aired Order, Digital el Alternate Order, StoryArc el Alternate DVD Order y Production el Regional Order, y Airdate sigue el orden por defecto de la serie; con TheMovieDB, Digital, StoryArc y Production son grupos de episodios. Las series sin ese orden usan el orden por defecto).
 
 ![El diálogo Preferences: Match Mode, Language y Episode Order](/img/preferences-dark.png#small)
 
-El botón del engranaje de al lado guarda las **Rename Options**:
+El botón del engranaje de al lado guarda las **Opciones de renombrado**:
 
-- **Extension**: *Preserve* conserva la extensión original, *Override* deja que decida el formato.
-- **Action**: Rename (mover), Copy, Keeplink, Symlink, Hardlink, Clone (solo macOS y Linux) o Test.
+- **Extensión**: *Preserve* conserva la extensión original, *Override* deja que decida el formato.
+- **Acción**: Rename (mover), Copy, Keeplink, Symlink, Hardlink, Clone (solo macOS y Linux) o Test.
   - *Copy* hace una copia completa de cada archivo.
   - *Clone* usa copy-on-write cuando el sistema de archivos lo admite (APFS, Btrfs o XFS), así que es inmediato y no
     ocupa espacio extra. En los demás casos es una copia normal.
   - *Test* no cambia nada: el botón lista cada archivo con la ruta completa que tendría, tras las mismas
     comprobaciones que un renombrado real.
-- **Undo Last Rename** (`Ctrl`+`Z`): devuelve a su sitio los archivos del último renombrado de esta sesión y los
+- **Deshacer el último renombrado** (`Ctrl`+`Z`): devuelve a su sitio los archivos del último renombrado de esta sesión y los
   vuelve a poner en la lista. Púlsalo otra vez para el renombrado anterior. Un archivo cuya ruta original ha ocupado
   otro archivo desde entonces se deja donde está.
 
 Si no consigue identificar una serie o una película, FileBot Pro te pide su nombre. También puedes escribir su id:
 `tt0133093` (IMDb) o el número de la serie o la película en la fuente elegida (p. ej. `81189` en TheTVDB).
 
-Mantén pulsado `Mayús` (o `Alt`) al elegir una fuente en el menú **Fetch Data** (o al aplicar un preset) para saltarte
+Mantén pulsado `Mayús` (o `Alt`) al elegir una fuente en el menú **Buscar datos** (o al aplicar un preset) para saltarte
 la detección automática: FileBot Pro te pide el nombre o el id directamente y no usa las elecciones que le pediste
 recordar. Sirve cuando varias series o películas se llaman igual, p. ej. *Alfred Hitchcock Presents* de 1955 y de
 1985: escribe el id de la que quieres.
@@ -80,29 +80,29 @@ tamaño cuando varios titles duran lo mismo:
 Los titles "Play All" y los que no están en TheDiscDB se emparejan como siempre.
 
 Para emparejar o volver a emparejar solo algunos archivos, selecciónalos y haz clic derecho sobre la selección (o usa
-**Match …** en el menú de un solo archivo). Los demás archivos conservan su coincidencia.
+**Emparejar …** en el menú de un solo archivo). Los demás archivos conservan su coincidencia.
 
 Con clic derecho sobre un nombre nuevo:
 
-- **Edit Format**: abre el editor de formato con ese archivo como ejemplo.
-- **Edit Match**: vuelve a buscar ese archivo, por nombre o id, si la coincidencia no es la buena. Escribe sobre la
+- **Editar formato**: abre el editor de formato con ese archivo como ejemplo.
+- **Editar coincidencia**: vuelve a buscar ese archivo, por nombre o id, si la coincidencia no es la buena. Escribe sobre la
   lista de resultados para filtrarla.
-- **Edit Name**: escribe el nombre nuevo a mano. Mientras escribes aparecen sugerencias (el nombre actual y el
+- **Editar nombre**: escribe el nombre nuevo a mano. Mientras escribes aparecen sugerencias (el nombre actual y el
   original, los demás nombres nuevos y lo que escribiste antes).
-- **Edit All Names …** (`Ctrl`+`Shift`+`N`): edita todos los nombres nuevos a la vez (o solo los seleccionados, si
-  seleccionaste varias filas), uno por línea. Usa **Find** y **Replace** para los cambios que se repiten en todos los
-  nombres: texto literal por defecto, o expresiones regulares con **Regex**. Con **Column Edit** (activado cuando todos
+- **Editar todos los nombres …** (`Ctrl`+`Shift`+`N`): edita todos los nombres nuevos a la vez (o solo los seleccionados, si
+  seleccionaste varias filas), uno por línea. Usa **Buscar** y **Reemplazar** para los cambios que se repiten en todos los
+  nombres: texto literal por defecto, o expresiones regulares con **Expresión regular**. Con **Edición por columnas** (activado cuando todos
   los nombres empiezan igual), un cambio dentro de ese comienzo común, como el nombre de la serie, se aplica a todos los
   nombres. Los nombres que no toques conservan su coincidencia.
 
-Con clic derecho sobre un archivo original puedes abrirlo (**Open**), mostrarlo en su carpeta (**Reveal**),
-copiarlo (**Copy**), emparejar solo ese archivo (**Match …**), renombrarlo en el disco (**Rename …**), guardar su
-coincidencia en sus atributos (**Set Attributes**) o moverlo a la papelera (**Move to Trash**). `Ctrl`+`C` copia los
+Con clic derecho sobre un archivo original puedes abrirlo (**Abrir**), mostrarlo en su carpeta (**Mostrar en la carpeta**),
+copiarlo (**Copiar**), emparejar solo ese archivo (**Emparejar …**), renombrarlo en el disco (**Renombrar …**), guardar su
+coincidencia en sus atributos (**Guardar atributos**) o moverlo a la papelera (**Mover a la papelera**). `Ctrl`+`C` copia los
 archivos seleccionados: pégalos en tu gestor de archivos, o en un editor de texto para obtener sus rutas. Arrastrar
 una fila la mueve dentro de la lista, así que los archivos no se pueden arrastrar fuera.
 
 Pasa el ratón por un nombre nuevo para ver los detalles de su coincidencia. Haz clic en el indicador de carga o pulsa
-`Esc` para cancelar **Fetch Data**.
+`Esc` para cancelar **Buscar datos**.
 
 Las palabras de un nombre nuevo que no están ni en el nombre original del archivo ni en sus carpetas se muestran en
 negrita: normalmente el título que añade la base de datos, pero también una serie, un año o un número de episodio que
@@ -111,40 +111,40 @@ se sombrean en rojo.
 
 La línea de debajo de las listas cuenta los archivos y los nombres nuevos. **Rows without match** (filas sin
 coincidencia) y **matches to check** (coincidencias por revisar) aparecen ahí cuando las hay: haz clic en una para
-seleccionar esas filas, p. ej. para quitarlas o volver a emparejarlas. **Find** (`Ctrl`+`F`) selecciona las filas cuyo
+seleccionar esas filas, p. ej. para quitarlas o volver a emparejarlas. **Buscar** (`Ctrl`+`F`) selecciona las filas cuyo
 nombre original o nuevo contiene el texto; `Intro` vuelve a la lista con ellas seleccionadas y `Esc` borra la
 búsqueda.
 
 ## Detalles del emparejado
 
-`F6` o `Espacio` (o **Fetch Data** › **Match Details**) muestra debajo de las listas los valores de las variables más
-usadas para la fila seleccionada y, en la pestaña **Media**, todas las propiedades MediaInfo del archivo. A su lado, una
+`F6` o `Espacio` (o **Buscar datos** › **Detalles de la coincidencia**) muestra debajo de las listas los valores de las variables más
+usadas para la fila seleccionada y, en la pestaña **Medio**, todas las propiedades MediaInfo del archivo. A su lado, una
 ficha muestra el póster y los datos principales de la película o serie emparejada (año, duración, valoración, géneros,
 ids y, en las películas, la sinopsis), para ver de un vistazo si la coincidencia es la buena. El póster y los detalles
 de la película se consultan al seleccionar una fila y se guardan en la caché.
 
-**Match** vuelve a alinear las dos listas cuando añades, quitas o reordenas filas a mano. `F2` usa los nombres de
+**Emparejar** vuelve a alinear las dos listas cuando añades, quitas o reordenas filas a mano. `F2` usa los nombres de
 archivo tal cual y `F3` los datos guardados en renombrados anteriores, sin buscar nada.
 
 ## Presets
 
 Un preset guarda con un nombre un formato, una fuente, un idioma, un orden de episodios, un modo de coincidencia y una
-acción de renombrado. También puede tener una **Input Folder** con un filtro **Includes** y un **File Order**. Créalos
-con **Presets** › **Edit Presets** y aplícalos desde el mismo menú o con las teclas `1` a `9`. Cada preset puede tener
-su propio **Shortcut**: una tecla fija, **None** (ninguna) o **Automatic**, que le da el siguiente número libre en
+acción de renombrado. También puede tener una **Carpeta de entrada** con un filtro **Incluye** y un **Orden de los archivos**. Créalos
+con **Presets** › **Editar presets** y aplícalos desde el mismo menú o con las teclas `1` a `9`. Cada preset puede tener
+su propio **Atajo**: una tecla fija, **Ninguno** (ninguna) o **Automático**, que le da el siguiente número libre en
 orden alfabético. El menú **Presets** agrupa los presets por modo (episodios, películas, música, archivos, solo
 formato) y muestra la tecla de cada preset. Las teclas numéricas nunca aplican un preset mientras escribes en un
 campo de texto.
 
-**File Order** ordena los archivos antes de emparejarlos: `name`, `path`, `date` (los más nuevos primero), `size`
+**Orden de los archivos** ordena los archivos antes de emparejarlos: `name`, `path`, `date` (los más nuevos primero), `size`
 (los más grandes primero), `resolution` (la mejor calidad de vídeo primero) o una `{expresión}` que da a cada archivo
 una clave de orden, p. ej. `{-bytes}`. También decide qué archivo gana cuando dos archivos reciben el mismo nombre
 nuevo.
 
 ### Presets para empezar
 
-FileBot Pro añade estos presets para las bibliotecas habituales la primera vez que abres el panel Rename, salvo que
-ya tengas presets propios. **Edit Presets** › **Add Default Presets** recupera los que hayas borrado.
+FileBot Pro añade estos presets para las bibliotecas habituales la primera vez que abres el panel Renombrar, salvo que
+ya tengas presets propios. **Editar presets** › **Añadir los presets por defecto** recupera los que hayas borrado.
 
 | Nombre | Datasource | Episode Order | Expression | Rename Action |
 | --- | --- | --- | --- | --- |
@@ -161,10 +161,10 @@ ya tengas presets propios. **Edit Presets** › **Add Default Presets** recupera
 
 Las expresiones son relativas, así que las carpetas se crean donde están los archivos: pon la carpeta de tu
 biblioteca delante de la expresión para moverlos allí (p. ej. `D:/Media/{plex.id}`). Estos presets no tienen tecla
-numérica, para que no apliques uno sin querer: dales un **Shortcut** en el editor.
+numérica, para que no apliques uno sin querer: dales un **Atajo** en el editor.
 
 `{plex.id}` y `{jellyfin.id}` añaden el id de TheTVDB o TheMovieDB a la carpeta de la serie o película, para que el
-servidor multimedia nunca elija la equivocada. Revisa la columna **New Names** antes de pulsar **Rename**: nada cambia
+servidor multimedia nunca elija la equivocada. Revisa la columna **Nombres nuevos** antes de pulsar **Renombrar**: nada cambia
 en el disco hasta entonces. Consulta [Ejemplos](/es/formats/examples/) para formatos con etiquetas de calidad
 (`[{vf} {hd} {acf}]`).
 
@@ -175,12 +175,12 @@ de que ha terminado: la ventana pide atención en la barra de tareas o el dock y
 
 ### Carpetas vigiladas
 
-Un preset con **Input Folder** puede vigilar esa carpeta: **Help** › **Watch folders…** (`Ctrl`+`Mayús`+`W`) muestra
-esos presets, y al marcar **Watch** FileBot Pro empareja y renombra con el preset los archivos que llegan, cuando
+Un preset con **Carpeta de entrada** puede vigilar esa carpeta: **Ayuda** › **Carpetas vigiladas…** (`Ctrl`+`Mayús`+`W`) muestra
+esos presets, y al marcar **Vigilar** FileBot Pro empareja y renombra con el preset los archivos que llegan, cuando
 llevan diez segundos sin cambiar. Los archivos de las subcarpetas también cuentan, y solo se toman los que el preset
 incluye.
 
-Cada tanda aparece como un trabajo con su resultado y su registro, y **Run Now** procesa lo que ya hay en la carpeta.
+Cada tanda aparece como un trabajo con su resultado y su registro, y **Ejecutar ahora** procesa lo que ya hay en la carpeta.
 Los renombrados van al [historial](#historial), así que se pueden deshacer.
 
 Las carpetas se vigilan mientras la aplicación está abierta. Mientras haya alguna vigilada, al minimizar la ventana
@@ -191,16 +191,16 @@ esta se guarda en el área de notificación, y su icono la recupera. Para vigila
 
 Antes de renombrar, FileBot Pro revisa los nombres nuevos:
 
-- Los **caracteres no válidos** para tu sistema de archivos se señalan y se pueden sustituir con **Validate**.
+- Los **caracteres no válidos** para tu sistema de archivos se señalan y se pueden sustituir con **Validar**.
 - Los **conflictos** (un archivo que ya existe, dos archivos con el mismo nombre nuevo, una extensión que
   falta) se listan con su motivo y los archivos implicados: el origen, el nombre y la carpeta nuevos, el archivo
-  que se sobrescribiría, o qué duplicado se renombra (el de mayor calidad) y cuál se omite. **Override** mueve
-  los archivos existentes a la papelera (o los borra si no hay papelera) y los sustituye. **Continue** mantiene el
+  que se sobrescribiría, o qué duplicado se renombra (el de mayor calidad) y cuál se omite. **Sobrescribir** mueve
+  los archivos existentes a la papelera (o los borra si no hay papelera) y los sustituye. **Continuar** mantiene el
   nombre actual de los archivos en conflicto y renombra todos los demás; cuando se van a omitir archivos, el botón
-  dice **Skip** con su número. El diálogo indica cuántos archivos se saltarán y cuántos se renombrarán.
+  dice **Omitir** con su número. El diálogo indica cuántos archivos se saltarán y cuántos se renombrarán.
 
 ## Historial
 
 Cada renombrado queda en el historial (botón del historial). Fíltralo, selecciona una sesión o archivos
-sueltos y usa **Revert Selection** para devolverlos a su sitio. **Export** e **Import** guardan el historial en
+sueltos y usa **Revertir la selección** para devolverlos a su sitio. **Exportar** e **Importar** guardan el historial en
 un archivo y lo vuelven a cargar.

@@ -9,21 +9,21 @@ import { Steps } from '@astrojs/starlight/components'
 
 <Steps>
 
-1. **Añade tus archivos.** Abre el panel **Rename** (`Ctrl`+`1`) y arrastra archivos o carpetas enteras a
-   **Original Files**, o usa **Load**.
+1. **Añade tus archivos.** Abre el panel **Renombrar** (`Ctrl`+`1`) y arrastra archivos o carpetas enteras a
+   **Archivos originales**, o usa **Cargar**.
 
-2. **Busca los datos.** Pulsa **Fetch Data** debajo de **New Names** y elige una fuente: en **Episode Mode**
-   TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList o Kitsu; en **Movie Mode** TheMovieDB u OMDb; en **Music Mode** AcoustID, ID3 o MusicBrainz.
-   **Autodetect**, en **Smart Mode**, decide por cada archivo.
+2. **Busca los datos.** Pulsa **Buscar datos** debajo de **Nombres nuevos** y elige una fuente: en **Modo episodios**
+   TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList o Kitsu; en **Modo películas** TheMovieDB u OMDb; en **Modo música** AcoustID, ID3 o MusicBrainz.
+   **Detección automática**, en **Modo inteligente**, decide por cada archivo.
 
 3. **Confirma la serie.** Si un nombre es ambiguo, FileBot Pro te pide elegir la serie o película correcta.
-   Selecciónala y pulsa **Select**; marca la casilla para recordar la elección la próxima vez (para cambiarla
+   Selecciónala y pulsa **Seleccionar**; marca la casilla para recordar la elección la próxima vez (para cambiarla
    después, consulta [serie o película equivocada](/es/help/troubleshooting/#un-archivo-se-empareja-con-la-serie-o-película-equivocada)).
 
 4. **Revisa el resultado.** Cada archivo original queda junto a su nombre nuevo. Las filas atenuadas no tienen
-   pareja: quítalas con `Supr` o colócalas con las flechas y pulsa **Match**.
+   pareja: quítalas con `Supr` o colócalas con las flechas y pulsa **Emparejar**.
 
-5. **Renombra.** Pulsa el botón naranja **Rename**. Cada operación queda en el
+5. **Renombra.** Pulsa el botón naranja **Renombrar**. Cada operación queda en el
    [historial](/es/tools/rename/#historial), así que se puede deshacer.
 
 </Steps>
@@ -37,8 +37,8 @@ import { Steps } from '@astrojs/starlight/components'
 
 ## Elige cómo se nombran los archivos
 
-Los nombres nuevos salen de una [expresión de formato](/es/formats/syntax/). Ábrela en **Fetch Data** ›
-**Edit Format**. Un buen punto de partida para un servidor multimedia:
+Los nombres nuevos salen de una [expresión de formato](/es/formats/syntax/). Ábrela en **Buscar datos** ›
+**Editar formato**. Un buen punto de partida para un servidor multimedia:
 
 ```groovy title="Episodios"
 {plex}
@@ -52,9 +52,9 @@ El editor muestra el resultado con un archivo de ejemplo mientras escribes.
 
 ## Copiar, enlazar o mover
 
-El botón del engranaje junto a **Fetch Data** fija la **acción**: renombrar/mover (por defecto), copiar,
+El botón del engranaje junto a **Buscar datos** fija la **acción**: renombrar/mover (por defecto), copiar,
 keeplink (mover y dejar un enlace en el sitio original), symlink, hardlink o clone (solo macOS y Linux). El icono
-del botón **Rename** cambia con la acción, así que siempre sabes qué va a pasar.
+del botón **Renombrar** cambia con la acción, así que siempre sabes qué va a pasar.
 
 ## Tareas habituales
 
@@ -62,17 +62,17 @@ del botón **Rename** cambia con la acción, así que siempre sabes qué va a pa
 
 <Steps>
 
-1. Arrastra la carpeta de la temporada (o sus archivos de episodio) a **Original Files**.
+1. Arrastra la carpeta de la temporada (o sus archivos de episodio) a **Archivos originales**.
 
-2. Pulsa **Fetch Data** y elige una fuente en **Episode Mode**, por ejemplo **TheTVDB**. Airdate encaja con la
-   mayoría de las series; revisa el **Episode Order** en **Fetch Data › Preferences** si los números no cuadran.
+2. Pulsa **Buscar datos** y elige una fuente en **Modo episodios**, por ejemplo **TheTVDB**. Airdate encaja con la
+   mayoría de las series; revisa el **Orden de episodios** en **Buscar datos › Preferencias** si los números no cuadran.
 
-3. Selecciona la serie en el diálogo y pulsa **Select**.
+3. Selecciona la serie en el diálogo y pulsa **Seleccionar**.
 
-4. Revisa la columna **New Names**. Con clic derecho sobre un nombre incorrecto, **Edit Match** lo busca de nuevo y
-   **Edit Name** te deja escribirlo tú.
+4. Revisa la columna **Nombres nuevos**. Con clic derecho sobre un nombre incorrecto, **Editar coincidencia** lo busca de nuevo y
+   **Editar nombre** te deja escribirlo tú.
 
-5. Pulsa **Rename**.
+5. Pulsa **Renombrar**.
 
 </Steps>
 
@@ -80,14 +80,14 @@ del botón **Rename** cambia con la acción, así que siempre sabes qué va a pa
 
 <Steps>
 
-1. Arrastra los archivos o las carpetas de películas a **Original Files**.
+1. Arrastra los archivos o las carpetas de películas a **Archivos originales**.
 
-2. Pulsa **Fetch Data** y elige **TheMovieDB** en **Movie Mode**.
+2. Pulsa **Buscar datos** y elige **TheMovieDB** en **Modo películas**.
 
 3. Revisa la coincidencia. El nombre del archivo o de la carpeta debe contener el título y el año, p. ej.
-   `Inception (2010)`. Con clic derecho sobre una fila, elige **Match …** para buscar de nuevo por título o id.
+   `Inception (2010)`. Con clic derecho sobre una fila, elige **Emparejar …** para buscar de nuevo por título o id.
 
-4. Pulsa **Rename**.
+4. Pulsa **Renombrar**.
 
 </Steps>
 
@@ -97,17 +97,17 @@ del botón **Rename** cambia con la acción, así que siempre sabes qué va a pa
 
 <Steps>
 
-1. Arrastra los archivos de anime a **Original Files**.
+1. Arrastra los archivos de anime a **Archivos originales**.
 
-2. Pulsa **Fetch Data** y elige **AniDB** en **Episode Mode**. El anime suele numerarse en orden absoluto, así que
-   pon **Episode Order** en **Absolute** en **Fetch Data › Preferences**, o usa el preset **Anime** de
+2. Pulsa **Buscar datos** y elige **AniDB** en **Modo episodios**. El anime suele numerarse en orden absoluto, así que
+   pon **Orden de episodios** en **Absoluto** en **Buscar datos › Preferencias**, o usa el preset **Anime** de
    [Presets para empezar](/es/tools/rename/#presets-para-empezar). **AniList** y **Kitsu** son otras dos fuentes de
    anime: numeran los episodios de cada temporada desde 1 y no tienen número de temporada, así que `{sxe}` y
    `{s00e00}` solo funcionan con AniDB y TheTVDB.
 
-3. Usa **Edit Match** en las filas que hayan coincidido con una serie equivocada.
+3. Usa **Editar coincidencia** en las filas que hayan coincidido con una serie equivocada.
 
-4. Pulsa **Rename**.
+4. Pulsa **Renombrar**.
 
 </Steps>
 

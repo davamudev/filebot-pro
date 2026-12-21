@@ -35,7 +35,7 @@ El mismo archivo puede sustituir una clave incluida por la tuya, por ejemplo `th
 arranque `-Dapikey.<nombre>=<clave>` y la variable de entorno `FILEBOT_PRO_APIKEY_<NOMBRE>` (con guiones bajos en
 lugar de puntos) hacen lo mismo y tienen prioridad sobre el archivo.
 
-OpenSubtitles tiene un límite diario de descargas: inicia sesión con **Login** en el panel **Subtitles** para
+OpenSubtitles tiene un límite diario de descargas: inicia sesión con **Iniciar sesión** en el panel **Subtítulos** para
 ampliarlo.
 
 Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica ([TMDB](https://www.themoviedb.org)).
@@ -60,21 +60,21 @@ Las herramientas se buscan en la carpeta `native` de la aplicación, en la carpe
 
 ## Preferencias
 
-**Help** › **Preferences…** (`Ctrl`+`,`) reúne los ajustes habituales por secciones: aviso de versiones nuevas,
+**Ayuda** › **Preferencias…** (`Ctrl`+`,`) reúne los ajustes habituales por secciones: aviso de versiones nuevas,
 historial de renombrados y notificaciones, tema y color de acento, lo que se guarda en los archivos renombrados, el
 inicio de sesión de OpenSubtitles, tus propias [claves API](#claves-api), el proxy, las rutas de las
 [herramientas nativas](#herramientas-nativas) y los registros.
 
-La interfaz está en inglés y en español. Sigue el idioma de tu sistema, y **Appearance** › **Language** (en español,
-**Apariencia** › **Idioma**) la fija en uno de los dos; los nombres de formatos, bindings y propiedades de medios, y
-los mensajes de la línea de comandos, siguen en inglés. Esta documentación usa los nombres en inglés de botones y
-menús.
+La interfaz está en inglés y en español. Sigue el idioma de tu sistema, y **Apariencia** › **Idioma** la fija en uno
+de los dos; los nombres de formatos, bindings y propiedades de medios, y los mensajes de la línea de comandos, siguen
+en inglés. Esta documentación usa los nombres de la interfaz en español; en inglés, **Ayuda** es **Help** y
+**Preferencias…** es **Preferences…**.
 
 El tema, el color de acento y el inicio de sesión se aplican al momento. Todo lo demás es una
-[opción de arranque](#opciones-de-arranque): **Save** la escribe en `system.properties` (y las claves en
+[opción de arranque](#opciones-de-arranque): **Guardar** la escribe en `system.properties` (y las claves en
 `api-keys.properties`) en la [carpeta de datos de usuario](#datos-de-usuario), y tiene efecto la próxima vez que se
 abre la aplicación. Un ajuste en su posición por defecto no se escribe, y las líneas que hayas añadido a mano a esos
-archivos se conservan. **Advanced** abre `system.properties` para las opciones que la ventana no muestra.
+archivos se conservan. **Avanzado** abre `system.properties` para las opciones que la ventana no muestra.
 
 ## Datos de usuario
 
@@ -89,10 +89,10 @@ preferencias, como el tema, se guardan en el almacén de preferencias del sistem
 
 ### Copia de seguridad y restauración
 
-**Help** › **Export user data…** guarda los ajustes, los presets, el historial de renombrados,
-`api-keys.properties`, `system.properties`, las vistas de MediaInfo y el ancho de sus columnas del panel Filter
+**Ayuda** › **Exportar datos de usuario…** guarda los ajustes, los presets, el historial de renombrados,
+`api-keys.properties`, `system.properties`, las vistas de MediaInfo y el ancho de sus columnas del panel Filtro
 (`mediainfo-views.json`, `mediainfo-column-widths.json`) y el script de Groovy Pad (`pad.groovy`) en un único zip,
-y **Restore user data…** los recupera, por ejemplo en otro ordenador. Al restaurar se sustituyen los ajustes y los presets, el historial se combina con el actual y se
+y **Restaurar datos de usuario…** los recupera, por ejemplo en otro ordenador. Al restaurar se sustituyen los ajustes y los presets, el historial se combina con el actual y se
 guarda una copia `.bak` de los archivos que se sobrescriben; reinicia la aplicación después. Desde la línea de
 comandos:
 
@@ -122,7 +122,7 @@ java-options=-Ddev.davamu.filebotpro.theme=dark
 
 O ponlas en `system.properties` en la [carpeta de datos de usuario](#datos-de-usuario), una por línea como
 `nombre=valor` y sin `-D` (`dev.davamu.filebotpro.theme=dark`). Vale para la aplicación de escritorio y para la
-línea de comandos, se conserva al actualizar y se edita en **Help** › **System properties…**. Reinicia la
+línea de comandos, se conserva al actualizar y se edita en **Ayuda** › **Propiedades del sistema…**. Reinicia la
 aplicación tras un cambio. `application.dir` solo funciona como opción de arranque, porque el archivo está dentro
 de esa carpeta.
 
