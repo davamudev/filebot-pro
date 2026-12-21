@@ -6,6 +6,7 @@ All notable changes to FileBot Pro.
 
 ### Added
 
+- `--apply thumbnail` takes a picture from the video when there is no poster, if FFmpeg is installed.
 - The interface is available in Spanish: it follows the language of the system, and **Preferences** › **Appearance** changes it.
 - `-serve` takes rename jobs over HTTP with a token, also from the webhooks of Sonarr and Radarr.
 - **Help** › **Preferences…**: the usual settings by section, instead of editing properties by hand.

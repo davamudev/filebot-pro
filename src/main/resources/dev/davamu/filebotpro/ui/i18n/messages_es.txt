@@ -48,7 +48,7 @@ Find
 Buscar
 
 Filter
-Filtrar
+Filtro
 
 Name
 Nombre
@@ -1816,3 +1816,6 @@ Apariencia
 
 Select best match for
 Selecciona la mejor coincidencia para
+
+Thumbnails of videos that have no poster. Not included: used if it is installed.
+Miniaturas de los vídeos que no tienen póster. No va incluido: se usa si está instalado.

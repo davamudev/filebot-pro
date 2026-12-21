@@ -68,6 +68,7 @@ public class PreferencesModel {
 		section("Tools", //
 				Option.file("dev.davamu.filebotpro.AcoustID.fpcalc", "fpcalc", "Music fingerprints (AcoustID). Empty: the included tool, or the one on the PATH."), //
 				Option.file("dev.davamu.filebotpro.media.ffprobe", "ffprobe", "Media properties, if chosen as media parser."), //
+				Option.file("dev.davamu.filebotpro.media.ffmpeg", "ffmpeg", "Thumbnails of videos that have no poster. Not included: used if it is installed."), //
 				Option.file("dev.davamu.filebotpro.media.mkvpropedit", "mkvpropedit", "Tags, covers and default tracks of mkv files."), //
 				Option.file("dev.davamu.filebotpro.media.mkvextract", "mkvextract", "Subtitles inside mkv files."), //
 				Option.file("dev.davamu.filebotpro.media.AtomicParsley", "AtomicParsley", "Tags and covers of mp4 files."), //

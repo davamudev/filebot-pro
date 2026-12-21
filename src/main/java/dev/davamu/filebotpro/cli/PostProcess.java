@@ -57,6 +57,7 @@ import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.EmbeddedTags;
 import dev.davamu.filebotpro.media.MatroskaSubtitles;
 import dev.davamu.filebotpro.media.MatroskaTracks;
+import dev.davamu.filebotpro.media.VideoFrame;
 import dev.davamu.filebotpro.platform.mac.FinderTags;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.vfs.MemoryFile;
@@ -676,11 +677,25 @@ public class PostProcess {
 				return;
 			}
 
+			// 3. a picture from the video itself, if FFmpeg is installed
+			if (VideoFrame.isAvailable()) {
+				int count = NasThumbnails.write(file, VideoFrame.read(file));
+				logThumbnail(file, "the video", count);
+				return;
+			}
+
 			log.warning(String.format("[thumbnail] Poster not found: %s [%s]", metadata, file));
+			if (!ffmpegNotice) {
+				ffmpegNotice = true;
+				log.warning("[thumbnail] Videos without a poster get a picture from the video if FFmpeg is installed (or its path is set in the preferences)");
+			}
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, cause(String.format("[thumbnail] Failed to write thumbnail for [%s]", file), e));
 		}
 	}
+
+	// say once per run what is missing
+	private static boolean ffmpegNotice = false;
 
 	private static void logThumbnail(File file, Object image, int count) {
 		if (count == 0) {

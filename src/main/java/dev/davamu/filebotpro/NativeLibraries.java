@@ -41,6 +41,7 @@ public final class NativeLibraries {
 		// command-line tools
 		setExecutableProperty("dev.davamu.filebotpro.AcoustID.fpcalc", "fpcalc", folders);
 		setExecutableProperty("dev.davamu.filebotpro.media.ffprobe", "ffprobe", folders);
+		setExecutableProperty("dev.davamu.filebotpro.media.ffmpeg", "ffmpeg", folders);
 		setExecutableProperty("dev.davamu.filebotpro.archive.7z", "7z", folders);
 		setExecutableProperty("dev.davamu.filebotpro.archive.unrar", "unrar", folders);
 		setExecutableProperty("dev.davamu.filebotpro.media.mkvpropedit", "mkvpropedit", folders);
