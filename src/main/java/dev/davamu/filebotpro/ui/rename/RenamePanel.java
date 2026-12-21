@@ -25,6 +25,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
+import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.ActionEvent;
 import java.io.File;
@@ -93,6 +94,7 @@ import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
 import dev.davamu.filebotpro.ui.transfer.BackgroundFileTransferablePolicy;
+import dev.davamu.filebotpro.ui.transfer.FileListSelection;
 import dev.davamu.filebotpro.ui.transfer.TransferablePolicy;
 import dev.davamu.filebotpro.ui.transfer.TransferablePolicy.TransferAction;
 import dev.davamu.filebotpro.util.AlphanumComparator;
@@ -195,6 +197,9 @@ public class RenamePanel extends JComponent {
 
 		filesList.setTitle("Original Files");
 		filesList.setTransferablePolicy(new FilesListTransferablePolicy(renameModel.files()));
+
+		// Ctrl+C copies the selected files themselves (dragging a row moves it within the list, so files can't be dragged out)
+		filesList.getTransferHandler().setClipboardHandler((component, clipboard, action) -> copyFiles(getSelectedFiles(), clipboard));
 
 		// restore icon indicating current match mode
 		matchAction.setMatchMode(isMatchModeStrict());
@@ -404,6 +409,16 @@ public class RenamePanel extends JComponent {
 
 		// install F2, F3, F6, F7, 1..9 and Ctrl+O/L/M/N keystroke actions
 		SwingUtilities.invokeLater(this::installKeyStrokeActions);
+	}
+
+	/**
+	 * Put files on the clipboard, to paste them in the file manager (or their paths in a text editor)
+	 */
+	private void copyFiles(List<File> files, Clipboard clipboard) {
+		if (files.size() > 0) {
+			clipboard.setContents(new FileListSelection(files), null);
+			log.info(String.format("%d %s copied to the clipboard.", files.size(), files.size() == 1 ? "file" : "files"));
+		}
 	}
 
 	private boolean isTextInputFocused() {
@@ -777,6 +792,10 @@ public class RenamePanel extends JComponent {
 		Action reveal = newAction("Reveal", ResourceManager.getIcon("action.load"), evt -> UserFiles.revealFiles(singletonList(file)));
 		reveal.putValue(Action.ACCELERATOR_KEY, REVEAL_KEY);
 		actionPopup.add(reveal);
+
+		Action copy = newAction("Copy", ResourceManager.getIcon("rename.action.copy"), evt -> copyFiles(singletonList(file), Toolkit.getDefaultToolkit().getSystemClipboard()));
+		copy.putValue(Action.ACCELERATOR_KEY, getKeyStroke(VK_C, MENU_SHORTCUT));
+		actionPopup.add(copy);
 
 		actionPopup.addSeparator();
 
