@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.logging.Level;
 
 import dev.davamu.filebotpro.ApplicationFolder;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import groovy.json.JsonOutput;
 import groovy.json.JsonSlurper;
 
@@ -68,7 +69,8 @@ class MediaInfoView {
 
 	@Override
 	public String toString() {
-		return isDefault() ? "Default (all columns)" : name;
+		// the names of views are data, only the default view is named by the application
+		return isDefault() ? Messages.tr("Default (all columns)") : name;
 	}
 
 	private Map<String, Object> toMap() {

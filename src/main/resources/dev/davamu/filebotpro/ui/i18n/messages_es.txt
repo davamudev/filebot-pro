@@ -1727,6 +1727,12 @@ mientras la aplicación está abierta.
 Process the files that are in the folder of the selected preset now
 Procesa ahora los archivos que hay en la carpeta del preset seleccionado
 
+Watch folder not found: %s
+No se encuentra la carpeta vigilada: %s
+
+Failed to watch %s: %s
+No se puede vigilar %s: %s
+
 Jobs
 Trabajos
 
@@ -1862,6 +1868,30 @@ Miniaturas de los vídeos que no tienen póster. No va incluido: se usa si está
 
 %d file reverted.
 %d archivo revertido.
+
+%d of %d files reverted.
+%d de %d archivos revertidos.
+
+Failed to revert %s: %s
+No se pudo revertir %s: %s
+
+%d files copied to the clipboard.
+%d archivos copiados al portapapeles.
+
+%d file copied to the clipboard.
+%d archivo copiado al portapapeles.
+
+%d of %d files would be renamed. Nothing has been changed.
+Se renombrarían %d de %d archivos. No se ha cambiado nada.
+
+%d of %d file would be renamed. Nothing has been changed.
+Se renombraría %d de %d archivo. No se ha cambiado nada.
+
+Test: all files already have their new name.
+Probar: todos los archivos tienen ya su nombre nuevo.
+
+Failed to open the preferences: %s
+No se pudieron abrir las preferencias: %s
 
 Revert the last rename of %d files?
 ¿Revertir el último renombrado de %d archivos?
