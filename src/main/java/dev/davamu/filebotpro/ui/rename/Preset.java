@@ -64,6 +64,34 @@ public class Preset {
 		this.action = action == null ? null : action.name();
 	}
 
+	private static Preset of(String name, String database, String sortOrder, String format, StandardRenameAction action) {
+		// set the stored values directly, so that no format is compiled just to create the presets
+		Preset preset = new Preset(name, null, null, null, null, null, null, null, action);
+		preset.database = database;
+		preset.sortOrder = sortOrder;
+		preset.format = format;
+		preset.shortcut = SHORTCUT_NONE; // number keys are for the presets of the user
+		return preset;
+	}
+
+	/**
+	 * Presets for the usual libraries, added once for new users. The formats are relative, so files stay in their media folder.
+	 */
+	public static List<Preset> getDefaultPresets() {
+		List<Preset> presets = new ArrayList<Preset>();
+		presets.add(of("Plex · TV Shows", "TheTVDB", "Airdate", "{plex.id}", StandardRenameAction.MOVE));
+		presets.add(of("Plex · Movies", "TheMovieDB", null, "{plex.id}", StandardRenameAction.MOVE));
+		presets.add(of("Jellyfin · TV Shows", "TheTVDB", "Airdate", "{jellyfin.id}", StandardRenameAction.MOVE));
+		presets.add(of("Jellyfin · Movies", "TheMovieDB", null, "{jellyfin.id}", StandardRenameAction.MOVE));
+		presets.add(of("Kodi · TV Shows", "TheTVDB", "Airdate", "{kodi}", StandardRenameAction.MOVE));
+		presets.add(of("Kodi · Movies", "TheMovieDB", null, "{kodi}", StandardRenameAction.MOVE));
+		presets.add(of("Anime", "AniDB", "Absolute", "{plex.id}", StandardRenameAction.MOVE));
+		presets.add(of("Downloads · Copy", "TheMovieDB::TV", "Airdate", "{plex.id}", StandardRenameAction.COPY));
+		presets.add(of("Music", "ID3", null, "Music/{artist}/{album}/{pi.pad(2)} - {t}", StandardRenameAction.MOVE));
+		presets.add(of("Photos", "exif", null, "Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM')}/{dt.format('yyyy-MM-dd HH.mm.ss')}", StandardRenameAction.MOVE));
+		return presets;
+	}
+
 	public String getName() {
 		return name;
 	}

@@ -144,6 +144,29 @@ public class RenamePanel extends JComponent {
 	private static final PreferencesEntry<String> persistentPreferredEpisodeOrder = Settings.forPackage(RenamePanel.class).entry("rename.episode.order").defaultValue("Airdate");
 
 	private static final Map<String, Preset> persistentPresets = Settings.forPackage(RenamePanel.class).node("presets").asMap(Preset.class);
+	private static final PreferencesEntry<String> persistentDefaultPresets = Settings.forPackage(RenamePanel.class).entry("presets.defaults");
+
+	/**
+	 * Presets to start with: added once, and never for users that already have their own presets or have deleted them
+	 */
+	private static void initDefaultPresets() {
+		try {
+			if (persistentDefaultPresets.getValue() == null) {
+				if (persistentPresets.isEmpty()) {
+					addDefaultPresets();
+				}
+				persistentDefaultPresets.setValue("true");
+			}
+		} catch (Exception e) {
+			debug.log(Level.WARNING, e, e::toString);
+		}
+	}
+
+	private static void addDefaultPresets() {
+		for (Preset preset : Preset.getDefaultPresets()) {
+			persistentPresets.putIfAbsent(preset.getName(), preset);
+		}
+	}
 
 	private static final PreferencesEntry<String> persistentMatchDetails = Settings.forPackage(RenamePanel.class).entry("rename.details").defaultValue("false");
 
@@ -161,6 +184,8 @@ public class RenamePanel extends JComponent {
 	}
 
 	public RenamePanel() {
+		initDefaultPresets();
+
 		namesList.addPropertyChangeListener(LOADING_PROPERTY, evt -> matching = (Boolean) evt.getNewValue());
 
 		namesList.setTitle("New Names");
@@ -880,8 +905,13 @@ public class RenamePanel extends JComponent {
 				});
 			});
 
+			Action defaultPresets = newAction("Add Default Presets", ResourceManager.getIcon("script.add"), a -> addDefaultPresets());
+
 			List<Object> options = new ArrayList<Object>(presets);
 			options.add(newPreset);
+			if (!Preset.getDefaultPresets().stream().map(Preset::getName).allMatch(persistentPresets::containsKey)) {
+				options.add(defaultPresets);
+			}
 
 			SelectDialog<Object> selectDialog = new SelectDialog<Object>(window, options) {
 

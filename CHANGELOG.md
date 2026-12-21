@@ -4,6 +4,10 @@ All notable changes to FileBot Pro.
 
 ## [Unreleased]
 
+### Added
+
+- Rename panel: presets for Plex, Jellyfin, Kodi, anime, music and photos to start with.
+
 ### Changed
 
 - The Rename panel computes the new names on several threads, so long lists fill in faster.

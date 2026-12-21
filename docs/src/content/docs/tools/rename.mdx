@@ -117,8 +117,8 @@ decides which file wins when two files get the same new name.
 
 ### Presets to start with
 
-FileBot Pro ships without presets. These cover the usual libraries: create each one in **Edit Presets** with
-the values of the table and put your library folder in front of the expression (e.g. `D:/Media/{plex.id}`).
+FileBot Pro adds these presets for the usual libraries the first time you open the Rename panel, unless you already
+have presets of your own. **Edit Presets** › **Add Default Presets** brings back the ones you deleted.
 
 | Name | Datasource | Episode Order | Expression | Rename Action |
 | --- | --- | --- | --- | --- |
@@ -127,9 +127,15 @@ the values of the table and put your library folder in front of the expression (
 | Jellyfin · TV Shows | TheTVDB | Airdate | `{jellyfin.id}` | Move |
 | Jellyfin · Movies | TheMovieDB | | `{jellyfin.id}` | Move |
 | Kodi · TV Shows | TheTVDB | Airdate | `{kodi}` | Move |
+| Kodi · Movies | TheMovieDB | | `{kodi}` | Move |
 | Anime | AniDB | Absolute | `{plex.id}` | Move |
-| Music | ID3 tags | | `Music/{artist}/{album}/{pi.pad(2)} - {t}` | Move |
 | Downloads · Copy | TheMovieDB::TV | Airdate | `{plex.id}` | Copy |
+| Music | ID3 tags | | `Music/{artist}/{album}/{pi.pad(2)} - {t}` | Move |
+| Photos | Exif | | `Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM')}/{dt.format('yyyy-MM-dd HH.mm.ss')}` | Move |
+
+The expressions are relative, so the folders are created where the files are: put your library folder in front of
+the expression to move the files there (e.g. `D:/Media/{plex.id}`). These presets have no number key, so that you
+don't apply one by accident: give them a **Shortcut** in the editor.
 
 `{plex.id}` and `{jellyfin.id}` add the TheTVDB or TheMovieDB id to the series or movie folder, so the media server
 never picks the wrong one. Check the **New Names** column before you press **Rename**: nothing changes on disk until

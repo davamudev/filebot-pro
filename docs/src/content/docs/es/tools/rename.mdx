@@ -122,19 +122,25 @@ nuevo.
 
 ### Presets para empezar
 
-FileBot Pro no trae presets. Estos cubren las bibliotecas habituales: crea cada uno en **Edit Presets** con los
-valores de la tabla y pon la carpeta de tu biblioteca delante de la expresión (p. ej. `D:/Media/{plex.id}`).
+FileBot Pro añade estos presets para las bibliotecas habituales la primera vez que abres el panel Rename, salvo que
+ya tengas presets propios. **Edit Presets** › **Add Default Presets** recupera los que hayas borrado.
 
 | Nombre | Datasource | Episode Order | Expression | Rename Action |
 | --- | --- | --- | --- | --- |
-| Plex · Series | TheTVDB | Airdate | `{plex.id}` | Move |
-| Plex · Películas | TheMovieDB | | `{plex.id}` | Move |
-| Jellyfin · Series | TheTVDB | Airdate | `{jellyfin.id}` | Move |
-| Jellyfin · Películas | TheMovieDB | | `{jellyfin.id}` | Move |
-| Kodi · Series | TheTVDB | Airdate | `{kodi}` | Move |
+| Plex · TV Shows | TheTVDB | Airdate | `{plex.id}` | Move |
+| Plex · Movies | TheMovieDB | | `{plex.id}` | Move |
+| Jellyfin · TV Shows | TheTVDB | Airdate | `{jellyfin.id}` | Move |
+| Jellyfin · Movies | TheMovieDB | | `{jellyfin.id}` | Move |
+| Kodi · TV Shows | TheTVDB | Airdate | `{kodi}` | Move |
+| Kodi · Movies | TheMovieDB | | `{kodi}` | Move |
 | Anime | AniDB | Absolute | `{plex.id}` | Move |
-| Música | ID3 tags | | `Music/{artist}/{album}/{pi.pad(2)} - {t}` | Move |
-| Descargas · Copiar | TheMovieDB::TV | Airdate | `{plex.id}` | Copy |
+| Downloads · Copy | TheMovieDB::TV | Airdate | `{plex.id}` | Copy |
+| Music | ID3 tags | | `Music/{artist}/{album}/{pi.pad(2)} - {t}` | Move |
+| Photos | Exif | | `Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM')}/{dt.format('yyyy-MM-dd HH.mm.ss')}` | Move |
+
+Las expresiones son relativas, así que las carpetas se crean donde están los archivos: pon la carpeta de tu
+biblioteca delante de la expresión para moverlos allí (p. ej. `D:/Media/{plex.id}`). Estos presets no tienen tecla
+numérica, para que no apliques uno sin querer: dales un **Shortcut** en el editor.
 
 `{plex.id}` y `{jellyfin.id}` añaden el id de TheTVDB o TheMovieDB a la carpeta de la serie o película, para que el
 servidor multimedia nunca elija la equivocada. Revisa la columna **New Names** antes de pulsar **Rename**: nada cambia
