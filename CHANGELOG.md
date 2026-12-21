@@ -25,7 +25,7 @@ All notable changes to FileBot Pro.
 
 ### Changed
 
-- Screen readers can name the lists, tables, fields and icon buttons of every panel.
+- Screen readers can name the lists, tables, fields and icon buttons of every panel and dialog.
 - The Rename panel computes the new names on several threads, so long lists fill in faster.
 - The command line looks up movies and computes checksums on several threads.
 - Lookups in the online databases use HTTP/2 and keep their connections open.

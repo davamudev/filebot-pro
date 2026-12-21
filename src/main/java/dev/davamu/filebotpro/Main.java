@@ -34,6 +34,7 @@ import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.platform.windows.SessionEndHandler;
 import dev.davamu.filebotpro.platform.windows.WinAppUtilities;
 import dev.davamu.filebotpro.platform.x11.X11AppUtilities;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.AboutDialog;
 import dev.davamu.filebotpro.ui.AppMenuBar;
 import dev.davamu.filebotpro.ui.MainFrame;
@@ -310,6 +311,9 @@ public class Main {
 
 		// clicking on the window background takes the focus away from text fields
 		ClickAwayFocusHandler.install();
+
+		// names for screen readers in every window and dialog
+		Accessibility.install();
 
 		// start standard frame or single panel frame
 		List<PanelBuilder> panels = args.getPanelBuilders();
