@@ -645,7 +645,7 @@ public class RenamePanel extends JComponent {
 			if (episode.getSeriesInfo() != null) {
 				EpisodeListProvider db = WebServices.getEpisodeListProvider(episode.getSeriesInfo().getDatabase());
 				if (db != null) {
-					return new EpisodeListMatcher(db, db == WebServices.AniDB);
+					return new EpisodeListMatcher(db, WebServices.isAnimeDatabase(db));
 				}
 			}
 		}
@@ -1020,7 +1020,7 @@ public class RenamePanel extends JComponent {
 
 		// create actions for match popup episode list completion
 		for (EpisodeListProvider db : WebServices.getEpisodeListProviders()) {
-			actionPopup.add(new AutoCompleteAction(db.getName(), db.getIcon(), () -> new EpisodeListMatcher(db, db == WebServices.AniDB), scope));
+			actionPopup.add(new AutoCompleteAction(db.getName(), db.getIcon(), () -> new EpisodeListMatcher(db, WebServices.isAnimeDatabase(db)), scope));
 		}
 
 		actionPopup.addSeparator();

@@ -21,6 +21,7 @@
 | ✅ | **Regression tests** | Offline tests of the file name detection and the format engine (`./gradlew test`), one line per case in `src/test/resources/dev/davamu/filebotpro/corpus/*.tsv`, run on every push and pull request |
 | ✅ | **Starter presets** | Presets for Plex, Jellyfin, Kodi, anime, music and photos are added the first time the Rename panel opens; **Edit Presets** › **Add Default Presets** brings them back |
 | ✅ | **Test and undo in the desktop app** | **Test** rename action that lists what would be renamed without touching the files, and `Ctrl`+`Z` to revert the last rename of the session |
+| ✅ | **More anime sources** | AniList and Kitsu in the Rename and Episodes panels and as `--db`, without a key; `--def animeDB=AniDB` (or `AniList`, `Kitsu`) picks the source of anime when no `--db` is given |
 | ✅ | **Poster in the match details** | The match details (`F6`) show the poster and the main facts of the matched movie or series, and the plot of movies |
 | ✅ | **New names at a glance** | Words that a new name adds to the original file name are shown in bold, so a wrong match stands out |
 | ✅ | **Status line in the Rename panel** | Counts of files and new names, one click to select the rows without match or the matches to check, and **Find** (`Ctrl`+`F`) to select rows by name |

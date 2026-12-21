@@ -60,7 +60,7 @@ public final class EpisodeUtilities {
 	}
 
 	public static Episode trySeasonEpisodeForAnime(Episode episode) {
-		if (episode.isAnime() && episode.isRegular()) {
+		if (episode.isAnime() && episode.isRegular() && AnimeLists.DB.names().contains(episode.getSeriesInfo().getDatabase())) {
 			return mapEpisode(episode, e -> {
 				try {
 					return AnimeList.map(e, AnimeLists.getDB(e), AnimeLists.DB.TheTVDB).orElse(e);

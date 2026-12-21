@@ -31,11 +31,13 @@ import javax.swing.Icon;
 import dev.davamu.filebotpro.media.LocalDatasource;
 import dev.davamu.filebotpro.similarity.MetricAvg;
 import dev.davamu.filebotpro.web.AcoustIDClient;
+import dev.davamu.filebotpro.web.AniListClient;
 import dev.davamu.filebotpro.web.Artwork;
 import dev.davamu.filebotpro.web.Datasource;
 import dev.davamu.filebotpro.web.EpisodeListProvider;
 import dev.davamu.filebotpro.web.FanartTVClient;
 import dev.davamu.filebotpro.web.ID3Lookup;
+import dev.davamu.filebotpro.web.KitsuClient;
 import dev.davamu.filebotpro.web.LocalSearch;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
@@ -62,6 +64,8 @@ public final class WebServices {
 	// episode sources
 	public static final TVMazeClient TVmaze = new TVMazeClient();
 	public static final dev.davamu.filebotpro.web.AnidbClient AniDB = new AnidbClient(getApiKey("anidb"), 1);
+	public static final AniListClient AniList = new AniListClient();
+	public static final KitsuClient Kitsu = new KitsuClient();
 
 	// extended TheTVDB module with local search
 	public static final dev.davamu.filebotpro.web.TheTVDBClient TheTVDB = new TheTVDBClient(getApiKey("thetvdb"));
@@ -78,7 +82,7 @@ public final class WebServices {
 	public static final ID3Lookup MediaInfoID3 = new ID3Lookup();
 
 	public static Datasource[] getServices() {
-		return new Datasource[] { TheMovieDB, OMDb, TheTVDB, AniDB, TheMovieDB_TV, TVmaze, AcoustID, MediaInfoID3, LocalDatasource.EXIF, LocalDatasource.XATTR, LocalDatasource.FILE, OpenSubtitles, Shooter, AnimeList, FanartTV };
+		return new Datasource[] { TheMovieDB, OMDb, TheTVDB, AniDB, TheMovieDB_TV, TVmaze, AniList, Kitsu, AcoustID, MediaInfoID3, LocalDatasource.EXIF, LocalDatasource.XATTR, LocalDatasource.FILE, OpenSubtitles, Shooter, AnimeList, FanartTV };
 	}
 
 	public static MovieIdentificationService[] getMovieIdentificationServices() {
@@ -86,7 +90,14 @@ public final class WebServices {
 	}
 
 	public static EpisodeListProvider[] getEpisodeListProviders() {
-		return new EpisodeListProvider[] { TheTVDB, AniDB, TheMovieDB_TV, TVmaze };
+		return new EpisodeListProvider[] { TheTVDB, AniDB, TheMovieDB_TV, TVmaze, AniList, Kitsu };
+	}
+
+	/**
+	 * Databases that only list anime: file names are read as anime (absolute episode numbers, release group in front)
+	 */
+	public static boolean isAnimeDatabase(Datasource db) {
+		return db == AniDB || db == AniList || db == Kitsu;
 	}
 
 	public static MusicIdentificationService[] getMusicIdentificationServices() {

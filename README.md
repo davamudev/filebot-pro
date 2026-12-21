@@ -25,7 +25,7 @@
 
 ## Features
 
-- 🎬 **Smart renaming** — match files against TheMovieDB, TheTVDB, TVmaze, AniDB, OMDb and AcoustID, then rename, copy or link them.
+- 🎬 **Smart renaming** — match files against TheMovieDB, TheTVDB, TVmaze, AniDB, AniList, Kitsu, OMDb and AcoustID, then rename, copy or link them.
 - 🧩 **Format expressions** — Groovy naming schemes (`{n} - {s00e00} - {t}`) with live preview and presets.
 - 💬 **Subtitles** — search and download (OpenSubtitles) by hash or name.
 - ✅ **Checksums** — create and verify SFV, MD5, SHA-1, SHA-256 and SHA3-384.
@@ -82,7 +82,7 @@ cp api-keys.properties.example api-keys.properties   # git-ignored, then fill in
 | `omdb` | [OMDb](https://www.omdbapi.com/apikey.aspx) | IMDb ratings | No |
 | `google.geocode` | [Google Geocoding](https://developers.google.com/maps/documentation/geocoding) | Photo locations | No |
 
-TVmaze and local metadata need no key. `omdb` and `google.geocode` are never embedded, because their quota, licensing or billing is tied to the key: users who want these services add their own key at runtime.
+TVmaze, AniList, Kitsu and local metadata need no key. `omdb` and `google.geocode` are never embedded, because their quota, licensing or billing is tied to the key: users who want these services add their own key at runtime.
 
 This product uses the TMDB API but is not endorsed or certified by [TMDB](https://www.themoviedb.org). The attribution of all
 data sources is shown in the app under **Help → About FileBot Pro**. Keys can be overridden without rebuilding, in this order: `-Dapikey.<name>=…`, the `FILEBOT_PRO_APIKEY_<NAME>` environment variable (also read at build time), or `api-keys.properties` in the user data folder.

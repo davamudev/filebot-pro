@@ -106,6 +106,13 @@ import dev.davamu.filebotpro.web.VideoHashSubtitleService;
 
 public class CmdlineOperations implements CmdlineInterface {
 
+	// database for the anime that are found when no database is given
+	private EpisodeListProvider animeDatabase = TheTVDB;
+
+	public void setAnimeDatabase(EpisodeListProvider animeDatabase) {
+		this.animeDatabase = animeDatabase;
+	}
+
 	@Override
 	public List<File> rename(Collection<File> files, Datasource db, String query, SortOrder order, Locale locale, ExpressionFilter filter, ExpressionMapper mapper, boolean strict, ExpressionFileFormat format, File output, RenameAction action, ConflictAction conflict, ExecCommand exec) throws Exception {
 		// movie mode
@@ -143,7 +150,7 @@ public class CmdlineOperations implements CmdlineInterface {
 						results.addAll(renameSeries(it.getValue(), action, conflict, output, format, TheTVDB, query, order, filter, mapper, locale, strict, exec));
 						break;
 					case Anime:
-						results.addAll(renameSeries(it.getValue(), action, conflict, output, format, TheTVDB, query, SortOrder.Absolute, filter, mapper, locale, strict, exec));
+						results.addAll(renameSeries(it.getValue(), action, conflict, output, format, animeDatabase, query, SortOrder.Absolute, filter, mapper, locale, strict, exec));
 						break;
 					case Music:
 						results.addAll(renameMusic(it.getValue(), action, conflict, output, format, asList(MediaInfoID3, AcoustID), exec)); // prefer existing ID3 tags and use acoustid only when necessary
@@ -200,7 +207,7 @@ public class CmdlineOperations implements CmdlineInterface {
 		// auto-determine optimal batch sets
 		List<List<File>> batchSets = new ArrayList<List<File>>();
 
-		for (Entry<Set<File>, Set<String>> sameSeriesGroup : mapSeriesNamesByFiles(mediaFiles, locale, db == AniDB).entrySet()) {
+		for (Entry<Set<File>, Set<String>> sameSeriesGroup : mapSeriesNamesByFiles(mediaFiles, locale, isAnimeDatabase(db)).entrySet()) {
 			if (sameSeriesGroup.getValue() != null && sameSeriesGroup.getValue().size() > 0) {
 				// handle series name batch set all at once
 				batchSets.add(new ArrayList<File>(sameSeriesGroup.getKey()));
@@ -286,7 +293,7 @@ public class CmdlineOperations implements CmdlineInterface {
 	 */
 	private List<Episode> fetchEpisodes(List<File> batch, EpisodeListProvider db, String query, SortOrder sortOrder, Locale locale, boolean strict) throws Exception {
 		if (query == null) {
-			Collection<String> seriesNames = detectSeriesNames(batch, db == AniDB, locale); // detect series name by common word sequence
+			Collection<String> seriesNames = detectSeriesNames(batch, isAnimeDatabase(db), locale); // detect series name by common word sequence
 			log.config("Auto-detected query: " + seriesNames);
 
 			if (seriesNames.size() == 0) {

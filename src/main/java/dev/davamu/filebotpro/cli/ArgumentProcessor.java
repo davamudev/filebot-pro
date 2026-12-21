@@ -178,6 +178,16 @@ public class ArgumentProcessor {
 			ExecCommand exec = args.getExecCommand();
 
 			boolean onlyRename = !args.extract && !args.getSubtitles && !args.check;
+
+			// --def animeDB=AniDB: database for the anime that are found when no --db is given
+			String animeDatabase = args.defines.get("animeDB");
+			if (animeDatabase != null && cli instanceof CmdlineOperations) {
+				dev.davamu.filebotpro.web.EpisodeListProvider db = dev.davamu.filebotpro.WebServices.getEpisodeListProvider(animeDatabase);
+				if (db == null) {
+					throw new CmdlineException("Illegal anime database: " + animeDatabase);
+				}
+				((CmdlineOperations) cli).setAnimeDatabase(db);
+			}
 			List<File> destinationFiles = cli.rename(files, args.getDatasource(), args.getSearchQuery(), args.getSortOrder(), args.getLanguage().getLocale(), args.getExpressionFilter(), args.getExpressionMapper(), args.isStrict(), args.getExpressionFileFormat(), args.getAbsoluteOutputFolder(), args.getRenameAction(), args.getConflictAction(), postProcess ? null : exec);
 
 			// post-process renamed files (e.g. --apply artwork nfo)

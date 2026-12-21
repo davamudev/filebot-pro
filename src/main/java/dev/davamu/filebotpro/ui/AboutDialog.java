@@ -37,6 +37,8 @@ public class AboutDialog extends JDialog {
 			{ "TheTVDB", "thetvdb", "https://thetvdb.com" },
 			{ "TVmaze", "tvmaze", "https://www.tvmaze.com" },
 			{ "AniDB", "anidb", "https://anidb.net" },
+			{ "AniList", "anilist", "https://anilist.co" },
+			{ "Kitsu", "kitsu", "https://kitsu.io" },
 			{ "OMDb", "omdb", "https://www.omdbapi.com" },
 			{ "OpenSubtitles", "opensubtitles", "https://www.opensubtitles.com", "label" },
 			{ "AcoustID", "acoustid", "https://acoustid.org" },
@@ -100,7 +102,7 @@ public class AboutDialog extends JDialog {
 	}
 
 	private JComponent createSourcesCard() {
-		JPanel card = new JPanel(new MigLayout("insets 8, wrap 4, fillx", "[grow, fill, sg]4[grow, fill, sg]4[grow, fill, sg]4[grow, fill, sg]", "[60lp]4[60lp]"));
+		JPanel card = new JPanel(new MigLayout("insets 8, wrap 4, fillx", "[grow, fill, sg]4[grow, fill, sg]4[grow, fill, sg]4[grow, fill, sg]", "[60lp]4[60lp]4[60lp]"));
 		card.putClientProperty(FlatClientProperties.STYLE, "arc: 14; background: $App.surface; border: 1,1,1,1,$App.surfaceBorder,1,14");
 
 		for (String[] source : SOURCES) {

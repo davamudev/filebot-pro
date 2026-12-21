@@ -13,7 +13,7 @@ import { Steps } from '@astrojs/starlight/components'
    **Original Files**, o usa **Load**.
 
 2. **Busca los datos.** Pulsa **Fetch Data** debajo de **New Names** y elige una fuente: en **Episode Mode**
-   TheTVDB, AniDB, TheMovieDB::TV o TVmaze; en **Movie Mode** TheMovieDB u OMDb; en **Music Mode** AcoustID o ID3.
+   TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList o Kitsu; en **Movie Mode** TheMovieDB u OMDb; en **Music Mode** AcoustID o ID3.
    **Autodetect**, en **Smart Mode**, decide por cada archivo.
 
 3. **Confirma la serie.** Si un nombre es ambiguo, FileBot Pro te pide elegir la serie o película correcta.
@@ -101,7 +101,9 @@ del botón **Rename** cambia con la acción, así que siempre sabes qué va a pa
 
 2. Pulsa **Fetch Data** y elige **AniDB** en **Episode Mode**. El anime suele numerarse en orden absoluto, así que
    pon **Episode Order** en **Absolute** en **Fetch Data › Preferences**, o usa el preset **Anime** de
-   [Presets para empezar](/es/tools/rename/#presets-para-empezar).
+   [Presets para empezar](/es/tools/rename/#presets-para-empezar). **AniList** y **Kitsu** son otras dos fuentes de
+   anime: numeran los episodios de cada temporada desde 1 y no tienen número de temporada, así que `{sxe}` y
+   `{s00e00}` solo funcionan con AniDB y TheTVDB.
 
 3. Usa **Edit Match** en las filas que hayan coincidido con una serie equivocada.
 

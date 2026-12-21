@@ -209,7 +209,7 @@ public class Preset {
 		}
 
 		if (db instanceof EpisodeListProvider) {
-			return new EpisodeListMatcher((EpisodeListProvider) db, db == AniDB);
+			return new EpisodeListMatcher((EpisodeListProvider) db, isAnimeDatabase(db));
 		}
 
 		if (db instanceof MusicIdentificationService) {
