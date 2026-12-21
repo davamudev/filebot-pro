@@ -52,6 +52,7 @@ import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.mediainfo.MediaInfo;
 import dev.davamu.filebotpro.mediainfo.MediaInfo.StreamKind;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.util.DefaultThreadFactory;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
 import net.miginfocom.swing.MigLayout;
@@ -119,6 +120,7 @@ class BindingDialog extends JDialog {
 
 	static JTable createBindingTable(TableModel model) {
 		JTable table = new JTable(model);
+		Accessibility.name(table, "Bindings");
 		table.setAutoCreateRowSorter(true);
 		table.setAutoCreateColumnsFromModel(true);
 		table.setFillsViewportHeight(true);

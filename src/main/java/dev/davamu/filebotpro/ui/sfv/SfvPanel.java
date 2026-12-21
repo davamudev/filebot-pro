@@ -33,6 +33,7 @@ import com.google.common.eventbus.Subscribe;
 
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.hash.HashType;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.ui.transfer.DefaultTransferHandler;
 import dev.davamu.filebotpro.ui.transfer.LoadAction;
@@ -53,6 +54,7 @@ public class SfvPanel extends JComponent {
 
 	public SfvPanel() {
 		table.setTransferHandler(new DefaultTransferHandler(transferablePolicy, exportHandler));
+		Accessibility.name(table, "Checksums");
 
 		JPanel contentPane = new JPanel(new MigLayout("insets 0, nogrid, novisualpadding, fill", "", "[fill]10px[center, pref!]4px"));
 		contentPane.setBorder(new TitledBorder("SFV"));

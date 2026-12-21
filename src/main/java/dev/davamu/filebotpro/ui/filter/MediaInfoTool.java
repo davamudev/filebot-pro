@@ -54,6 +54,7 @@ import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.mediainfo.MediaInfo;
 import dev.davamu.filebotpro.mediainfo.MediaInfo.StreamKind;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.util.PreferencesMap.PreferencesEntry;
 import dev.davamu.filebotpro.util.ui.LoadingOverlayPane;
 import net.miginfocom.swing.MigLayout;
@@ -81,6 +82,8 @@ class MediaInfoTool extends Tool<MediaInfoTool.MediaInfoData> {
 	public MediaInfoTool() {
 		super("MediaInfo");
 
+		Accessibility.name(table, "Media properties");
+		Accessibility.name(viewCombo, "View");
 		table.setAutoCreateRowSorter(true);
 		table.setAutoCreateColumnsFromModel(true);
 		table.setFillsViewportHeight(true);

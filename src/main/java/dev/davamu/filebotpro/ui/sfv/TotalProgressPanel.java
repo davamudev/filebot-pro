@@ -14,6 +14,8 @@ import javax.swing.border.TitledBorder;
 
 import net.miginfocom.swing.MigLayout;
 
+import dev.davamu.filebotpro.ui.Accessibility;
+
 class TotalProgressPanel extends JComponent {
 
 	private final JProgressBar progressBar = new JProgressBar(0, 0);
@@ -24,6 +26,7 @@ class TotalProgressPanel extends JComponent {
 		setLayout(new MigLayout("insets 1px"));
 
 		setBorder(new TitledBorder("Total Progress"));
+		Accessibility.name(progressBar, "Total progress");
 
 		// invisible by default
 		setVisible(false);

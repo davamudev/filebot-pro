@@ -35,6 +35,7 @@ import com.google.common.eventbus.Subscribe;
 
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.format.ExpressionFormat;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.TitledList;
 import dev.davamu.filebotpro.ui.TitledListExportHandler;
 import dev.davamu.filebotpro.ui.PanelBuilder;
@@ -114,6 +115,9 @@ public class ListPanel extends JComponent {
 
 		JSpinner fromSpinner = new JSpinner(fromSpinnerModel);
 		JSpinner toSpinner = new JSpinner(toSpinnerModel);
+		Accessibility.name(fromSpinner, "From");
+		Accessibility.name(toSpinner, "To");
+		Accessibility.name(editor, "Pattern");
 
 		fromSpinner.setEditor(new NumberEditor(fromSpinner, "#"));
 		toSpinner.setEditor(new NumberEditor(toSpinner, "#"));

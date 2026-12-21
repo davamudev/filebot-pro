@@ -36,6 +36,7 @@ import com.sun.jna.Platform;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.cli.PostProcess;
 import dev.davamu.filebotpro.cli.PostProcess.Feature;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.util.ui.LoadingOverlayPane;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor;
 import dev.davamu.filebotpro.web.Episode;
@@ -50,6 +51,7 @@ class AttributeTool extends Tool<TableModel> {
 	public AttributeTool() {
 		super("Attributes");
 
+		Accessibility.name(table, "Stored attributes");
 		table.setAutoCreateRowSorter(true);
 		table.setAutoCreateColumnsFromModel(true);
 		table.setFillsViewportHeight(true);

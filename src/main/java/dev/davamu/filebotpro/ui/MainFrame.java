@@ -164,6 +164,7 @@ public class MainFrame extends JFrame {
 
 		if (selectedPanel == null) {
 			selectedPanel = selectedBuilder.create();
+			Accessibility.nameButtons(selectedPanel);
 			selectedPanel.setVisible(false); // invisible by default
 			selectedPanel.putClientProperty(PanelBuilder.class.getName(), selectedBuilder);
 			contentPanel.add(selectedPanel, "grow");

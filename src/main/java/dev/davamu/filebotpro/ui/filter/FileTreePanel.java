@@ -10,6 +10,7 @@ import javax.swing.JComponent;
 import javax.swing.JScrollPane;
 
 import dev.davamu.filebotpro.ResourceManager;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.transfer.DefaultTransferHandler;
 import dev.davamu.filebotpro.ui.transfer.LoadAction;
 import dev.davamu.filebotpro.ui.transfer.TransferablePolicy;
@@ -26,6 +27,7 @@ class FileTreePanel extends JComponent {
 		fileTree.setTransferHandler(new DefaultTransferHandler(transferablePolicy, null));
 
 		setBorder(createTitledBorder("File Tree"));
+		Accessibility.name(fileTree, "File tree");
 
 		setLayout(new MigLayout("insets 0, nogrid, fill", "align center", "[fill][pref!]"));
 		add(new LoadingOverlayPane(new JScrollPane(fileTree), this), "grow, wrap 1.2mm");

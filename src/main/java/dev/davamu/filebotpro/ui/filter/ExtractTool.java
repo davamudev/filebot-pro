@@ -33,6 +33,7 @@ import dev.davamu.filebotpro.archive.Archive;
 import dev.davamu.filebotpro.archive.FileMapper;
 import dev.davamu.filebotpro.cli.ConflictAction;
 import dev.davamu.filebotpro.cli.ExtractOperation;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.util.FileUtilities;
 import dev.davamu.filebotpro.util.ui.LoadingOverlayPane;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor;
@@ -48,6 +49,7 @@ class ExtractTool extends Tool<TableModel> {
 	public ExtractTool() {
 		super("Archives");
 
+		Accessibility.name(table, "Archive contents");
 		table.setAutoCreateRowSorter(true);
 		table.setAutoCreateColumnsFromModel(true);
 		table.setFillsViewportHeight(true);

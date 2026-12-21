@@ -44,6 +44,7 @@ import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.media.MediaDetection;
 import dev.davamu.filebotpro.ui.AbstractSearchPanel;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.LanguageComboBox;
 import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.ui.subtitle.SubtitleDropTarget.DropAction;
@@ -68,6 +69,8 @@ public class SubtitlePanel extends AbstractSearchPanel<SubtitleProvider, Subtitl
 		historyPanel.setColumnHeader(1, "Number of Subtitles");
 
 		// add after text field
+		Accessibility.name(languageComboBox, "Language");
+		Accessibility.name(downloadDropTarget, "Drop videos here to download their subtitles");
 		add(languageComboBox, "gap indent, sgy button", 1);
 		add(createImageButton(setUserAction), "gap rel, sgy button", 2);
 

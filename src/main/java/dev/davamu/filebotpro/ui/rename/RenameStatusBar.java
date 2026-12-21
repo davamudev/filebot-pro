@@ -28,6 +28,7 @@ import javax.swing.event.DocumentListener;
 import com.formdev.flatlaf.FlatClientProperties;
 
 import dev.davamu.filebotpro.similarity.Match;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
 import net.miginfocom.swing.MigLayout;
 
@@ -79,6 +80,8 @@ class RenameStatusBar extends JPanel {
 		reviewButton.setToolTipText("Select the rows whose match does not fit the file name well");
 		reviewButton.addActionListener(evt -> select(review));
 
+		Accessibility.name(find, "Find");
+		reviewButton.setText(count(0, "match", "matches") + " to check");
 		find.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Find");
 		find.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
 		find.setToolTipText("Select the rows whose original or new name contains the text");

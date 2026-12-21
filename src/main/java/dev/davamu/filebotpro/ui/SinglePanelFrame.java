@@ -17,6 +17,7 @@ public class SinglePanelFrame extends JFrame {
 		super(String.format("%s %s", getApplicationName(), builder.getName()));
 
 		JComponent panel = builder.create();
+		Accessibility.nameButtons(panel);
 
 		HeaderPanel headerPanel = new HeaderPanel();
 		headerPanel.setTitle(builder.getName());

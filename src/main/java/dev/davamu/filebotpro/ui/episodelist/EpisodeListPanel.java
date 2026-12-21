@@ -36,6 +36,7 @@ import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.media.MediaDetection;
 import dev.davamu.filebotpro.similarity.Normalization;
 import dev.davamu.filebotpro.ui.AbstractSearchPanel;
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.TitledList;
 import dev.davamu.filebotpro.ui.LanguageComboBox;
 import dev.davamu.filebotpro.ui.PanelBuilder;
@@ -72,6 +73,9 @@ public class EpisodeListPanel extends AbstractSearchPanel<EpisodeListProvider, E
 		seasonSpinner.setMinimumSize(d);
 
 		// add after text field
+		Accessibility.name(seasonSpinner, "Season");
+		Accessibility.name(sortOrderComboBox, "Episode order");
+		Accessibility.name(languageComboBox, "Language");
 		add(seasonSpinner, "sgy button, gap indent", 1);
 		add(sortOrderComboBox, "sgy button, gap rel", 2);
 		add(languageComboBox, "sgy button, gap indent+5", 3);

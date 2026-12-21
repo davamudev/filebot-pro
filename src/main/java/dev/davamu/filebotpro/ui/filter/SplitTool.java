@@ -17,6 +17,7 @@ import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreeModel;
 import javax.swing.tree.TreeNode;
 
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.filter.FileTree.FolderNode;
 import dev.davamu.filebotpro.ui.transfer.DefaultTransferHandler;
 import dev.davamu.filebotpro.util.ui.LoadingOverlayPane;
@@ -36,6 +37,8 @@ class SplitTool extends Tool<TreeModel> {
 
 		JSpinner spinner = new JSpinner(spinnerModel);
 		spinner.setEditor(new JSpinner.NumberEditor(spinner, "#"));
+		Accessibility.name(spinner, "Size of each part in megabytes");
+		Accessibility.name(tree, "Files by part");
 
 		setLayout(new MigLayout("insets 0, nogrid, fill", "align center", "[fill][pref!]"));
 

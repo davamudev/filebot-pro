@@ -31,6 +31,7 @@ import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreeModel;
 import javax.swing.tree.TreeNode;
 
+import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.filter.FileTree.FolderNode;
 import dev.davamu.filebotpro.ui.transfer.DefaultTransferHandler;
 import dev.davamu.filebotpro.util.ui.LoadingOverlayPane;
@@ -42,6 +43,8 @@ class TypeTool extends Tool<TreeModel> {
 
 	public TypeTool() {
 		super("Types");
+
+		Accessibility.name(tree, "Files by type");
 
 		setLayout(new MigLayout("insets 0, fill"));
 		JScrollPane treeScrollPane = new JScrollPane(tree);

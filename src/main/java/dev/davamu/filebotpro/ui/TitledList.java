@@ -132,6 +132,7 @@ public class TitledList<E> extends JComponent {
 
 	public void setTitle(String title) {
 		putClientProperty("title", title);
+		list.getAccessibleContext().setAccessibleName(title);
 
 		if (getBorder() instanceof TitledBorder) {
 			TitledBorder border = (TitledBorder) getBorder();
