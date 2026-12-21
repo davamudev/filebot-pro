@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import dev.davamu.filebotpro.media.MatroskaSubtitles.Track;
+import dev.davamu.filebotpro.subtitle.SubtitleUtilities;
 
 /**
  * Which subtitle tracks of a Matroska file are saved, and under which names
@@ -83,6 +84,22 @@ public class MatroskaSubtitlesTest {
 		assertEquals(2, track.id);
 		assertEquals("vtt", track.getExtension());
 		assertNull(track.getLanguageCode());
+	}
+
+	@Test
+	public void subtitlesAreShiftedInPlace() throws Exception {
+		File subtitle = Files.writeString(folder.resolve("Movie.eng.srt"), "1\n00:00:01,000 --> 00:00:03,000\nHello there.\n\n2\n00:01:05,000 --> 00:01:06,500\nSecond line.\n").toFile();
+
+		assertEquals(subtitle, SubtitleUtilities.shiftSubtitles(subtitle, -1500));
+		String earlier = Files.readString(subtitle.toPath());
+		assertTrue(earlier.contains("00:00:00,000 --> 00:00:01,500"), earlier);
+		assertTrue(earlier.contains("00:01:03,500 --> 00:01:05,000"), earlier);
+
+		SubtitleUtilities.shiftSubtitles(subtitle, 61500);
+		String later = Files.readString(subtitle.toPath());
+		assertTrue(later.contains("00:01:01,500 --> 00:01:03,000"), later);
+		assertTrue(later.contains("00:02:05,000 --> 00:02:06,500"), later);
+		assertTrue(later.contains("Hello there."), later);
 	}
 
 }

@@ -21,6 +21,7 @@
 | ✅ | **Regression tests** | Offline tests of the file name detection and the format engine (`./gradlew test`), one line per case in `src/test/resources/dev/davamu/filebotpro/corpus/*.tsv`, run on every push and pull request |
 | ✅ | **Starter presets** | Presets for Plex, Jellyfin, Kodi, anime, music and photos are added the first time the Rename panel opens; **Edit Presets** › **Add Default Presets** brings them back |
 | ✅ | **Test and undo in the desktop app** | **Test** rename action that lists what would be renamed without touching the files, and `Ctrl`+`Z` to revert the last rename of the session |
+| ✅ | **Embedded subtitles and timing** | `--apply subtitles` (and **Subtitles** in the Attributes tool) saves the text subtitle tracks of mkv files next to the video with mkvextract, named by language; `fn:subshift` moves the lines of subtitle files earlier or later |
 | ✅ | **Music from MusicBrainz** | `--db MusicBrainz` and Music Mode look up songs by their tags or by file and folder names, album by album; `--apply cover` saves the album cover and `--apply metadata` writes the tags of audio files; matched songs are stored in the files like movies and episodes |
 | ✅ | **More anime sources** | AniList and Kitsu in the Rename and Episodes panels and as `--db`, without a key; `--def animeDB=AniDB` (or `AniList`, `Kitsu`) picks the source of anime when no `--db` is given |
 | ✅ | **Poster in the match details** | The match details (`F6`) show the poster and the main facts of the matched movie or series, and the plot of movies |

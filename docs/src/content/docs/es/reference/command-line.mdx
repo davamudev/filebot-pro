@@ -102,6 +102,7 @@ Estos scripts vienen dentro de la aplicación, así que no se descarga nada. Tie
 | `fn:watcher` | Vigila una carpeta y renombra los archivos nuevos (consulta [vigilante en segundo plano](/es/reference/background-watcher/) para mantenerlo en marcha) |
 | `fn:extract` | Extrae los comprimidos en su sitio |
 | `fn:suball` | Descarga los subtítulos que faltan |
+| `fn:subshift` | Adelanta o retrasa las líneas de los archivos de subtítulos: `--def offset=-1500` (milisegundos) u `offset=2.5s`. Los SubRip se cambian en el sitio, y los de otros formatos reciben un `.srt` al lado |
 | `fn:artwork`, `fn:nfo` | Carátulas y archivos NFO para centros multimedia, de archivos renombrados con FileBot Pro (leen sus metadatos guardados) |
 | `fn:artwork.tmdb`, `fn:artwork.tvdb` | Carátulas y archivos NFO de carpetas completas de películas o series, buscadas por el nombre de la carpeta (o `--q`) en TheMovieDB o TheTVDB |
 | `fn:miss`, `fn:duplicates` | Lista episodios que faltan o archivos duplicados (`--mode binary --action hardlink` sustituye las copias idénticas por enlaces duros, así ocupan espacio una sola vez) |

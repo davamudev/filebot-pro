@@ -15,6 +15,7 @@ import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -374,6 +375,25 @@ public final class SubtitleUtilities {
 		}
 
 		return buffer.getByteBuffer();
+	}
+
+	/**
+	 * Move every line of a subtitle file earlier (negative offset) or later, e.g. for a video that starts with a longer or shorter intro
+	 *
+	 * @param offset
+	 *            milliseconds
+	 * @return the file that has been written: the file itself for SubRip files, or a SubRip file next to files in other formats
+	 */
+	public static File shiftSubtitles(File file, long offset) throws IOException {
+		byte[] bytes = Files.readAllBytes(file.toPath());
+		ByteBuffer data = exportSubtitles(new MemoryFile(file.getName(), ByteBuffer.wrap(bytes)), SubtitleFormat.SubRip, offset, UTF_8);
+
+		byte[] output = new byte[data.remaining()];
+		data.get(output);
+
+		File target = SubtitleFormat.SubRip.getFilter().accept(file) ? file : new File(file.getParentFile(), getNameWithoutExtension(file.getName()) + ".srt");
+		Files.write(target.toPath(), output);
+		return target;
 	}
 
 	public static SubtitleFormat getSubtitleFormat(File file) {
