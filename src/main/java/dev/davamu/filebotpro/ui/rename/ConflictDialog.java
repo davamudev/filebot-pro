@@ -45,6 +45,7 @@ import com.formdev.flatlaf.util.UIScale;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.media.VideoQuality;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.util.ui.DashedSeparator;
 import dev.davamu.filebotpro.util.ui.DefaultFancyListCellRenderer;
 import net.miginfocom.swing.MigLayout;
@@ -235,11 +236,12 @@ class ConflictDialog extends JDialog {
 		private String formatDetails(Conflict conflict, int width, Color labelColor) {
 			// Swing HTML maps CSS px to 1.3 screen pixels and pt to 1 screen pixel
 			StringBuilder html = new StringBuilder(512).append("<html><body style='width:").append(width).append("pt'>");
+			// the list shows its cells as data, so the texts of the interface are looked up here
 			conflict.issues.forEach((kind, issue) -> {
-				html.append("<p style='margin-bottom:4px'><b>").append(escapeHTML(kind.toString())).append("</b><br>").append(escapeHTML(issue.message())).append("</p>");
+				html.append("<p style='margin-bottom:4px'><b>").append(escapeHTML(Messages.tr(kind.toString()))).append("</b><br>").append(escapeHTML(Messages.tr(issue.message()))).append("</p>");
 				html.append("<table width='100%' cellpadding='0' cellspacing='0' style='margin-bottom:4px'>");
 				for (Detail detail : issue.details()) {
-					html.append("<tr><td valign='top' style='padding:1px 12px 1px 0; color:").append(toHex(labelColor)).append("'><nobr>").append(escapeHTML(detail.label())).append("</nobr></td>");
+					html.append("<tr><td valign='top' style='padding:1px 12px 1px 0; color:").append(toHex(labelColor)).append("'><nobr>").append(escapeHTML(Messages.tr("Conflict", detail.label()))).append("</nobr></td>");
 					html.append("<td valign='top' width='100%' style='padding:1px 0'>").append(escapeHTML(detail.value())).append("</td></tr>");
 				}
 				html.append("</table>");
@@ -249,9 +251,9 @@ class ConflictDialog extends JDialog {
 
 		private String formatToolTip(Conflict conflict) {
 			StringBuilder html = new StringBuilder(64).append("<html>");
-			appendTooltipParagraph(html, "Conflicts", conflict.issues.keySet().stream().map(Objects::toString).collect(joining(" | ")));
-			appendTooltipParagraph(html, "Source", conflict.source.getPath());
-			appendTooltipParagraph(html, "Destination", conflict.destination.getPath());
+			appendTooltipParagraph(html, Messages.tr("Conflicts"), conflict.issues.keySet().stream().map(kind -> Messages.tr(kind.toString())).collect(joining(" | ")));
+			appendTooltipParagraph(html, Messages.tr("Conflict", "Source"), conflict.source.getPath());
+			appendTooltipParagraph(html, Messages.tr("Destination"), conflict.destination.getPath());
 			return html.append("</html>").toString();
 		}
 

@@ -864,6 +864,33 @@ Otro archivo de esta tanda tiene ahora este nombre y también se renombra, así 
 A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.
 Ya existe un archivo con el nombre nuevo. Sobrescribir mueve el archivo existente a la papelera (o lo borra si no hay papelera) y lo reemplaza; Continuar omite este archivo.
 
+%d files would get the same new name. Only the highest-quality file is renamed, this one is skipped.
+%d archivos tendrían el mismo nombre nuevo. Solo se renombra el de más calidad; este se omite.
+
+The existing file could not be moved to the trash: %s
+El archivo existente no se pudo mover a la papelera: %s
+
+Conflict|Source
+Origen
+
+%d files will be skipped, %d files will be renamed
+Se omitirán %d archivos y se renombrarán %d
+
+1 file will be skipped, %d files will be renamed
+Se omitirá 1 archivo y se renombrarán %d
+
+%d files will be skipped, 1 file will be renamed
+Se omitirán %d archivos y se renombrará 1
+
+1 file will be skipped, 1 file will be renamed
+Se omitirá 1 archivo y se renombrará 1
+
+Skip %d files
+Omitir %d archivos
+
+Skip 1 file
+Omitir 1 archivo
+
 Illegal Characters
 Caracteres no válidos
 
