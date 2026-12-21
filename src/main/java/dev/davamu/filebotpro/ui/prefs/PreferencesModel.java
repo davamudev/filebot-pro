@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.davamu.filebotpro.ui.prefs.Option.Kind;
+import dev.davamu.filebotpro.web.NameAssistant;
 
 /**
  * The settings of the Preferences window and their values. Settings are start options kept in system.properties, and the keys of the online services are kept
@@ -17,6 +18,9 @@ public class PreferencesModel {
 
 	public static final String ON = "true";
 	public static final String OFF = "false";
+
+	/** the section of the file name assistant */
+	public static final String AI = "AI Assistant";
 
 	private final PropertiesFile properties;
 	private final PropertiesFile apiKeys;
@@ -45,13 +49,19 @@ public class PreferencesModel {
 				Option.folder("dev.davamu.filebotpro.xattr.store", "Keep that data in a folder", "For disks that cannot store data on files. Empty: on the files themselves."), //
 				Option.on("useMediaParser", OFF, "Read the media properties of files", "Resolution, codecs and duration, for formats and for telling movies and episodes apart."), //
 				Option.on("useLocalIndex", OFF, "Use the bundled lists of movies and series", "Recognizes titles in file names without going online."), //
-				Option.off(dev.davamu.filebotpro.web.NameAssistant.ENABLED, "true", "Ask an AI model about names that are not recognized", "Sends the names of those files and of their folder to the provider below."), //
-				Option.choice(dev.davamu.filebotpro.web.NameAssistant.PROVIDER, "AI provider", "Claude needs your Anthropic key. OpenAI compatible: OpenAI, OpenRouter, Groq, Mistral or a local server such as Ollama or LM Studio.", "", "Anthropic (Claude)", "openai", "OpenAI compatible"), //
-				Option.text("AI model", "Empty: claude-haiku-5-5. Required for OpenAI compatible providers: the name the provider gives, e.g. llama3.2 in Ollama.", dev.davamu.filebotpro.web.NameAssistant.MODEL), //
-				Option.text("AI address", "Empty: the provider's own API. For other services, the base address, e.g. http://localhost:11434/v1 for Ollama.", dev.davamu.filebotpro.web.NameAssistant.URL), //
 				Option.choice("dev.davamu.filebotpro.media.parser", "Media parser", "MediaInfo is included; ffprobe needs FFmpeg to be installed.", "", "MediaInfo", "ffprobe", "ffprobe"), //
 				Option.number("Threads for formatting new names", "Empty: one per processor, at most four.", "parallelism"), //
 				Option.number("Threads for checksums and lookups", "Empty: one per processor.", "threadPool"));
+
+		// the names of API Configuration in other tools (Cline, ...), so that settings can be copied over
+		section(AI, //
+				Option.off(NameAssistant.ENABLED, "true", "Ask an AI model about names that are not recognized", "Sends the names of those files and of their folder to the provider, and nothing else. What it proposes is looked up in the database as usual."), //
+				Option.choice(NameAssistant.PROVIDER, "API Provider", "OpenAI Compatible: OpenAI, OpenRouter, Groq, Mistral, DeepSeek or a local server such as Ollama or LM Studio.", "", "Anthropic", "openai", "OpenAI Compatible"), //
+				Option.text("Base URL", "Empty: the API of the provider. For another service, its base URL, e.g. http://localhost:11434/v1 for Ollama.", NameAssistant.URL), //
+				Option.apiKey(NameAssistant.Provider.anthropic.keyName, "Anthropic API Key", "Your own key, from the Claude Console. No key is included."), //
+				Option.apiKey(NameAssistant.Provider.openai.keyName, "OpenAI Compatible API Key", "The key of that service. Not needed for a local server."), //
+				Option.text("Model ID", "Empty: claude-haiku-5-5. OpenAI Compatible needs the name the service gives to the model, e.g. llama3.2 in Ollama.", NameAssistant.MODEL), //
+				Option.choice(NameAssistant.EFFORT, "Reasoning Effort", "Low is enough to name files, and is fast and cheap. Models that do not reason ignore it.", "", "Default", "low", "Low", "medium", "Medium", "high", "High"));
 
 		section("API keys", //
 				Option.apiKey("themoviedb", "TheMovieDB", "themoviedb.org › Settings › API"), //
@@ -62,9 +72,7 @@ public class PreferencesModel {
 				Option.apiKey("opensubtitles", "OpenSubtitles", "opensubtitles.com › API consumers"), //
 				Option.apiKey("trakt.id", "Trakt", "Client ID of an application at trakt.tv › Settings › Your API apps"), //
 				Option.apiKey("omdb", "OMDb", "omdbapi.com › API key. Personal: no key is included."), //
-				Option.apiKey("google.geocode", "Google Geocoding", "For the place names of photos. Personal: no key is included."), //
-				Option.apiKey("anthropic", "Anthropic", "For the file name assistant with Claude. Personal: no key is included."), //
-				Option.apiKey("openai", "OpenAI compatible", "For the file name assistant with an OpenAI compatible provider. Not needed for local servers."));
+				Option.apiKey("google.geocode", "Google Geocoding", "For the place names of photos. Personal: no key is included."));
 
 		section("Network", //
 				Option.text("Proxy server", "Host name or address. Empty: the proxy settings of your system.", "http.proxyHost", "https.proxyHost"), //

@@ -44,23 +44,29 @@ FileBot Pro usa Trakt, pero Trakt no lo respalda ni lo certifica ([Trakt](https:
 [Privacidad](/es/reference/privacy/) tienes lo que se envía a cada servicio.
 
 Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica ([TMDB](https://www.themoviedb.org)).
-Todas las fuentes de datos aparecen en la aplicación en **Help → About FileBot Pro**.
+Todas las fuentes de datos aparecen en la aplicación en **Preferencias** › **Ayuda** › **Acerca de FileBot Pro**.
 
 ## Asistente de nombres
 
 Para los nombres de archivo que FileBot Pro no reconoce, un modelo de IA puede decir qué película o serie son. Viene
-desactivado y funciona con tu propia cuenta en el proveedor. Actívalo en **Ayuda** › **Preferencias…** › **Emparejado**
-con **Preguntar a un modelo de IA por los nombres que no se reconocen**, y elige el proveedor:
+desactivado y funciona con tu propia cuenta en el proveedor. Actívalo en **Preferencias** › **Asistente de IA**
+con **Preguntar a un modelo de IA por los nombres que no se reconocen**, y elige el **Proveedor de API**:
 
-| Proveedor | Clave en **Claves API** | Modelo | Dirección |
+| Proveedor de API | Clave | ID del modelo | URL base |
 | --- | --- | --- | --- |
-| **Anthropic (Claude)** | `anthropic`, de la [Claude Console](https://platform.claude.com/settings/keys) | Vacío para `claude-haiku-5-5`, u otro modelo de Claude | Vacía |
-| **Compatible con OpenAI**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | `openai`, la clave de ese servicio | Obligatorio: el nombre que el servicio da al modelo | Vacía para OpenAI, o la dirección base del servicio (p. ej. `https://openrouter.ai/api/v1`) |
+| **Anthropic** (Claude) | **Clave de API de Anthropic**, de la [Claude Console](https://platform.claude.com/settings/keys) | Vacío para `claude-haiku-5-5`, u otro modelo de Claude | Vacía |
+| **Compatible con OpenAI**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | **Clave de API compatible con OpenAI**, la clave de ese servicio | Obligatorio: el nombre que el servicio da al modelo | Vacía para OpenAI, o la dirección base del servicio (p. ej. `https://openrouter.ai/api/v1`) |
 | **Compatible con OpenAI**, un servidor local: Ollama, LM Studio | No hace falta | Obligatorio, p. ej. `llama3.2` | `http://localhost:11434/v1` (Ollama) o `http://localhost:1234/v1` (LM Studio) |
 
+Solo se muestra la clave del proveedor elegido, y se guarda con tus otras claves en `api-keys.properties`
+(`anthropic` y `openai`). **Esfuerzo de razonamiento** (**Por defecto**, **Bajo**, **Medio** o **Alto**) indica
+cuánto piensa el modelo antes de responder. **Bajo** es el valor por defecto para Claude y basta para nombrar archivos.
+Con un proveedor compatible con OpenAI solo se envía cuando eliges un valor, y un servidor que no lo admite recibe la
+petición otra vez sin él.
+
 Los mismos ajustes son opciones de arranque: `-Ddev.davamu.filebotpro.assistant=true`,
-`-Ddev.davamu.filebotpro.assistant.provider=openai`, `-Ddev.davamu.filebotpro.assistant.model=` y
-`-Ddev.davamu.filebotpro.assistant.url=`.
+`-Ddev.davamu.filebotpro.assistant.provider=openai`, `-Ddev.davamu.filebotpro.assistant.model=`,
+`-Ddev.davamu.filebotpro.assistant.url=` y `-Ddev.davamu.filebotpro.assistant.effort=low|medium|high`.
 
 - Solo se le pregunta cuando ni los metadatos guardados ni el nombre exacto de las listas incluidas dicen qué es un
   archivo, antes de que FileBot Pro adivine por nombres parecidos. Lo que propone es una búsqueda: la base de datos en
@@ -93,21 +99,24 @@ Las herramientas se buscan en la carpeta `native` de la aplicación, en la carpe
 
 ## Preferencias
 
-**Ayuda** › **Preferencias…** (`Ctrl`+`,`) reúne los ajustes habituales por secciones: aviso de versiones nuevas,
-historial de renombrados y notificaciones, tema y color de acento, lo que se guarda en los archivos renombrados, el
-inicio de sesión de OpenSubtitles, tus propias [claves API](#claves-api), el proxy, las rutas de las
-[herramientas nativas](#herramientas-nativas) y los registros.
+**Preferencias** (el botón del engranaje de la parte inferior de la navegación, `Ctrl`+`,`) reúne los ajustes
+habituales por secciones: aviso de versiones nuevas y datos de detección, historial de renombrados y notificaciones,
+tema, color de acento e idioma, lo que se guarda en los archivos renombrados, el
+[asistente de nombres](#asistente-de-nombres), el inicio de sesión de OpenSubtitles y de Trakt, tus propias
+[claves API](#claves-api), el proxy, las rutas de las [herramientas nativas](#herramientas-nativas) y los registros.
+También reúne lo que estaba en el menú Ayuda: la documentación, la paleta de comandos, las carpetas vigiladas y
+**Acerca de FileBot Pro**.
 
 La interfaz está en inglés y en español. Sigue el idioma de tu sistema, y **Apariencia** › **Idioma** la fija en uno
-de los dos; los nombres de formatos, bindings y propiedades de medios, y los mensajes de la línea de comandos, siguen
-en inglés. Esta documentación usa los nombres de la interfaz en español; en inglés, **Ayuda** es **Help** y
-**Preferencias…** es **Preferences…**.
+de los dos. Los nombres de formatos, bindings y propiedades de medios, y los mensajes de la línea de comandos, siguen
+en inglés. Esta documentación usa los nombres de la interfaz en español. En inglés, **Preferencias** es **Preferences**,
+**Avanzado** es **Advanced** y **Ayuda** es **Help**.
 
 El tema, el color de acento y el inicio de sesión se aplican al momento. Todo lo demás es una
 [opción de arranque](#opciones-de-arranque): **Guardar** la escribe en `system.properties` (y las claves en
 `api-keys.properties`) en la [carpeta de datos de usuario](#datos-de-usuario), y tiene efecto la próxima vez que se
 abre la aplicación. Un ajuste en su posición por defecto no se escribe, y las líneas que hayas añadido a mano a esos
-archivos se conservan. **Avanzado** abre `system.properties` para las opciones que la ventana no muestra.
+archivos se conservan. **Avanzado** › **Editar system.properties…** abre `system.properties` para las opciones que la ventana no muestra.
 
 ## Datos de usuario
 
@@ -122,7 +131,7 @@ preferencias, como el tema, se guardan en el almacén de preferencias del sistem
 
 ### Copia de seguridad y restauración
 
-**Ayuda** › **Exportar datos de usuario…** guarda los ajustes, los presets, el historial de renombrados,
+**Preferencias** › **Avanzado** › **Exportar datos de usuario…** guarda los ajustes, los presets, el historial de renombrados,
 `api-keys.properties`, `system.properties`, las vistas de MediaInfo y el ancho de sus columnas del panel Filtro
 (`mediainfo-views.json`, `mediainfo-column-widths.json`) y el script de Groovy Pad (`pad.groovy`) en un único zip,
 y **Restaurar datos de usuario…** los recupera, por ejemplo en otro ordenador. Al restaurar se sustituyen los ajustes y los presets, el historial se combina con el actual y se
@@ -155,7 +164,7 @@ java-options=-Ddev.davamu.filebotpro.theme=dark
 
 O ponlas en `system.properties` en la [carpeta de datos de usuario](#datos-de-usuario), una por línea como
 `nombre=valor` y sin `-D` (`dev.davamu.filebotpro.theme=dark`). Vale para la aplicación de escritorio y para la
-línea de comandos, se conserva al actualizar y se edita en **Ayuda** › **Propiedades del sistema…**. Reinicia la
+línea de comandos, se conserva al actualizar y se edita en **Preferencias** › **Avanzado** › **Editar system.properties…**. Reinicia la
 aplicación tras un cambio. `application.dir` solo funciona como opción de arranque, porque el archivo está dentro
 de esa carpeta.
 

@@ -47,6 +47,7 @@ import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.theme.Accent;
 import dev.davamu.filebotpro.ui.theme.Theme;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
+import dev.davamu.filebotpro.web.NameAssistant;
 import net.miginfocom.swing.MigLayout;
 
 /**
@@ -106,6 +107,9 @@ public class PreferencesDialog extends JDialog {
 				addNote(page, "Keys are included for most services. A key of your own takes their place, and is stored in " + getUserApiKeysFile().getName() + " in the user data folder.");
 			}
 			options.forEach(option -> add(page, option));
+			if (name.equals(PreferencesModel.AI)) {
+				connectAssistant();
+			}
 
 			names.add(name);
 			pages.add(scroll(page), name);
@@ -300,6 +304,42 @@ public class PreferencesDialog extends JDialog {
 			return DataUpdate.isEnabled();
 		default:
 			return true;
+		}
+	}
+
+	/**
+	 * The assistant page shows the key of the chosen provider only, and what is used when a field is empty
+	 */
+	private void connectAssistant() {
+		Option provider = find(NameAssistant.PROVIDER);
+		if (provider == null || !(fields.get(provider) instanceof JComboBox)) {
+			return;
+		}
+
+		JComboBox<?> combo = (JComboBox<?>) fields.get(provider);
+		Runnable update = () -> {
+			NameAssistant.Provider selected = NameAssistant.Provider.forName(provider.values.get(Math.max(0, combo.getSelectedIndex())));
+			for (NameAssistant.Provider p : NameAssistant.Provider.values()) {
+				Option key = find(p.keyName);
+				if (key != null) {
+					rows.get(key).forEach(c -> c.setVisible(p == selected));
+				}
+			}
+			placeholder(NameAssistant.URL, selected.defaultUrl);
+			placeholder(NameAssistant.MODEL, selected.defaultModel != null ? selected.defaultModel : Messages.tr("Required"));
+
+			JComponent page = (JComponent) combo.getParent();
+			page.revalidate();
+			page.repaint();
+		};
+		combo.addActionListener(evt -> update.run());
+		update.run();
+	}
+
+	private void placeholder(String key, String text) {
+		Option option = find(key);
+		if (option != null && fields.get(option) instanceof JTextField) {
+			fields.get(option).putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, text);
 		}
 	}
 

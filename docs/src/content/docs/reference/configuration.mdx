@@ -40,22 +40,28 @@ FileBot Pro uses Trakt but is not endorsed or certified by [Trakt](https://trakt
 for what is sent to each service.
 
 This product uses the TMDB API but is not endorsed or certified by [TMDB](https://www.themoviedb.org). All data
-sources are credited in the app under **Help → About FileBot Pro**.
+sources are credited in the app under **Preferences** › **Help** › **About FileBot Pro**.
 
 ## File name assistant
 
 For file names that FileBot Pro does not recognize, an AI model can say which movie or series they are. It is off by
-default and works with your own account at the provider. Turn it on under **Help** › **Preferences…** › **Matching**
-with **Ask an AI model about names that are not recognized**, and pick the provider:
+default and works with your own account at the provider. Turn it on under **Preferences** › **AI Assistant**
+with **Ask an AI model about names that are not recognized**, and pick the **API Provider**:
 
-| Provider | Key under **API keys** | Model | Address |
+| API Provider | Key | Model ID | Base URL |
 | --- | --- | --- | --- |
-| **Anthropic (Claude)** | `anthropic`, from the [Claude Console](https://platform.claude.com/settings/keys) | Empty for `claude-haiku-5-5`, or another Claude model | Empty |
-| **OpenAI compatible**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | `openai`, the key of that service | Required: the name the service gives to the model | Empty for OpenAI, or the base address of the service (e.g. `https://openrouter.ai/api/v1`) |
-| **OpenAI compatible**, a local server: Ollama, LM Studio | Not needed | Required, e.g. `llama3.2` | `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio) |
+| **Anthropic** (Claude) | **Anthropic API Key**, from the [Claude Console](https://platform.claude.com/settings/keys) | Empty for `claude-haiku-5-5`, or another Claude model | Empty |
+| **OpenAI Compatible**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | **OpenAI Compatible API Key**, the key of that service | Required: the name the service gives to the model | Empty for OpenAI, or the base address of the service (e.g. `https://openrouter.ai/api/v1`) |
+| **OpenAI Compatible**, a local server: Ollama, LM Studio | Not needed | Required, e.g. `llama3.2` | `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio) |
+
+Only the key of the chosen provider is shown, and it is kept with your other keys in `api-keys.properties` (`anthropic`
+and `openai`). **Reasoning Effort** (**Default**, **Low**, **Medium** or **High**) sets how much the model thinks
+before answering. **Low** is the default for Claude and is enough to name files. For OpenAI Compatible it is only sent
+when you choose a value, and a server that does not support it gets the request again without it.
 
 The same settings are start options: `-Ddev.davamu.filebotpro.assistant=true`, `-Ddev.davamu.filebotpro.assistant.provider=openai`,
-`-Ddev.davamu.filebotpro.assistant.model=` and `-Ddev.davamu.filebotpro.assistant.url=`.
+`-Ddev.davamu.filebotpro.assistant.model=`, `-Ddev.davamu.filebotpro.assistant.url=` and
+`-Ddev.davamu.filebotpro.assistant.effort=low|medium|high`.
 
 - It is only asked when neither stored metadata nor the exact name in the bundled lists says what a file is, before
   FileBot Pro guesses from similar names. What it proposes is a search: the online database still decides the match,
@@ -87,9 +93,11 @@ shows what was found.
 
 ## Preferences
 
-**Help** › **Preferences…** (`Ctrl`+`,`) holds the usual settings by section: new version notice, rename history and
-notifications, theme and accent color, what is stored on renamed files, the OpenSubtitles login, your own
-[API keys](#api-keys), the proxy, the paths of the [native tools](#native-tools) and the logs.
+**Preferences** (the gear button at the bottom of the navigation, `Ctrl`+`,`) holds the usual settings by section:
+new version notice and detection data, rename history and notifications, theme, accent color and language, what is
+stored on renamed files, the [file name assistant](#file-name-assistant), the OpenSubtitles and Trakt logins, your own
+[API keys](#api-keys), the proxy, the paths of the [native tools](#native-tools) and the logs. It also holds what used
+to be in the Help menu: the documentation, the command palette, watch folders and **About FileBot Pro**.
 
 The interface is in English and Spanish. It follows the language of your system, and **Appearance** › **Language**
 sets it to one of them; the names of formats, bindings and media properties, and the messages of the command line,
@@ -98,7 +106,7 @@ stay in English.
 Theme, accent color and the login apply at once. Everything else is a [start option](#start-options): **Save** writes
 it to `system.properties` (and the keys to `api-keys.properties`) in the [user data folder](#user-data), and it takes
 effect the next time the application starts. A setting in its default position is not written, and lines that you
-added to those files by hand are kept. **Advanced** opens `system.properties` for the options that the window does not
+added to those files by hand are kept. **Advanced** › **Edit system.properties…** opens `system.properties` for the options that the window does not
 list.
 
 ## User data
@@ -114,7 +122,7 @@ the theme are kept in the system preferences store.
 
 ### Backup and restore
 
-**Help** › **Export user data…** saves settings, presets, the rename history, `api-keys.properties`,
+**Preferences** › **Advanced** › **Export user data…** saves settings, presets, the rename history, `api-keys.properties`,
 `system.properties`, the MediaInfo views and column widths of the Filter panel (`mediainfo-views.json`,
 `mediainfo-column-widths.json`) and the Groovy Pad script (`pad.groovy`) into one zip file, and **Restore user
 data…** brings them back, for example on a new computer.
@@ -147,7 +155,7 @@ java-options=-Ddev.davamu.filebotpro.theme=dark
 
 Or put them in `system.properties` in the [user data folder](#user-data), one `name=value` per line without `-D`
 (`dev.davamu.filebotpro.theme=dark`). It applies to the desktop app and the command line, survives updates, and
-**Help** › **System properties…** edits it. Restart the application after a change. `application.dir` only works
+**Preferences** › **Advanced** › **Edit system.properties…** edits it. Restart the application after a change. `application.dir` only works
 as a start option, since the file lives inside that folder.
 
 For a single run, for example from a script or a scheduled task, set the `FILEBOT_PRO_OPTS` environment variable.

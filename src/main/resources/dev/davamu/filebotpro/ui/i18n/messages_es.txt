@@ -1620,6 +1620,63 @@ Reconoce títulos en los nombres de archivo sin conexión.
 Ask an AI model about names that are not recognized
 Preguntar a un modelo de IA por los nombres que no se reconocen
 
+Preferences|AI Assistant
+Asistente de IA
+
+Sends the names of those files and of their folder to the provider, and nothing else. What it proposes is looked up in the database as usual.
+Envía al proveedor los nombres de esos archivos y de su carpeta, y nada más. Lo que propone se busca en la base de datos como siempre.
+
+API Provider
+Proveedor de API
+
+OpenAI Compatible: OpenAI, OpenRouter, Groq, Mistral, DeepSeek or a local server such as Ollama or LM Studio.
+Compatible con OpenAI: OpenAI, OpenRouter, Groq, Mistral, DeepSeek o un servidor local como Ollama o LM Studio.
+
+OpenAI Compatible
+Compatible con OpenAI
+
+Base URL
+URL base
+
+Empty: the API of the provider. For another service, its base URL, e.g. http://localhost:11434/v1 for Ollama.
+Vacía: la API del proveedor. Para otro servicio, su URL base, p. ej. http://localhost:11434/v1 para Ollama.
+
+Anthropic API Key
+Clave de API de Anthropic
+
+Your own key, from the Claude Console. No key is included.
+Tu propia clave, de la Claude Console. No hay clave incluida.
+
+OpenAI Compatible API Key
+Clave de API compatible con OpenAI
+
+The key of that service. Not needed for a local server.
+La clave de ese servicio. No hace falta con un servidor local.
+
+Model ID
+ID del modelo
+
+Empty: claude-haiku-5-5. OpenAI Compatible needs the name the service gives to the model, e.g. llama3.2 in Ollama.
+Vacío: claude-haiku-5-5. Compatible con OpenAI necesita el nombre que el servicio da al modelo, p. ej. llama3.2 en Ollama.
+
+Reasoning Effort
+Esfuerzo de razonamiento
+
+Low is enough to name files, and is fast and cheap. Models that do not reason ignore it.
+Bajo basta para nombrar archivos, y es rápido y barato. Los modelos que no razonan lo ignoran.
+
+Low
+Bajo
+
+Medium
+Medio
+
+High
+Alto
+
+Required
+Obligatorio
+
 Data
 Datos
 
@@ -1631,36 +1688,6 @@ Documentación
 
 Windows
 Ventanas
-
-Sends the names of those files and of their folder to the provider below.
-Envía los nombres de esos archivos y de su carpeta al proveedor de abajo.
-
-AI provider
-Proveedor de IA
-
-Claude needs your Anthropic key. OpenAI compatible: OpenAI, OpenRouter, Groq, Mistral or a local server such as Ollama or LM Studio.
-Claude necesita tu clave de Anthropic. Compatible con OpenAI: OpenAI, OpenRouter, Groq, Mistral o un servidor local como Ollama o LM Studio.
-
-OpenAI compatible
-Compatible con OpenAI
-
-AI model
-Modelo de IA
-
-Empty: claude-haiku-5-5. Required for OpenAI compatible providers: the name the provider gives, e.g. llama3.2 in Ollama.
-Vacío: claude-haiku-5-5. Obligatorio con proveedores compatibles con OpenAI: el nombre que da el proveedor, p. ej. llama3.2 en Ollama.
-
-AI address
-Dirección de IA
-
-Empty: the provider's own API. For other services, the base address, e.g. http://localhost:11434/v1 for Ollama.
-Vacía: la API del propio proveedor. Para otros servicios, la dirección base, p. ej. http://localhost:11434/v1 para Ollama.
-
-For the file name assistant with Claude. Personal: no key is included.
-Para el asistente de nombres con Claude. Personal: no hay clave incluida.
-
-For the file name assistant with an OpenAI compatible provider. Not needed for local servers.
-Para el asistente de nombres con un proveedor compatible con OpenAI. No hace falta con servidores locales.
 
 The %s API key was not accepted: check the %s key in the API keys
 La clave de la API de %s no se ha aceptado: revisa la clave %s en Claves API

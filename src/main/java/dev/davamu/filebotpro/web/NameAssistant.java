@@ -35,6 +35,7 @@ public final class NameAssistant {
 	public static final String PROVIDER = "dev.davamu.filebotpro.assistant.provider";
 	public static final String MODEL = "dev.davamu.filebotpro.assistant.model";
 	public static final String URL = "dev.davamu.filebotpro.assistant.url";
+	public static final String EFFORT = "dev.davamu.filebotpro.assistant.effort";
 
 	/**
 	 * The two kinds of API, with the name of the personal key of each in api-keys.properties (never embedded)
@@ -155,14 +156,16 @@ public final class NameAssistant {
 	private final String key;
 	private final String model;
 	private final URI endpoint;
+	private final String effort;
 	private final Cache cache;
 	private int requests = 0;
 	private boolean failed = false;
 
-	NameAssistant(Provider provider, String key, String model, String url, Cache cache) {
+	NameAssistant(Provider provider, String key, String model, String url, String effort, Cache cache) {
 		this.provider = provider;
 		this.key = key;
 		this.model = model;
+		this.effort = effort == null || effort.isBlank() ? null : effort.trim().toLowerCase(Locale.ROOT);
 		this.cache = cache;
 
 		String base = url.replaceAll("/+$", "");
@@ -210,7 +213,7 @@ public final class NameAssistant {
 				if (instance == null) {
 					Provider provider = getProvider();
 					String url = System.getProperty(URL);
-					instance = new NameAssistant(provider, getKey(provider), getModel(provider), url == null || url.isBlank() ? provider.defaultUrl : url.trim(), Cache.getCache("assistant", CacheType.Persistent));
+					instance = new NameAssistant(provider, getKey(provider), getModel(provider), url == null || url.isBlank() ? provider.defaultUrl : url.trim(), System.getProperty(EFFORT), Cache.getCache("assistant", CacheType.Persistent));
 				}
 			}
 		}
@@ -280,7 +283,7 @@ public final class NameAssistant {
 		try {
 			HttpResponse<String> response = send(request(prompt, true));
 
-			// a server that does not know schemas for the answer gets the shape in words instead
+			// a server that does not know schemas for the answer (or reasoning effort) gets the shape in words instead
 			if (provider == Provider.openai && response.statusCode() == 400) {
 				debug.fine("Assistant: answer without a schema: " + response.body());
 				response = send(request(prompt, false));
@@ -330,11 +333,15 @@ public final class NameAssistant {
 			body.put("max_tokens", 4000);
 			body.put("system", INSTRUCTIONS);
 			body.put("messages", List.of(Map.of("role", "user", "content", prompt)));
-			body.put("output_config", Map.of("effort", "low", "format", Map.of("type", "json_schema", "schema", SCHEMA)));
+			// naming a few files needs little thought: low effort unless another one is chosen
+			body.put("output_config", Map.of("effort", effort == null ? "low" : effort, "format", Map.of("type", "json_schema", "schema", SCHEMA)));
 		} else {
 			body.put("messages", List.of(Map.of("role", "system", "content", schema ? INSTRUCTIONS : INSTRUCTIONS + "\n\n" + JSON_INSTRUCTIONS), Map.of("role", "user", "content", prompt)));
 			if (schema) {
 				body.put("response_format", Map.of("type", "json_schema", "json_schema", Map.of("name", "files", "strict", true, "schema", SCHEMA)));
+				if (effort != null) {
+					body.put("reasoning_effort", effort);
+				}
 			}
 		}
 		return JsonOutput.toJson(body);

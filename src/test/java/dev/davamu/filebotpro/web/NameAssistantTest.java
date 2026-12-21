@@ -94,13 +94,14 @@ public class NameAssistantTest {
 		Map<String, Object> message = Map.of("stop_reason", "end_turn", "content", List.of(Map.of("type", "thinking", "thinking", ""), Map.of("type", "text", "text", ANSWER)));
 		HttpServer server = server(requests, "/v1/messages", new Object[] { 200, message });
 		try {
-			NameAssistant assistant = new NameAssistant(Provider.anthropic, "key-a", "claude-haiku-5-5", url(server, ""), null);
+			NameAssistant assistant = new NameAssistant(Provider.anthropic, "key-a", "claude-haiku-5-5", url(server, ""), null, null);
 			Map<File, Guess> guesses = assistant.identify(FILES);
 
 			assertEquals(1, guesses.size());
 			assertEquals("Jurassic Park 1993", guesses.get(FILES.get(0)).getQuery());
 			assertTrue(requests.get(0).startsWith("x-api-key key-a "));
 			assertTrue(requests.get(0).contains("\"json_schema\""));
+			assertTrue(requests.get(0).contains("\"effort\":\"low\""));
 			assertTrue(requests.get(0).contains("la.peli.de.los.dinos.1993.mkv   (folder: dinos)"));
 		} finally {
 			server.stop(0);
@@ -112,7 +113,7 @@ public class NameAssistantTest {
 		List<String> requests = new ArrayList<String>();
 		HttpServer server = server(requests, "/v1/messages", new Object[] { 200, Map.of("stop_reason", "refusal", "content", List.of()) });
 		try {
-			assertTrue(new NameAssistant(Provider.anthropic, "key-a", "m", url(server, ""), null).identify(FILES).isEmpty());
+			assertTrue(new NameAssistant(Provider.anthropic, "key-a", "m", url(server, ""), null, null).identify(FILES).isEmpty());
 		} finally {
 			server.stop(0);
 		}
@@ -124,13 +125,14 @@ public class NameAssistantTest {
 		Map<String, Object> completion = Map.of("choices", List.of(Map.of("message", Map.of("role", "assistant", "content", ANSWER))));
 		HttpServer server = server(requests, "/v1/chat/completions", new Object[] { 200, completion });
 		try {
-			NameAssistant assistant = new NameAssistant(Provider.openai, "key-o", "some-model", url(server, "/v1"), null);
+			NameAssistant assistant = new NameAssistant(Provider.openai, "key-o", "some-model", url(server, "/v1"), "high", null);
 			Map<File, Guess> guesses = assistant.identify(FILES);
 
 			assertEquals(Kind.movie, guesses.get(FILES.get(0)).kind());
 			assertTrue(requests.get(0).startsWith("Bearer key-o "));
 			assertTrue(requests.get(0).contains("\"response_format\""));
 			assertTrue(requests.get(0).contains("\"model\":\"some-model\""));
+			assertTrue(requests.get(0).contains("\"reasoning_effort\":\"high\""));
 		} finally {
 			server.stop(0);
 		}
@@ -144,11 +146,13 @@ public class NameAssistantTest {
 		Map<String, Object> completion = Map.of("choices", List.of(Map.of("message", Map.of("role", "assistant", "content", "```json\n" + ANSWER + "\n```"))));
 		HttpServer server = server(requests, "/v1/chat/completions", new Object[] { 400, error }, new Object[] { 200, completion });
 		try {
-			NameAssistant assistant = new NameAssistant(Provider.openai, null, "llama3.2", url(server, "/v1/"), null);
+			NameAssistant assistant = new NameAssistant(Provider.openai, null, "llama3.2", url(server, "/v1/"), "low", null);
 			Map<File, Guess> guesses = assistant.identify(FILES);
 
 			assertEquals(2, requests.size());
 			assertFalse(requests.get(1).contains("\"response_format\""));
+			assertTrue(requests.get(0).contains("\"reasoning_effort\""));
+			assertFalse(requests.get(1).contains("\"reasoning_effort\""), "the second try leaves out what the server may not know");
 			assertTrue(requests.get(1).contains("Answer only with JSON"));
 			assertTrue(requests.get(0).startsWith("x-api-key null "), "no key for a local server");
 			assertEquals("Jurassic Park", guesses.get(FILES.get(0)).title());
@@ -162,7 +166,7 @@ public class NameAssistantTest {
 		List<String> requests = new ArrayList<String>();
 		HttpServer server = server(requests, "/v1/chat/completions", new Object[] { 401, Map.of("error", Map.of("message", "bad key")) });
 		try {
-			NameAssistant assistant = new NameAssistant(Provider.openai, "key-o", "some-model", url(server, "/v1"), null);
+			NameAssistant assistant = new NameAssistant(Provider.openai, "key-o", "some-model", url(server, "/v1"), null, null);
 			assertTrue(assistant.identify(FILES).isEmpty());
 
 			// no more requests in this run after a rejected key
