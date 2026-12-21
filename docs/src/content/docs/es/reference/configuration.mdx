@@ -16,7 +16,7 @@ viajan en claro: no te fíes de los datos de AniDB en redes no confiables.
 La contraseña de OpenSubtitles se guarda en base64 (sin cifrar) fuera de Windows, así que en Docker y en un NAS
 Synology mantén privada la carpeta de datos.
 
-Tres servicios vinculan su cuota, licencia o facturación a quien los usa, así que nunca se incluyen y necesitan tu
+Algunos servicios vinculan su cuota, licencia o facturación a quien los usa, así que nunca se incluyen y necesitan tu
 propia clave:
 
 | Fuente | Clave | Dónde conseguirla |
@@ -24,6 +24,7 @@ propia clave:
 | OMDb (valoraciones de IMDb) | `omdb` | [omdbapi.com](https://www.omdbapi.com/apikey.aspx) |
 | Google Geocoding (ubicación de las fotos) | `google.geocode` | [Google Cloud](https://developers.google.com/maps/documentation/geocoding) |
 | Claude (el [asistente de nombres](#asistente-de-nombres)) | `anthropic` | [Claude Console](https://platform.claude.com/settings/keys) |
+| Un proveedor compatible con OpenAI (el [asistente de nombres](#asistente-de-nombres)) | `openai` | Ese proveedor |
 
 Para añadir una, crea `api-keys.properties` en la [carpeta de datos](#datos-de-usuario) con una línea por clave y
 reinicia FileBot Pro:
@@ -47,18 +48,29 @@ Todas las fuentes de datos aparecen en la aplicación en **Help → About FileBo
 
 ## Asistente de nombres
 
-Para los nombres de archivo que FileBot Pro no reconoce, Claude puede decir qué película o serie son. Viene
-desactivado. Para activarlo, añade tu clave `anthropic` en **Ayuda** › **Preferencias…** › **Claves API** y marca
-**Preguntar a Claude por los nombres que no se reconocen** en **Emparejado** (o arranca con
-`-Ddev.davamu.filebotpro.assistant=true`).
+Para los nombres de archivo que FileBot Pro no reconoce, un modelo de IA puede decir qué película o serie son. Viene
+desactivado y funciona con tu propia cuenta en el proveedor. Actívalo en **Ayuda** › **Preferencias…** › **Emparejado**
+con **Preguntar a un modelo de IA por los nombres que no se reconocen**, y elige el proveedor:
+
+| Proveedor | Clave en **Claves API** | Modelo | Dirección |
+| --- | --- | --- | --- |
+| **Anthropic (Claude)** | `anthropic`, de la [Claude Console](https://platform.claude.com/settings/keys) | Vacío para `claude-haiku-5-5`, u otro modelo de Claude | Vacía |
+| **Compatible con OpenAI**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | `openai`, la clave de ese servicio | Obligatorio: el nombre que el servicio da al modelo | Vacía para OpenAI, o la dirección base del servicio (p. ej. `https://openrouter.ai/api/v1`) |
+| **Compatible con OpenAI**, un servidor local: Ollama, LM Studio | No hace falta | Obligatorio, p. ej. `llama3.2` | `http://localhost:11434/v1` (Ollama) o `http://localhost:1234/v1` (LM Studio) |
+
+Los mismos ajustes son opciones de arranque: `-Ddev.davamu.filebotpro.assistant=true`,
+`-Ddev.davamu.filebotpro.assistant.provider=openai`, `-Ddev.davamu.filebotpro.assistant.model=` y
+`-Ddev.davamu.filebotpro.assistant.url=`.
 
 - Solo se le pregunta cuando ni los metadatos guardados ni el nombre exacto de las listas incluidas dicen qué es un
   archivo, antes de que FileBot Pro adivine por nombres parecidos. Lo que propone es una búsqueda: la base de datos en
   línea sigue decidiendo la coincidencia, y el emparejamiento estricto funciona como siempre.
 - Recibe los nombres de esos archivos y de su carpeta, nada más. Consulta [Privacidad](/es/reference/privacy/).
-- Usa Claude Haiku 5.5, que cuesta una fracción de céntimo por cada tanda de 20 nombres. Las respuestas se guardan en
-  caché, así que nunca pregunta dos veces por el mismo archivo. `-Ddev.davamu.filebotpro.assistant.model=` elige otro
-  modelo y `-Ddev.davamu.filebotpro.assistant.url=` otra dirección que hable la API de Claude.
+- Las respuestas se guardan en caché, así que nunca pregunta dos veces por el mismo archivo, y los nombres van en
+  tandas de 20. Con Claude Haiku 5.5 una tanda cuesta una fracción de céntimo. Con un servidor local no sale nada de tu
+  equipo.
+- La respuesta se pide en JSON con una forma fija. Los servidores que no lo admiten reciben esa forma en las
+  instrucciones, así que los modelos locales pequeños pueden fallar más nombres.
 - Si la clave no se acepta o no se llega al servicio, los archivos siguen sin él y un aviso dice por qué.
 
 ## Herramientas nativas

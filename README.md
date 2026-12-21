@@ -82,9 +82,10 @@ cp api-keys.properties.example api-keys.properties   # git-ignored, then fill in
 | `trakt.id` | [Trakt](https://developer.trakt.tv/docs/create-an-app) | Collection of the user (Client ID of the application, no secret) | Yes |
 | `omdb` | [OMDb](https://www.omdbapi.com/apikey.aspx) | IMDb ratings | No |
 | `google.geocode` | [Google Geocoding](https://developers.google.com/maps/documentation/geocoding) | Photo locations | No |
-| `anthropic` | [Claude Console](https://platform.claude.com/settings/keys) | File name assistant (off by default) | No |
+| `anthropic` | [Claude Console](https://platform.claude.com/settings/keys) | File name assistant with Claude (off by default) | No |
+| `openai` | The provider (OpenAI, OpenRouter, Groq, …) | File name assistant with an OpenAI compatible API (off by default) | No |
 
-TVmaze, AniList, Kitsu, MusicBrainz and local metadata need no key. `omdb`, `google.geocode` and `anthropic` are never embedded, because their quota, licensing or billing is tied to the key: users who want these services add their own key at runtime.
+TVmaze, AniList, Kitsu, MusicBrainz and local metadata need no key. `omdb`, `google.geocode`, `anthropic` and `openai` are never embedded, because their quota, licensing or billing is tied to the key: users who want these services add their own key at runtime.
 
 FileBot Pro uses Trakt but is not endorsed or certified by [Trakt](https://trakt.tv). What the app sends to each service is listed in the [privacy policy](https://filebotpro.davamu.dev/reference/privacy/).
 

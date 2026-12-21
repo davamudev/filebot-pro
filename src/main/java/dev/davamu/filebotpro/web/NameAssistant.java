@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
@@ -24,22 +25,46 @@ import dev.davamu.filebotpro.CacheType;
 import groovy.json.JsonOutput;
 
 /**
- * Asks a Claude model what movie or episode a file is, for file names that the detection does not recognize. Off by default, and only with a personal key: the
- * names of the files and of their folder are sent to Anthropic. What it proposes is only a query: the online database still decides the match.
+ * Asks a language model what movie or episode a file is, for file names that the detection does not recognize: Claude through the Anthropic API, or any model
+ * behind an OpenAI compatible API (OpenAI, OpenRouter, Groq, Mistral, a local server such as Ollama or LM Studio). Off by default: the names of the files and
+ * of their folder are sent to the provider. What it proposes is only a query: the online database still decides the match.
  */
 public final class NameAssistant {
 
 	public static final String ENABLED = "dev.davamu.filebotpro.assistant";
+	public static final String PROVIDER = "dev.davamu.filebotpro.assistant.provider";
 	public static final String MODEL = "dev.davamu.filebotpro.assistant.model";
 	public static final String URL = "dev.davamu.filebotpro.assistant.url";
 
-	/** name of the personal key in api-keys.properties (never embedded) */
-	public static final String API_KEY = "anthropic";
+	/**
+	 * The two kinds of API, with the name of the personal key of each in api-keys.properties (never embedded)
+	 */
+	public enum Provider {
 
-	public static final String DEFAULT_MODEL = "claude-haiku-5-5";
-	public static final String DEFAULT_URL = "https://api.anthropic.com";
+		anthropic("anthropic", "https://api.anthropic.com", "claude-haiku-5-5"),
 
-	private static final String API_VERSION = "2026-10-21";
+		openai("openai", "https://api.openai.com/v1", null);
+
+		public final String keyName;
+		public final String defaultUrl;
+		public final String defaultModel;
+
+		Provider(String keyName, String defaultUrl, String defaultModel) {
+			this.keyName = keyName;
+			this.defaultUrl = defaultUrl;
+			this.defaultModel = defaultModel;
+		}
+
+		public static Provider forName(String name) {
+			try {
+				return name == null || name.isBlank() ? anthropic : valueOf(name.trim().toLowerCase(Locale.ROOT));
+			} catch (IllegalArgumentException e) {
+				return anthropic;
+			}
+		}
+	}
+
+	private static final String ANTHROPIC_VERSION = "2026-10-21";
 
 	// file names per request, and requests per run (a large folder of unknown files must not turn into hundreds of requests)
 	private static final int BATCH_SIZE = 20;
@@ -86,8 +111,12 @@ public final class NameAssistant {
 		}
 
 		private static int number(Map<?, ?> json, String key) {
-			Integer n = getInteger(json, key);
-			return n == null || n < 0 ? 0 : n;
+			try {
+				Integer n = getInteger(json, key);
+				return n == null || n < 0 ? 0 : n;
+			} catch (Exception e) {
+				return 0;
+			}
 		}
 	}
 
@@ -98,8 +127,14 @@ public final class NameAssistant {
 			in it. Use the folder name when the file name alone says too little. If a file is not a movie or an episode, or you \
 			cannot tell which one it is, answer kind unknown with an empty title. Never invent a title you do not recognize.""";
 
+	// for servers that cannot hold the answer to a schema: the same shape, in words
+	private static final String JSON_INSTRUCTIONS = """
+			Answer only with JSON, without any other text, in this shape: {"files": [{"kind": "movie", "title": "...", \
+			"year": 0, "season": 0, "episode": 0}]}, one entry per file in the order of the files. kind is movie, episode or \
+			unknown, and numbers are 0 when they are not known.""";
+
 	// the answer: one entry per file, in the order of the files
-	private static final Map<String, Object> SCHEMA = Map.of( //
+	static final Map<String, Object> SCHEMA = Map.of( //
 			"type", "object", //
 			"properties", Map.of("files", Map.of("type", "array", "items", Map.of( //
 					"type", "object", //
@@ -116,34 +151,51 @@ public final class NameAssistant {
 
 	private static volatile NameAssistant instance;
 
+	private final Provider provider;
 	private final String key;
 	private final String model;
 	private final URI endpoint;
-	private final Cache cache = Cache.getCache("assistant", CacheType.Persistent);
+	private final Cache cache;
 	private int requests = 0;
 	private boolean failed = false;
 
-	private NameAssistant(String key, String model, URI endpoint) {
+	NameAssistant(Provider provider, String key, String model, String url, Cache cache) {
+		this.provider = provider;
 		this.key = key;
 		this.model = model;
-		this.endpoint = endpoint;
+		this.cache = cache;
+
+		String base = url.replaceAll("/+$", "");
+		this.endpoint = URI.create(provider == Provider.anthropic ? base + "/v1/messages" : base + "/chat/completions");
+	}
+
+	public static Provider getProvider() {
+		return Provider.forName(System.getProperty(PROVIDER));
 	}
 
 	/**
-	 * @return true if the assistant is turned on and has a key
+	 * @return true if the assistant is turned on and has what it needs: a key for Claude; a model, and a key or the address of a local server, for an
+	 *         OpenAI compatible API
 	 */
 	public static boolean isEnabled() {
-		return Boolean.parseBoolean(System.getProperty(ENABLED)) && getKey() != null;
+		if (!Boolean.parseBoolean(System.getProperty(ENABLED))) {
+			return false;
+		}
+		Provider provider = getProvider();
+		if (provider == Provider.anthropic) {
+			return getKey(provider) != null;
+		}
+		return getModel(provider) != null && (getKey(provider) != null || System.getProperty(URL) != null && !System.getProperty(URL).isBlank());
 	}
 
-	private static String getKey() {
-		String key = getApiKey(API_KEY);
+	private static String getKey(Provider provider) {
+		String key = getApiKey(provider.keyName);
 		return key == null || key.isBlank() ? null : key.trim();
 	}
 
-	private static String getProperty(String name, String defaultValue) {
-		String value = System.getProperty(name);
-		return value == null || value.isBlank() ? defaultValue : value.trim();
+	private static String getModel(Provider provider) {
+		String model = System.getProperty(MODEL);
+		return model == null || model.isBlank() ? provider.defaultModel : model.trim();
 	}
 
 	/**
@@ -156,8 +208,9 @@ public final class NameAssistant {
 		if (instance == null) {
 			synchronized (NameAssistant.class) {
 				if (instance == null) {
-					String url = getProperty(URL, DEFAULT_URL).replaceAll("/+$", "");
-					instance = new NameAssistant(getKey(), getProperty(MODEL, DEFAULT_MODEL), URI.create(url + "/v1/messages"));
+					Provider provider = getProvider();
+					String url = System.getProperty(URL);
+					instance = new NameAssistant(provider, getKey(provider), getModel(provider), url == null || url.isBlank() ? provider.defaultUrl : url.trim(), Cache.getCache("assistant", CacheType.Persistent));
 				}
 			}
 		}
@@ -172,7 +225,7 @@ public final class NameAssistant {
 		List<File> unknown = new ArrayList<File>();
 
 		for (File file : files) {
-			Object cached = cache.get(key(file));
+			Object cached = cache == null ? null : cache.get(key(file));
 			if (cached instanceof String) {
 				Guess guess = Guess.decode((String) cached);
 				if (guess.isKnown()) {
@@ -191,7 +244,9 @@ public final class NameAssistant {
 			}
 			for (int j = 0; j < batch.size() && j < answers.size(); j++) {
 				Guess guess = answers.get(j);
-				cache.put(key(batch.get(j)), guess.encode());
+				if (cache != null) {
+					cache.put(key(batch.get(j)), guess.encode());
+				}
 				if (guess.isKnown()) {
 					guesses.put(batch.get(j), guess);
 				}
@@ -206,82 +261,144 @@ public final class NameAssistant {
 		return file.getName() + "/" + (folder == null ? "" : folder.getName());
 	}
 
-	/**
-	 * @return the answers, or null if the assistant cannot be used in this run
-	 */
-	private List<Guess> ask(List<File> files) {
+	static String prompt(List<File> files) {
 		StringBuilder prompt = new StringBuilder("Files:\n");
 		for (int i = 0; i < files.size(); i++) {
 			File folder = files.get(i).getParentFile();
 			prompt.append(i + 1).append(". ").append(files.get(i).getName()).append("   (folder: ").append(folder == null ? "" : folder.getName()).append(")\n");
 		}
+		return prompt.toString();
+	}
 
-		Map<String, Object> body = new LinkedHashMap<String, Object>();
-		body.put("model", model);
-		body.put("max_tokens", 4000);
-		body.put("system", INSTRUCTIONS);
-		body.put("messages", List.of(Map.of("role", "user", "content", prompt.toString())));
-		body.put("output_config", Map.of("effort", "low", "format", Map.of("type", "json_schema", "schema", SCHEMA)));
-
+	/**
+	 * @return the answers, or null if the assistant cannot be used in this run
+	 */
+	private List<Guess> ask(List<File> files) {
+		String prompt = prompt(files);
 		requests++;
-		try {
-			HttpResponse<String> response = send(JsonOutput.toJson(body));
 
-			// one more try when the service is busy, after the time it asks for
-			if (response.statusCode() == 429 || response.statusCode() == 529 || response.statusCode() >= 500) {
-				long wait = response.headers().firstValueAsLong("retry-after").orElse(2);
-				Thread.sleep(Math.min(10, Math.max(1, wait)) * 1000L);
-				response = send(JsonOutput.toJson(body));
+		try {
+			HttpResponse<String> response = send(request(prompt, true));
+
+			// a server that does not know schemas for the answer gets the shape in words instead
+			if (provider == Provider.openai && response.statusCode() == 400) {
+				debug.fine("Assistant: answer without a schema: " + response.body());
+				response = send(request(prompt, false));
 			}
 
 			int status = response.statusCode();
-			Object json = readJson(response.body());
-
 			if (status == 401 || status == 403) {
-				return fail("The Anthropic API key was not accepted: check the anthropic key in the API keys", response.body());
+				return fail(String.format("The %s API key was not accepted: check the %s key in the API keys", getProviderName(), provider.keyName), response.body());
 			}
 			if (status == 429) {
-				return fail("The Anthropic API asks to slow down: files that were not recognized are left as they are", response.body());
+				return fail(String.format("The %s API asks to slow down: files that were not recognized are left as they are", getProviderName()), response.body());
 			}
 			if (status != 200) {
-				String message = getString(getMap(json, "error"), "message");
-				return fail(String.format("The file name assistant failed (%d): %s", status, message == null ? "no answer" : message), response.body());
+				return fail(String.format("The file name assistant failed (%d): %s", status, getErrorMessage(response.body())), response.body());
 			}
 
-			// a request that the model declines has no answer for these files
-			if ("refusal".equals(getString(json, "stop_reason"))) {
-				debug.fine("Assistant declined to answer");
-				return List.of();
-			}
-
-			for (Map<?, ?> block : getMapArray(json, "content")) {
-				if ("text".equals(getString(block, "type"))) {
-					List<Guess> answers = new ArrayList<Guess>();
-					for (Map<?, ?> file : getMapArray(readJson(getString(block, "text")), "files")) {
-						answers.add(Guess.of(file));
-					}
-					debug.fine(() -> String.format("Assistant [%s]: %s", model, answers));
-					return answers;
-				}
-			}
-			return List.of();
+			List<Guess> answers = read(response.body());
+			debug.fine(() -> String.format("Assistant [%s]: %s", model, answers));
+			return answers;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			return null;
 		} catch (Exception e) {
-			return fail("The file name assistant could not reach the Anthropic API: " + e.getMessage(), e.toString());
+			return fail(String.format("The file name assistant could not reach the %s API: %s", getProviderName(), e.getMessage()), e.toString());
 		}
 	}
 
+	private String getProviderName() {
+		return provider == Provider.anthropic ? "Anthropic" : "OpenAI compatible";
+	}
+
+	private static String getErrorMessage(String body) {
+		try {
+			Object error = getMap(readJson(body), "error");
+			String message = getString(error, "message");
+			return message == null ? "no answer" : message;
+		} catch (Exception e) {
+			return "no answer";
+		}
+	}
+
+	String request(String prompt, boolean schema) {
+		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("model", model);
+
+		if (provider == Provider.anthropic) {
+			body.put("max_tokens", 4000);
+			body.put("system", INSTRUCTIONS);
+			body.put("messages", List.of(Map.of("role", "user", "content", prompt)));
+			body.put("output_config", Map.of("effort", "low", "format", Map.of("type", "json_schema", "schema", SCHEMA)));
+		} else {
+			body.put("messages", List.of(Map.of("role", "system", "content", schema ? INSTRUCTIONS : INSTRUCTIONS + "\n\n" + JSON_INSTRUCTIONS), Map.of("role", "user", "content", prompt)));
+			if (schema) {
+				body.put("response_format", Map.of("type", "json_schema", "json_schema", Map.of("name", "files", "strict", true, "schema", SCHEMA)));
+			}
+		}
+		return JsonOutput.toJson(body);
+	}
+
+	/**
+	 * @return the answers in a response of the API, or none if the model declined
+	 */
+	List<Guess> read(String body) {
+		Object json = readJson(body);
+		String text = null;
+
+		if (provider == Provider.anthropic) {
+			if ("refusal".equals(getString(json, "stop_reason"))) {
+				return List.of();
+			}
+			for (Map<?, ?> block : getMapArray(json, "content")) {
+				if ("text".equals(getString(block, "type"))) {
+					text = getString(block, "text");
+					break;
+				}
+			}
+		} else {
+			Map<?, ?> message = getMap(getFirstMap(json, "choices"), "message");
+			if (getString(message, "refusal") != null) {
+				return List.of();
+			}
+			text = getString(message, "content");
+		}
+
+		if (text == null || text.indexOf('{') < 0) {
+			return List.of();
+		}
+
+		// models without a schema may wrap the JSON in text or a code block
+		Object answer = readJson(text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1));
+		List<Guess> guesses = new ArrayList<Guess>();
+		for (Map<?, ?> file : getMapArray(answer, "files")) {
+			guesses.add(Guess.of(file));
+		}
+		return guesses;
+	}
+
 	private HttpResponse<String> send(String json) throws Exception {
-		HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(60)) //
+		HttpRequest.Builder request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(120)) //
 				.header("Content-Type", "application/json") //
-				.header("x-api-key", key) //
-				.header("anthropic-version", API_VERSION) //
 				.header("User-Agent", getApplicationName() + "/" + getApplicationVersion()) //
-				.POST(BodyPublishers.ofString(json, UTF_8)) //
-				.build();
-		return HttpClients.get().send(request, BodyHandlers.limiting(BodyHandlers.ofString(UTF_8), WebRequest.MAX_RESPONSE_BYTES));
+				.POST(BodyPublishers.ofString(json, UTF_8));
+
+		if (provider == Provider.anthropic) {
+			request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION);
+		} else if (key != null) {
+			request.header("Authorization", "Bearer " + key);
+		}
+
+		HttpResponse<String> response = HttpClients.get().send(request.build(), BodyHandlers.limiting(BodyHandlers.ofString(UTF_8), WebRequest.MAX_RESPONSE_BYTES));
+
+		// one more try when the service is busy, after the time it asks for
+		if (response.statusCode() == 429 || response.statusCode() == 529 || response.statusCode() >= 500) {
+			long wait = response.headers().firstValueAsLong("retry-after").orElse(2);
+			Thread.sleep(Math.min(10, Math.max(1, wait)) * 1000L);
+			response = HttpClients.get().send(request.build(), BodyHandlers.limiting(BodyHandlers.ofString(UTF_8), WebRequest.MAX_RESPONSE_BYTES));
+		}
+		return response;
 	}
 
 	private List<Guess> fail(String message, String details) {

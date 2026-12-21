@@ -13,7 +13,7 @@ AniDB is queried over plain HTTP (its API offers no HTTPS), so the registered cl
 unencrypted: do not rely on AniDB data on untrusted networks. The OpenSubtitles password is stored base64 encoded
 (not encrypted) outside Windows, so in Docker and on a Synology NAS keep the data folder private.
 
-Three services tie their quota, licensing or billing to the person who uses them, so they are never embedded and need
+Some services tie their quota, licensing or billing to the person who uses them, so they are never embedded and need
 your own key:
 
 | Source | Key | Get one at |
@@ -21,6 +21,7 @@ your own key:
 | OMDb (IMDb ratings) | `omdb` | [omdbapi.com](https://www.omdbapi.com/apikey.aspx) |
 | Google Geocoding (photo locations) | `google.geocode` | [Google Cloud](https://developers.google.com/maps/documentation/geocoding) |
 | Claude (the [file name assistant](#file-name-assistant)) | `anthropic` | [Claude Console](https://platform.claude.com/settings/keys) |
+| An OpenAI compatible provider (the [file name assistant](#file-name-assistant)) | `openai` | That provider |
 
 To add one, create `api-keys.properties` in the [user data folder](#user-data) with one line per key and restart
 FileBot Pro:
@@ -43,17 +44,27 @@ sources are credited in the app under **Help → About FileBot Pro**.
 
 ## File name assistant
 
-For file names that FileBot Pro does not recognize, Claude can say which movie or series they are. It is off by
-default. To turn it on, add your `anthropic` key under **Help** › **Preferences…** › **API keys** and check **Ask Claude
-about names that are not recognized** under **Matching** (or start with `-Ddev.davamu.filebotpro.assistant=true`).
+For file names that FileBot Pro does not recognize, an AI model can say which movie or series they are. It is off by
+default and works with your own account at the provider. Turn it on under **Help** › **Preferences…** › **Matching**
+with **Ask an AI model about names that are not recognized**, and pick the provider:
+
+| Provider | Key under **API keys** | Model | Address |
+| --- | --- | --- | --- |
+| **Anthropic (Claude)** | `anthropic`, from the [Claude Console](https://platform.claude.com/settings/keys) | Empty for `claude-haiku-5-5`, or another Claude model | Empty |
+| **OpenAI compatible**: OpenAI, OpenRouter, Groq, Mistral, DeepSeek… | `openai`, the key of that service | Required: the name the service gives to the model | Empty for OpenAI, or the base address of the service (e.g. `https://openrouter.ai/api/v1`) |
+| **OpenAI compatible**, a local server: Ollama, LM Studio | Not needed | Required, e.g. `llama3.2` | `http://localhost:11434/v1` (Ollama) or `http://localhost:1234/v1` (LM Studio) |
+
+The same settings are start options: `-Ddev.davamu.filebotpro.assistant=true`, `-Ddev.davamu.filebotpro.assistant.provider=openai`,
+`-Ddev.davamu.filebotpro.assistant.model=` and `-Ddev.davamu.filebotpro.assistant.url=`.
 
 - It is only asked when neither stored metadata nor the exact name in the bundled lists says what a file is, before
   FileBot Pro guesses from similar names. What it proposes is a search: the online database still decides the match,
   and strict matching works as usual.
 - It receives the names of those files and of their folder, nothing else. See [Privacy](/reference/privacy/).
-- It uses Claude Haiku 5.5, which costs a fraction of a cent per batch of 20 names. Answers are cached, so the same file
-  is never asked about twice. `-Ddev.davamu.filebotpro.assistant.model=` picks another model and
-  `-Ddev.davamu.filebotpro.assistant.url=` another address that speaks the Claude API.
+- Answers are cached, so the same file is never asked about twice, and names go in batches of 20. With Claude Haiku 5.5
+  a batch costs a fraction of a cent. With a local server nothing leaves your computer.
+- The answer is asked for as JSON with a fixed shape. Servers that do not support that get the shape in the
+  instructions instead, so small local models may get more names wrong.
 - If the key is not accepted or the service cannot be reached, the files go on without it and one warning says why.
 
 ## Native tools

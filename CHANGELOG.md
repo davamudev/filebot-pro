@@ -32,7 +32,7 @@ All notable changes to FileBot Pro.
 - Rename panel: `Ctrl`+`C` copies the selected original files, to paste them in the file manager.
 - Rename panel: system notification when a long rename is done while you work in another application.
 - Rename panel: status line with counts, rows without match, matches to check and **Find** (`Ctrl`+`F`).
-- File name assistant: with your own Anthropic key, Claude proposes the title of files that are not recognized (off by default).
+- File name assistant: an AI model proposes the title of files that are not recognized, with Claude, any OpenAI compatible service or a local model (off by default).
 
 ### Changed
 

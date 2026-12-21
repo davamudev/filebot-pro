@@ -1629,26 +1629,50 @@ Usar las listas incluidas de películas y series
 Recognizes titles in file names without going online.
 Reconoce títulos en los nombres de archivo sin conexión.
 
-Ask Claude about names that are not recognized
-Preguntar a Claude por los nombres que no se reconocen
+Ask an AI model about names that are not recognized
+Preguntar a un modelo de IA por los nombres que no se reconocen
 
-Sends the names of those files and of their folder to Anthropic. Needs your own Anthropic key under API keys.
-Envía a Anthropic los nombres de esos archivos y de su carpeta. Necesita tu propia clave de Anthropic en Claves API.
+Sends the names of those files and of their folder to the provider below.
+Envía los nombres de esos archivos y de su carpeta al proveedor de abajo.
 
-For the file name assistant (Claude). Personal: no key is included.
-Para el asistente de nombres (Claude). Personal: no hay clave incluida.
+AI provider
+Proveedor de IA
 
-The Anthropic API key was not accepted: check the anthropic key in the API keys
-La clave de la API de Anthropic no se ha aceptado: revisa la clave anthropic en Claves API
+Claude needs your Anthropic key. OpenAI compatible: OpenAI, OpenRouter, Groq, Mistral or a local server such as Ollama or LM Studio.
+Claude necesita tu clave de Anthropic. Compatible con OpenAI: OpenAI, OpenRouter, Groq, Mistral o un servidor local como Ollama o LM Studio.
 
-The Anthropic API asks to slow down: files that were not recognized are left as they are
-La API de Anthropic pide ir más despacio: los archivos que no se han reconocido se quedan como están
+OpenAI compatible
+Compatible con OpenAI
+
+AI model
+Modelo de IA
+
+Empty: claude-haiku-5-5. Required for OpenAI compatible providers: the name the provider gives, e.g. llama3.2 in Ollama.
+Vacío: claude-haiku-5-5. Obligatorio con proveedores compatibles con OpenAI: el nombre que da el proveedor, p. ej. llama3.2 en Ollama.
+
+AI address
+Dirección de IA
+
+Empty: the provider's own API. For other services, the base address, e.g. http://localhost:11434/v1 for Ollama.
+Vacía: la API del propio proveedor. Para otros servicios, la dirección base, p. ej. http://localhost:11434/v1 para Ollama.
+
+For the file name assistant with Claude. Personal: no key is included.
+Para el asistente de nombres con Claude. Personal: no hay clave incluida.
+
+For the file name assistant with an OpenAI compatible provider. Not needed for local servers.
+Para el asistente de nombres con un proveedor compatible con OpenAI. No hace falta con servidores locales.
+
+The %s API key was not accepted: check the %s key in the API keys
+La clave de la API de %s no se ha aceptado: revisa la clave %s en Claves API
+
+The %s API asks to slow down: files that were not recognized are left as they are
+La API de %s pide ir más despacio: los archivos que no se han reconocido se quedan como están
 
 The file name assistant failed (%d): %s
 El asistente de nombres ha fallado (%d): %s
 
-The file name assistant could not reach the Anthropic API: %s
-El asistente de nombres no ha podido conectar con la API de Anthropic: %s
+The file name assistant could not reach the %s API: %s
+El asistente de nombres no ha podido conectar con la API de %s: %s
 
 Media parser
 Lector de medios

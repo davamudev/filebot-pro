@@ -46,3 +46,7 @@ google.geocode =
 # Claude API key for the file name assistant (titles of files that are not recognized), billed to the Anthropic account
 # that owns the key, see https://platform.claude.com/settings/keys
 anthropic =
+
+# Key of an OpenAI compatible provider (OpenAI, OpenRouter, Groq, Mistral, ...) for the same assistant, with
+# -Ddev.davamu.filebotpro.assistant.provider=openai. Local servers such as Ollama or LM Studio need none
+openai =
