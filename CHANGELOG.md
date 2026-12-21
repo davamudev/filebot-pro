@@ -13,6 +13,7 @@ All notable changes to FileBot Pro.
 ### Changed
 
 - The Rename panel computes the new names on several threads, so long lists fill in faster.
+- The command line looks up movies and computes checksums on several threads.
 
 ### Fixed
 

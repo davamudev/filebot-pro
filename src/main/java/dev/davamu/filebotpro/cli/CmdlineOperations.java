@@ -37,6 +37,11 @@ import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.Comparator;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.function.ToDoubleFunction;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
@@ -487,6 +492,9 @@ public class CmdlineOperations implements CmdlineInterface {
 		// map movies to (possibly multiple) files (in natural order)
 		Map<Movie, SortedSet<File>> filesByMovie = new HashMap<Movie, SortedSet<File>>();
 
+		// look up all files that are not matched yet at the same time (the files are still processed one by one and in order below)
+		Map<File, Future<List<Movie>>> detection = queryOptions != null ? emptyMap() : detectMovies(filter(movieMatchFiles, f -> movieByFile.get(f) == null), service, locale, strict);
+
 		// map all files by movie
 		for (File file : movieMatchFiles) {
 			Movie movie = movieByFile.get(file);
@@ -501,7 +509,7 @@ public class CmdlineOperations implements CmdlineInterface {
 			// unknown hash, try via imdb id from nfo file
 			if (movie == null) {
 				log.fine(format("Auto-detect movie from context: [%s]", file));
-				List<Movie> options = detectMovieWithYear(file, service, locale, strict);
+				List<Movie> options = detection.containsKey(file) ? await(detection.get(file)) : detectMovieWithYear(file, service, locale, strict);
 
 				// ignore files that cannot yield any acceptable matches (e.g. movie files without year in strict mode)
 				if (options == null) {
@@ -580,6 +588,51 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		// rename movies
 		return renameAll(formatMatches(matches, format, outputDir), renameAction, conflictAction, matches, exec);
+	}
+
+	/**
+	 * Detect the movie options of each file on several threads and wait for all of them. Lookups are limited by the request limit of each database.
+	 */
+	private Map<File, Future<List<Movie>>> detectMovies(List<File> files, MovieIdentificationService service, Locale locale, boolean strict) throws InterruptedException {
+		// nothing to gain for a single file
+		if (files.size() < 2) {
+			return emptyMap();
+		}
+
+		Map<File, Future<List<Movie>>> tasks = new LinkedHashMap<File, Future<List<Movie>>>();
+		ExecutorService threadPool = newWorkerThreadPool(Math.min(files.size(), getPreferredThreadPoolSize()));
+		try {
+			for (File file : files) {
+				tasks.computeIfAbsent(file, f -> threadPool.submit(() -> detectMovieWithYear(f, service, locale, strict)));
+			}
+			threadPool.shutdown();
+			threadPool.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+		} finally {
+			threadPool.shutdownNow();
+		}
+		return tasks;
+	}
+
+	private static ExecutorService newWorkerThreadPool(int threads) {
+		return Executors.newFixedThreadPool(Math.max(1, threads), r -> {
+			Thread thread = new Thread(r, "CmdlineOperations-worker");
+			thread.setDaemon(true);
+			return thread;
+		});
+	}
+
+	/**
+	 * Result of a worker task, or the exception the task has failed with
+	 */
+	private static <T> T await(Future<T> task) throws Exception {
+		try {
+			return task.get();
+		} catch (ExecutionException e) {
+			if (e.getCause() instanceof Exception) {
+				throw (Exception) e.getCause();
+			}
+			throw e;
+		}
 	}
 
 	protected Movie selectMovieByName(File file, List<Movie> options) throws Exception {
@@ -1258,15 +1311,31 @@ public class CmdlineOperations implements CmdlineInterface {
 		// add all file names from verification file
 		log.fine(format("Checking [%s]", verificationFile.getName()));
 		VerificationFileReader parser = new VerificationFileReader(createTextReader(verificationFile), type.getFormat());
-		boolean status = true;
+		List<Entry<File, String>> entries = new ArrayList<Entry<File, String>>();
 
 		try {
 			while (parser.hasNext()) {
-				try {
-					Entry<File, String> it = parser.next();
+				entries.add(parser.next());
+			}
+		} finally {
+			parser.close();
+		}
 
+		// hash several files at the same time and report them in the order of the verification file
+		boolean status = true;
+		ExecutorService threadPool = newHashThreadPool(entries.size());
+
+		try {
+			List<Future<String>> hashes = new ArrayList<Future<String>>();
+			for (Entry<File, String> it : entries) {
+				hashes.add(threadPool.submit(() -> computeHash(new File(root, it.getKey().getPath()), type)));
+			}
+
+			for (int i = 0; i < entries.size(); i++) {
+				Entry<File, String> it = entries.get(i);
+				try {
 					File file = new File(root, it.getKey().getPath()).getAbsoluteFile();
-					String current = computeHash(new File(root, it.getKey().getPath()), type);
+					String current = await(hashes.get(i));
 					log.info(format("%s %s", current, file));
 
 					if (current.compareToIgnoreCase(it.getValue()) != 0) {
@@ -1278,24 +1347,36 @@ public class CmdlineOperations implements CmdlineInterface {
 				}
 			}
 		} finally {
-			parser.close();
+			threadPool.shutdownNow();
 		}
 
 		return status;
+	}
+
+	/**
+	 * Hashing is limited by the disk as much as by the processor, so only a few files are read at the same time (like in the SFV panel)
+	 */
+	private static ExecutorService newHashThreadPool(int files) {
+		return newWorkerThreadPool(Math.min(files, (int) Math.round(Math.sqrt(getPreferredThreadPoolSize()))));
 	}
 
 	private void compute(File root, Collection<File> files, File outputFile, HashType hashType, Charset encoding) throws IOException, Exception {
 		// compute hashes recursively and write to file
 		VerificationFileWriter out = new VerificationFileWriter(outputFile, hashType.getFormat(), encoding != null ? encoding : UTF_8);
 
-		try {
-			for (File it : files) {
-				if (it.isHidden() || VERIFICATION_FILES.accept(it)) {
-					continue;
-				}
+		// hash several files at the same time and write them in the given order
+		List<File> hashFiles = filter(files, f -> !f.isHidden() && !VERIFICATION_FILES.accept(f));
+		ExecutorService threadPool = newHashThreadPool(hashFiles.size());
 
-				String relativePath = VerificationFileWriter.getRelativePath(it, outputFile.getAbsoluteFile().getParentFile()); // relative to the verification file
-				String hash = computeHash(it, hashType);
+		try {
+			List<Future<String>> hashes = new ArrayList<Future<String>>();
+			for (File it : hashFiles) {
+				hashes.add(threadPool.submit(() -> computeHash(it, hashType)));
+			}
+
+			for (int i = 0; i < hashFiles.size(); i++) {
+				String relativePath = VerificationFileWriter.getRelativePath(hashFiles.get(i), outputFile.getAbsoluteFile().getParentFile()); // relative to the verification file
+				String hash = await(hashes.get(i));
 				log.info(format("%s %s", hash, relativePath));
 
 				out.write(relativePath, hash);
@@ -1304,6 +1385,7 @@ public class CmdlineOperations implements CmdlineInterface {
 			outputFile.deleteOnExit(); // delete only partially written files
 			throw e;
 		} finally {
+			threadPool.shutdownNow();
 			out.close();
 		}
 	}
