@@ -55,6 +55,7 @@ import dev.davamu.filebotpro.RenameAction;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.EmbeddedTags;
+import dev.davamu.filebotpro.media.MatroskaSubtitles;
 import dev.davamu.filebotpro.media.MatroskaTracks;
 import dev.davamu.filebotpro.platform.mac.FinderTags;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
@@ -101,6 +102,12 @@ public class PostProcess {
 		 * Internet shortcut to the movie or series page
 		 */
 		url,
+
+		/**
+		 * Save the text subtitles inside mkv files as files next to the video (mkvextract), see {@link MatroskaSubtitles},
+		 * does not need metadata (before srt, which converts them)
+		 */
+		subtitles,
 
 		/**
 		 * Convert subtitle files (the renamed subtitles and the subtitles next to renamed videos) to SubRip / UTF-8, does
@@ -186,7 +193,7 @@ public class PostProcess {
 		 * @return true if the feature only applies to files with xattr metadata from a previous rename
 		 */
 		public boolean needsMetadata() {
-			return this != srt && this != tracks && this != finder && this != touch && this != chmod && this != extras && this != prune && !isRemote();
+			return this != subtitles && this != srt && this != tracks && this != finder && this != touch && this != chmod && this != extras && this != prune && !isRemote();
 		}
 
 		/**
@@ -320,7 +327,8 @@ public class PostProcess {
 		long done = 0;
 
 		for (Feature feature : steps) {
-			List<File> selection = selections.get(feature);
+			// subtitles that an earlier step has written are converted as well
+			List<File> selection = feature == Feature.srt ? getSubtitleFiles(existing) : selections.get(feature);
 			if (selection.isEmpty()) {
 				continue;
 			}
@@ -390,6 +398,9 @@ public class PostProcess {
 				case metadata:
 					writeEmbeddedTags(file);
 					break;
+				case subtitles:
+					extractSubtitles(file, options.getDefines());
+					break;
 				case srt:
 					convertSubtitles(file);
 					break;
@@ -449,6 +460,21 @@ public class PostProcess {
 			}
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, cause(String.format("[tracks] Failed to update [%s]", file), e));
+		}
+	}
+
+	private static void extractSubtitles(File file, Map<String, String> defines) {
+		if (!EmbeddedTags.isMatroska(file)) {
+			return;
+		}
+
+		try {
+			Map<MatroskaSubtitles.Track, File> subtitles = MatroskaSubtitles.plan(file, MatroskaSubtitles.read(file), LibraryRefresh.values(defines, MatroskaSubtitles.LANGUAGE));
+			for (File subtitle : MatroskaSubtitles.extract(file, subtitles)) {
+				log.info(String.format("[subtitles] Extract [%s] from [%s]", subtitle.getName(), file));
+			}
+		} catch (Exception e) {
+			log.log(Level.WARNING, e, cause(String.format("[subtitles] Failed to extract subtitles from [%s]", file), e));
 		}
 	}
 

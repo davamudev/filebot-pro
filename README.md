@@ -93,7 +93,7 @@ data sources is shown in the app under **Help → About FileBot Pro**. Keys can 
 |---|---|---|---|---|
 | MediaInfo | `{vf}`, `{af}`, `{resolution}`, … | `./gradlew downloadNativeTools` | `brew install libmediainfo` | `apt install libmediainfo0v5` |
 | fpcalc | AcoustID music matching | `./gradlew downloadNativeTools` | `brew install chromaprint` | `apt install libchromaprint-tools` |
-| mkvpropedit, AtomicParsley | `--apply metadata` (tags and cover in mkv and mp4 files) | `./gradlew downloadNativeTools` | `brew install mkvtoolnix atomicparsley` | `apt install mkvtoolnix atomicparsley` |
+| mkvpropedit, mkvextract, AtomicParsley | `--apply metadata` (tags and cover in mkv and mp4 files), `--apply tracks` and `--apply subtitles` | `./gradlew downloadNativeTools` | `brew install mkvtoolnix atomicparsley` | `apt install mkvtoolnix atomicparsley` |
 
 On Windows, downloaded tools are bundled by the next `portableZip` / `jpackage`. On Linux the `.deb` / `.rpm` packages recommend them, so `apt` / `dnf` install them automatically.
 

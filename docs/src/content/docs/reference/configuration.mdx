@@ -44,10 +44,10 @@ sources are credited in the app under **Help → About FileBot Pro**.
 | MediaInfo | [media properties](/formats/bindings/#media-properties) and the **MediaInfo** tab | Included | `brew install libmediainfo` | `apt install libmediainfo0v5` |
 | fpcalc | AcoustID music matching | Included | `brew install chromaprint` | `apt install libchromaprint-tools` |
 | 7-Zip | Archives | Included | Included | Included |
-| mkvpropedit, AtomicParsley | `--apply metadata` (tags and cover in mkv and mp4 files) | Included | `brew install mkvtoolnix atomicparsley` | `apt install mkvtoolnix atomicparsley` |
+| mkvpropedit, mkvextract, AtomicParsley | `--apply metadata` (tags and cover in mkv and mp4 files), `--apply tracks` and `--apply subtitles` | Included | `brew install mkvtoolnix atomicparsley` | `apt install mkvtoolnix atomicparsley` |
 | ffprobe, 7z, unrar | Optional alternatives | `PATH` | Homebrew | package manager |
 
-The `.deb` and `.rpm` packages install MediaInfo, fpcalc, mkvpropedit and AtomicParsley as recommended packages. On
+The `.deb` and `.rpm` packages install MediaInfo, fpcalc, mkvpropedit, mkvextract and AtomicParsley as recommended packages. On
 Fedora they are `libmediainfo`, `chromaprint-tools`, `mkvtoolnix` and `AtomicParsley`.
 
 Tools are searched in the `native` folder of the application, the `native` folder of the

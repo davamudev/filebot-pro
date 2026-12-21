@@ -30,7 +30,7 @@ public final class MatroskaTracks {
 	public static final String NONE = "none";
 
 	// subtitle tracks that only translate the parts in a foreign language say so in their name
-	private static final Pattern FORCED = Pattern.compile("\\bforced\\b|\\bforzad[oa]s?\\b|\\bforc[ée]s?\\b|\\bzwangs", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+	static final Pattern FORCED = Pattern.compile("\\bforced\\b|\\bforzad[oa]s?\\b|\\bforc[ée]s?\\b|\\bzwangs", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
 	/**
 	 * Audio or subtitle track as the file has it

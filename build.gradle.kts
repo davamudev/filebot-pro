@@ -554,15 +554,19 @@ abstract class DownloadNativeTools : DefaultTask() {
         val folder = outputDir.get().asFile
         folder.mkdirs()
 
-        archives.get().forEach { (url, file) ->
-            var found = false
+        archives.get().forEach { (url, names) ->
+            // one archive may hold several tools, e.g. mkvpropedit.exe,mkvextract.exe
+            val wanted = names.split(',')
+            val file = wanted.first()
+            val found = mutableSetOf<String>()
             val downloaded = Downloads.downloadVerified(url, checksums.get().getValue(url), logger)
             downloaded.inputStream().use { input ->
                 ZipInputStream(input).use { zip ->
                     generateSequence { zip.nextEntry }.forEach { entry ->
                         val name = entry.name.substringAfterLast('/')
+                        val tool = wanted.firstOrNull { name.equals(it, ignoreCase = true) }
                         val target = when {
-                            name.equals(file, ignoreCase = true) -> File(folder, file).also { found = true }
+                            tool != null -> File(folder, tool).also { found.add(tool) }
                             name.contains("license", ignoreCase = true) || name.startsWith("COPYING") -> File(folder, "licenses/${file.substringBeforeLast('.')}-$name")
                             else -> null
                         }
@@ -574,8 +578,8 @@ abstract class DownloadNativeTools : DefaultTask() {
                 }
             }
             downloaded.delete()
-            if (!found) {
-                throw GradleException("$file not found in $url")
+            if (found.size < wanted.size) {
+                throw GradleException("${wanted - found} not found in $url")
             }
         }
 
@@ -591,15 +595,15 @@ abstract class DownloadNativeTools : DefaultTask() {
 
 tasks.register<DownloadNativeTools>("downloadNativeTools") {
     group = "distribution"
-    description = "Downloads MediaInfo, fpcalc, mkvpropedit and AtomicParsley for Windows (x64 or arm64) into build/native/windows."
+    description = "Downloads MediaInfo, fpcalc, mkvpropedit, mkvextract and AtomicParsley for Windows (x64 or arm64) into build/native/windows."
     // MediaInfo.dll is loaded into the Java process and must match its architecture, the command-line tools are x64 only
     // and run through x64 emulation on Windows 11 arm64
     val mediaInfoArch = if (platformArch == "arm64") "ARM64" else "x64"
     archives.put("https://mediaarea.net/download/binary/libmediainfo0/26.10/MediaInfo_DLL_26.10_Windows_${mediaInfoArch}_WithoutInstaller.zip", "MediaInfo.dll")
     archives.put("https://github.com/acoustid/chromaprint/releases/download/v1.6.1/chromaprint-fpcalc-1.6.1-windows-x86_64.zip", "fpcalc.exe")
     files.put("https://raw.githubusercontent.com/acoustid/chromaprint/v1.6.1/LICENSE.md", "licenses/fpcalc-LICENSE.md")
-    // optional tools for --apply metadata (Matroska tags and MP4 atoms)
-    archives.put("https://mkvtoolnix.download/windows/releases/102.0/mkvtoolnix-64-bit-102.0.zip", "mkvpropedit.exe")
+    // optional tools for --apply metadata (Matroska tags and MP4 atoms) and --apply subtitles
+    archives.put("https://mkvtoolnix.download/windows/releases/102.0/mkvtoolnix-64-bit-102.0.zip", "mkvpropedit.exe,mkvextract.exe")
     archives.put("https://github.com/wez/atomicparsley/releases/download/20240608.083822.1ed9031/AtomicParsleyWindows.zip", "AtomicParsley.exe")
     files.put("https://raw.githubusercontent.com/wez/atomicparsley/20240608.083822.1ed9031/COPYING", "licenses/AtomicParsley-COPYING")
     outputDir = layout.buildDirectory.dir("native/windows")

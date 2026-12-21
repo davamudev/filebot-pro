@@ -44,6 +44,7 @@ public final class NativeLibraries {
 		setExecutableProperty("dev.davamu.filebotpro.archive.7z", "7z", folders);
 		setExecutableProperty("dev.davamu.filebotpro.archive.unrar", "unrar", folders);
 		setExecutableProperty("dev.davamu.filebotpro.media.mkvpropedit", "mkvpropedit", folders);
+		setExecutableProperty("dev.davamu.filebotpro.media.mkvextract", "mkvextract", folders);
 		setExecutableProperty("dev.davamu.filebotpro.media.AtomicParsley", "AtomicParsley", folders);
 
 		debug.fine(() -> "Native search path: " + folders);
