@@ -67,6 +67,7 @@ import dev.davamu.filebotpro.vfs.FileInfo;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
+import dev.davamu.filebotpro.web.NameAssistant;
 import dev.davamu.filebotpro.web.SearchResult;
 import dev.davamu.filebotpro.web.SeriesInfo;
 import dev.davamu.filebotpro.web.SimpleDate;
@@ -357,6 +358,9 @@ public class MediaDetection {
 		// strict series name matcher for recognizing 1x01 patterns
 		SeriesNameMatcher strictSeriesNameMatcher = getSeriesNameMatcher(true);
 
+		// names from metadata, nfo files and known patterns, and whether the index knows the exact name
+		boolean known = unids.size() > 0;
+
 		// cross-reference known series names against file structure
 		Set<String> indexMatches = new HashSet<String>();
 		try {
@@ -409,10 +413,20 @@ public class MediaDetection {
 			} else {
 				// trust terms matched by 0-stance
 				unids.addAll(matches);
+				known = true;
 			}
 			indexMatches.addAll(matches);
 		} catch (Exception e) {
 			debug.warning("Failed to match folder structure: " + e);
+		}
+
+		// nothing known for sure (metadata, nfo files, the exact name in the series index): before guessing from similar names and common words, ask the
+		// file name assistant, if it is turned on
+		if (!known) {
+			List<String> assisted = assistedQueries(files, NameAssistant.Kind.episode);
+			if (assisted.size() > 0) {
+				return assisted;
+			}
 		}
 
 		// match common word sequence and clean detected word sequence from unwanted elements
@@ -464,6 +478,25 @@ public class MediaDetection {
 		List<String> querySet = dropTruncatedIndexMatches(getUniqueQuerySet(unids, queries), indexMatches);
 		debug.finest(format("Query Series => %s", querySet));
 		return querySet;
+	}
+
+	/**
+	 * Titles that the file name assistant proposes for files that nothing else recognized. They are only queries: the online database decides the match.
+	 */
+	private static List<String> assistedQueries(Collection<File> files, NameAssistant.Kind kind) {
+		Optional<NameAssistant> assistant = NameAssistant.get();
+		if (assistant.isEmpty()) {
+			return new ArrayList<String>();
+		}
+
+		Set<String> queries = new LinkedHashSet<String>();
+		assistant.get().identify(new ArrayList<File>(files)).forEach((file, guess) -> {
+			if (guess.kind() == kind) {
+				log.fine(format("Assistant: [%s] may be [%s]", file.getName(), guess.getQuery()));
+				queries.add(kind == NameAssistant.Kind.episode ? guess.title() : guess.getQuery());
+			}
+		});
+		return new ArrayList<String>(queries);
 	}
 
 	/**
@@ -651,6 +684,18 @@ public class MediaDetection {
 		if (movieNameMatches.size() > 0) {
 			options.addAll(movieNameMatches);
 			return sortMoviesBySimilarity(options, terms);
+		}
+
+		// nothing known for sure (metadata, ids, the exact name in the movie index): before guessing from similar names and the words of the file name, ask
+		// the file name assistant, if it is turned on
+		if (options.isEmpty() && service != null) {
+			List<String> assisted = assistedQueries(singleton(movieFile), NameAssistant.Kind.movie);
+			if (assisted.size() > 0) {
+				List<Movie> results = queryMovieByFileName(assisted, service, locale);
+				if (results.size() > 0) {
+					return sortMoviesBySimilarity(results, new LinkedHashSet<String>(assisted));
+				}
+			}
 		}
 
 		if (movieNameMatches.isEmpty()) {

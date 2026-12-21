@@ -42,3 +42,7 @@ omdb =
 
 # Google Geocoding API (location of photos), billed to the Google Cloud account that owns the key
 google.geocode =
+
+# Claude API key for the file name assistant (titles of files that are not recognized), billed to the Anthropic account
+# that owns the key, see https://platform.claude.com/settings/keys
+anthropic =

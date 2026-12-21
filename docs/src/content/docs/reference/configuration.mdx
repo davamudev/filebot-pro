@@ -13,13 +13,14 @@ AniDB is queried over plain HTTP (its API offers no HTTPS), so the registered cl
 unencrypted: do not rely on AniDB data on untrusted networks. The OpenSubtitles password is stored base64 encoded
 (not encrypted) outside Windows, so in Docker and on a Synology NAS keep the data folder private.
 
-Two sources tie their quota, licensing or billing to the person who uses them, so they are never embedded and need
+Three services tie their quota, licensing or billing to the person who uses them, so they are never embedded and need
 your own key:
 
 | Source | Key | Get one at |
 | --- | --- | --- |
 | OMDb (IMDb ratings) | `omdb` | [omdbapi.com](https://www.omdbapi.com/apikey.aspx) |
 | Google Geocoding (photo locations) | `google.geocode` | [Google Cloud](https://developers.google.com/maps/documentation/geocoding) |
+| Claude (the [file name assistant](#file-name-assistant)) | `anthropic` | [Claude Console](https://platform.claude.com/settings/keys) |
 
 To add one, create `api-keys.properties` in the [user data folder](#user-data) with one line per key and restart
 FileBot Pro:
@@ -39,6 +40,21 @@ for what is sent to each service.
 
 This product uses the TMDB API but is not endorsed or certified by [TMDB](https://www.themoviedb.org). All data
 sources are credited in the app under **Help → About FileBot Pro**.
+
+## File name assistant
+
+For file names that FileBot Pro does not recognize, Claude can say which movie or series they are. It is off by
+default. To turn it on, add your `anthropic` key under **Help** › **Preferences…** › **API keys** and check **Ask Claude
+about names that are not recognized** under **Matching** (or start with `-Ddev.davamu.filebotpro.assistant=true`).
+
+- It is only asked when neither stored metadata nor the exact name in the bundled lists says what a file is, before
+  FileBot Pro guesses from similar names. What it proposes is a search: the online database still decides the match,
+  and strict matching works as usual.
+- It receives the names of those files and of their folder, nothing else. See [Privacy](/reference/privacy/).
+- It uses Claude Haiku 5.5, which costs a fraction of a cent per batch of 20 names. Answers are cached, so the same file
+  is never asked about twice. `-Ddev.davamu.filebotpro.assistant.model=` picks another model and
+  `-Ddev.davamu.filebotpro.assistant.url=` another address that speaks the Claude API.
+- If the key is not accepted or the service cannot be reached, the files go on without it and one warning says why.
 
 ## Native tools
 

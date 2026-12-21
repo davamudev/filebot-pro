@@ -16,13 +16,14 @@ viajan en claro: no te fíes de los datos de AniDB en redes no confiables.
 La contraseña de OpenSubtitles se guarda en base64 (sin cifrar) fuera de Windows, así que en Docker y en un NAS
 Synology mantén privada la carpeta de datos.
 
-Dos fuentes vinculan su cuota, licencia o facturación a quien las usa, así que nunca se incluyen y necesitan tu propia
-clave:
+Tres servicios vinculan su cuota, licencia o facturación a quien los usa, así que nunca se incluyen y necesitan tu
+propia clave:
 
 | Fuente | Clave | Dónde conseguirla |
 | --- | --- | --- |
 | OMDb (valoraciones de IMDb) | `omdb` | [omdbapi.com](https://www.omdbapi.com/apikey.aspx) |
 | Google Geocoding (ubicación de las fotos) | `google.geocode` | [Google Cloud](https://developers.google.com/maps/documentation/geocoding) |
+| Claude (el [asistente de nombres](#asistente-de-nombres)) | `anthropic` | [Claude Console](https://platform.claude.com/settings/keys) |
 
 Para añadir una, crea `api-keys.properties` en la [carpeta de datos](#datos-de-usuario) con una línea por clave y
 reinicia FileBot Pro:
@@ -43,6 +44,22 @@ FileBot Pro usa Trakt, pero Trakt no lo respalda ni lo certifica ([Trakt](https:
 
 Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica ([TMDB](https://www.themoviedb.org)).
 Todas las fuentes de datos aparecen en la aplicación en **Help → About FileBot Pro**.
+
+## Asistente de nombres
+
+Para los nombres de archivo que FileBot Pro no reconoce, Claude puede decir qué película o serie son. Viene
+desactivado. Para activarlo, añade tu clave `anthropic` en **Ayuda** › **Preferencias…** › **Claves API** y marca
+**Preguntar a Claude por los nombres que no se reconocen** en **Emparejado** (o arranca con
+`-Ddev.davamu.filebotpro.assistant=true`).
+
+- Solo se le pregunta cuando ni los metadatos guardados ni el nombre exacto de las listas incluidas dicen qué es un
+  archivo, antes de que FileBot Pro adivine por nombres parecidos. Lo que propone es una búsqueda: la base de datos en
+  línea sigue decidiendo la coincidencia, y el emparejamiento estricto funciona como siempre.
+- Recibe los nombres de esos archivos y de su carpeta, nada más. Consulta [Privacidad](/es/reference/privacy/).
+- Usa Claude Haiku 5.5, que cuesta una fracción de céntimo por cada tanda de 20 nombres. Las respuestas se guardan en
+  caché, así que nunca pregunta dos veces por el mismo archivo. `-Ddev.davamu.filebotpro.assistant.model=` elige otro
+  modelo y `-Ddev.davamu.filebotpro.assistant.url=` otra dirección que hable la API de Claude.
+- Si la clave no se acepta o no se llega al servicio, los archivos siguen sin él y un aviso dice por qué.
 
 ## Herramientas nativas
 

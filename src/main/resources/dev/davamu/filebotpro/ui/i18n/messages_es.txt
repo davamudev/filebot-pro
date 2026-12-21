@@ -1629,6 +1629,27 @@ Usar las listas incluidas de películas y series
 Recognizes titles in file names without going online.
 Reconoce títulos en los nombres de archivo sin conexión.
 
+Ask Claude about names that are not recognized
+Preguntar a Claude por los nombres que no se reconocen
+
+Sends the names of those files and of their folder to Anthropic. Needs your own Anthropic key under API keys.
+Envía a Anthropic los nombres de esos archivos y de su carpeta. Necesita tu propia clave de Anthropic en Claves API.
+
+For the file name assistant (Claude). Personal: no key is included.
+Para el asistente de nombres (Claude). Personal: no hay clave incluida.
+
+The Anthropic API key was not accepted: check the anthropic key in the API keys
+La clave de la API de Anthropic no se ha aceptado: revisa la clave anthropic en Claves API
+
+The Anthropic API asks to slow down: files that were not recognized are left as they are
+La API de Anthropic pide ir más despacio: los archivos que no se han reconocido se quedan como están
+
+The file name assistant failed (%d): %s
+El asistente de nombres ha fallado (%d): %s
+
+The file name assistant could not reach the Anthropic API: %s
+El asistente de nombres no ha podido conectar con la API de Anthropic: %s
+
 Media parser
 Lector de medios
 

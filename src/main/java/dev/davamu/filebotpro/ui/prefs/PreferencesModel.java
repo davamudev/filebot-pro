@@ -45,6 +45,7 @@ public class PreferencesModel {
 				Option.folder("dev.davamu.filebotpro.xattr.store", "Keep that data in a folder", "For disks that cannot store data on files. Empty: on the files themselves."), //
 				Option.on("useMediaParser", OFF, "Read the media properties of files", "Resolution, codecs and duration, for formats and for telling movies and episodes apart."), //
 				Option.on("useLocalIndex", OFF, "Use the bundled lists of movies and series", "Recognizes titles in file names without going online."), //
+				Option.off(dev.davamu.filebotpro.web.NameAssistant.ENABLED, "true", "Ask Claude about names that are not recognized", "Sends the names of those files and of their folder to Anthropic. Needs your own Anthropic key under API keys."), //
 				Option.choice("dev.davamu.filebotpro.media.parser", "Media parser", "MediaInfo is included; ffprobe needs FFmpeg to be installed.", "", "MediaInfo", "ffprobe", "ffprobe"), //
 				Option.number("Threads for formatting new names", "Empty: one per processor, at most four.", "parallelism"), //
 				Option.number("Threads for checksums and lookups", "Empty: one per processor.", "threadPool"));
@@ -58,7 +59,8 @@ public class PreferencesModel {
 				Option.apiKey("opensubtitles", "OpenSubtitles", "opensubtitles.com › API consumers"), //
 				Option.apiKey("trakt.id", "Trakt", "Client ID of an application at trakt.tv › Settings › Your API apps"), //
 				Option.apiKey("omdb", "OMDb", "omdbapi.com › API key. Personal: no key is included."), //
-				Option.apiKey("google.geocode", "Google Geocoding", "For the place names of photos. Personal: no key is included."));
+				Option.apiKey("google.geocode", "Google Geocoding", "For the place names of photos. Personal: no key is included."), //
+				Option.apiKey(dev.davamu.filebotpro.web.NameAssistant.API_KEY, "Anthropic", "For the file name assistant (Claude). Personal: no key is included."));
 
 		section("Network", //
 				Option.text("Proxy server", "Host name or address. Empty: the proxy settings of your system.", "http.proxyHost", "https.proxyHost"), //
