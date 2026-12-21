@@ -6,6 +6,7 @@ import static dev.davamu.filebotpro.ui.ThemeSupport.*;
 
 import java.awt.Component;
 import java.awt.event.ActionListener;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.logging.Level;
 
@@ -95,10 +96,12 @@ public class ActionPopup extends JPopupMenu {
 		// close popup when action is triggered
 		link.addActionListener(closeListener);
 
-		// keyboard shortcut hint (e.g. number keys for presets)
+		// keyboard shortcut hint (e.g. number keys for presets, Ctrl+C)
 		KeyStroke key = (KeyStroke) a.getValue(Action.ACCELERATOR_KEY);
 		if (key != null) {
-			JLabel hint = createLabel(KeyEvent.getKeyText(key.getKeyCode()));
+			String modifiers = InputEvent.getModifiersExText(key.getModifiers());
+			String keyText = KeyEvent.getKeyText(key.getKeyCode());
+			JLabel hint = createLabel(modifiers.isEmpty() ? keyText : modifiers + "+" + keyText);
 			hint.setForeground(getPassiveColor());
 			actionPanel.add(link, "gapx 12px 6px, growx");
 			actionPanel.add(hint, "gapx 6px 12px, wrap");

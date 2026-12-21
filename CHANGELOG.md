@@ -46,6 +46,7 @@ All notable changes to FileBot Pro.
 
 - Series whose title starts like another known series (e.g. "La casa de empeños") are no longer searched by the shorter name.
 - The media properties of a file are read from the cache again instead of from the file on every run.
+- Rename panel: the shortcuts in the menu of a file show their modifier key, e.g. Ctrl+O instead of O.
 
 ## [1.5.0] - 2026-11-26
 
