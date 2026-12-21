@@ -43,6 +43,7 @@ import dev.davamu.filebotpro.ui.PanelBuilder;
 import dev.davamu.filebotpro.ui.SinglePanelFrame;
 import dev.davamu.filebotpro.ui.UpdateDialog;
 import dev.davamu.filebotpro.ui.WelcomeDialog;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.list.ListPanel;
 import dev.davamu.filebotpro.ui.i18n.Translator;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
@@ -320,6 +321,9 @@ public class Main {
 
 		// the interface in the language of the user
 		Translator.install();
+
+		// windows grow if their content does not fit (e.g. longer texts in another language)
+		WindowFit.install();
 
 		// start standard frame or single panel frame
 		List<PanelBuilder> panels = args.getPanelBuilders();
