@@ -1,0 +1,54 @@
+---
+title: Privacy
+description: What FileBot Pro sends to online services, what it keeps on your computer and how to turn each part off.
+---
+
+FileBot Pro runs on your computer. It has no account of its own, no server of its own and no telemetry: nobody
+collects statistics about how you use it. This page lists everything it sends over the network, and only when you use
+the feature that needs it.
+
+## What stays on your computer
+
+Settings, presets, the rename history, logs and caches are stored in the
+[user data folder](/reference/configuration/#user-data). The passwords and sessions of OpenSubtitles and Trakt are
+stored in the preferences of your user account, encrypted with your Windows account on Windows. **Help → Save
+diagnostic report…** writes a zip file on your computer and sends nothing. You decide whether to share it.
+
+## What is sent, and to whom
+
+| When | Service | What is sent |
+| --- | --- | --- |
+| Matching movies, series, anime or music | The database you choose: TheMovieDB, TheTVDB, TVmaze, AniDB, AniList, Kitsu, OMDb, MusicBrainz | The title, year or episode numbers found in the file name, or an id |
+| Music matching with AcoustID | AcoustID | An audio fingerprint computed from the file |
+| Subtitles | OpenSubtitles | A hash and the size of the video file, or its title, and your login if you have signed in |
+| Artwork | TheMovieDB, TheTVDB, Fanart.tv | The id of the matched movie or series |
+| Photo locations | Google Geocoding, only with your own key | The GPS position stored in the photo |
+| Trakt collection | Trakt | The ids, titles, seasons and episode numbers of what you rename, only when you sign in and ask for it |
+| `--apply refresh` and `--apply notify` | The servers and services you configure | The names of the renamed files |
+| Update check | GitHub | A request for the latest version number |
+| Detection data updates | GitHub | A request for the latest indexes, about once a week |
+
+Each service handles these requests under its own privacy policy. Requests include the name and version of the
+application in the user agent and, like any connection, your IP address.
+
+## Turning things off
+
+- **Update check:** **Help → Check for updates at startup**, or `-Dapplication.update=skip`.
+- **Detection data updates:** **Help → Update detection data weekly**, or `-Dapplication.data.update=skip`.
+- **Trakt:** sign out in **Help → Preferences… → Trakt**, or with `filebot-pro -script fn:trakt --def logout=y`. Signing
+  out also ends the session at Trakt. You can revoke access at any time under
+  [trakt.tv › Settings › Connected apps](https://trakt.tv/oauth/authorized_applications) as well.
+- **OpenSubtitles:** sign out in **Help → Preferences… → OpenSubtitles**.
+- Everything else only happens when you use the feature.
+
+## Third-party services
+
+FileBot Pro uses Trakt but is not endorsed or certified by Trakt. This product uses the TMDB API but is not endorsed
+or certified by [TMDB](https://www.themoviedb.org). All data sources are credited in the app under **Help → About
+FileBot Pro**.
+
+## Questions
+
+FileBot Pro is open source, so you can check all of the above in the
+[source code](https://github.com/davamudev/filebot-pro). For questions about privacy, open an
+[issue](https://github.com/davamudev/filebot-pro/issues).

@@ -85,6 +85,8 @@ cp api-keys.properties.example api-keys.properties   # git-ignored, then fill in
 
 TVmaze, AniList, Kitsu, MusicBrainz and local metadata need no key. `omdb` and `google.geocode` are never embedded, because their quota, licensing or billing is tied to the key: users who want these services add their own key at runtime.
 
+FileBot Pro uses Trakt but is not endorsed or certified by [Trakt](https://trakt.tv). What the app sends to each service is listed in the [privacy policy](https://filebotpro.davamu.dev/reference/privacy/).
+
 This product uses the TMDB API but is not endorsed or certified by [TMDB](https://www.themoviedb.org). The attribution of all
 data sources is shown in the app under **Help → About FileBot Pro**. Keys can be overridden without rebuilding, in this order: `-Dapikey.<name>=…`, the `FILEBOT_PRO_APIKEY_<NAME>` environment variable (also read at build time), or `api-keys.properties` in the user data folder.
 
