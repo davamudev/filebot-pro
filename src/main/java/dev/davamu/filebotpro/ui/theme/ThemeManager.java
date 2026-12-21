@@ -37,7 +37,11 @@ public final class ThemeManager {
 
 	private static final PreferencesEntry<String> preference = Settings.forPackage(ThemeManager.class).entry("theme").defaultValue(Theme.System.name());
 
+	private static final PreferencesEntry<String> accentPreference = Settings.forPackage(ThemeManager.class).entry("accent").defaultValue(Accent.Orange.name());
+
 	private static final List<Runnable> listeners = new CopyOnWriteArrayList<Runnable>();
+
+	private static Accent accent = Accent.Orange;
 
 	private static Theme theme = Theme.System;
 	private static boolean dark = false;
@@ -56,6 +60,10 @@ public final class ThemeManager {
 
 		// MigLayout platform paddings are meant for native look and feels and would clip FlatLaf components by a pixel or two
 		SwingComponentWrapper.setVisualPaddingEnabled(false);
+
+		// the shades of the accent color are variables of the theme files
+		accent = getInitialAccent();
+		FlatLaf.setGlobalExtraDefaults(accent.getDefaults());
 
 		theme = getInitialTheme();
 		apply(false);
@@ -111,8 +119,31 @@ public final class ThemeManager {
 		return Theme.forName(preference.getValue());
 	}
 
+	private static Accent getInitialAccent() {
+		String override = System.getProperty("dev.davamu.filebotpro.accent");
+		return Accent.forName(override != null ? override : accentPreference.getValue());
+	}
+
 	public static Theme getTheme() {
 		return theme;
+	}
+
+	public static Accent getAccent() {
+		return accent;
+	}
+
+	public static void setAccent(Accent a) {
+		if (a == accent) {
+			return;
+		}
+
+		accent = a;
+		accentPreference.setValue(a.name());
+		FlatLaf.setGlobalExtraDefaults(a.getDefaults());
+
+		// load the theme again with the new shades
+		reapply();
+		listeners.forEach(Runnable::run);
 	}
 
 	public static boolean isDark() {
@@ -161,9 +192,21 @@ public final class ThemeManager {
 		apply(resolveDark(), animate);
 	}
 
+	private static void reapply() {
+		apply(dark, true, true);
+	}
+
 	private static void apply(boolean darkMode, boolean animate) {
+		apply(darkMode, animate, false);
+	}
+
+	/**
+	 * @param force
+	 *            load the look and feel again even if light or dark stays the same (e.g. another accent color)
+	 */
+	private static void apply(boolean darkMode, boolean animate, boolean force) {
 		boolean installed = UIManager.getLookAndFeel() instanceof FlatLaf;
-		if (installed && darkMode == dark) {
+		if (installed && darkMode == dark && !force) {
 			return;
 		}
 
@@ -194,7 +237,9 @@ public final class ThemeManager {
 			}
 		}
 
-		listeners.forEach(Runnable::run);
+		if (!force) {
+			listeners.forEach(Runnable::run);
+		}
 	}
 
 	private static boolean hasVisibleWindow() {
