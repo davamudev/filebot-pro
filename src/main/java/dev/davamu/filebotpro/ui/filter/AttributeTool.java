@@ -73,6 +73,10 @@ class AttributeTool extends Tool<TableModel> {
 			if (feature == Feature.extras || feature == Feature.prune) {
 				continue;
 			}
+			// media servers and notification services are set up with --def on the command line
+			if (feature.isRemote()) {
+				continue;
+			}
 			// Finder tags only exist on macOS
 			if (feature == Feature.finder && !Platform.isMac()) {
 				continue;

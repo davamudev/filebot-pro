@@ -451,7 +451,7 @@ public class ArgumentBean {
 	}
 
 	public PostProcess.Options getPostProcessOptions() throws Exception {
-		PostProcess.Options options = new PostProcess.Options();
+		PostProcess.Options options = new PostProcess.Options().setDefines(defines);
 		for (String it : apply) {
 			if (ApplyOptionHandler.isCustomAction(it)) {
 				// e.g. --apply "{ f -> println f }" or --apply apply.groovy

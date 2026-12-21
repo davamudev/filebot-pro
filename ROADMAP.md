@@ -26,6 +26,7 @@
 | ✅ | **Suggestions in the format editor** | Inside `{ }` the editor suggests every binding with its description and an example, and the usual functions after a dot (`Ctrl`+`Space`) |
 | ✅ | **Diagnostic report** | **Help** › **Save diagnostic report…** and `filebot-pro -diagnostics` save versions, native tools and the recent logs in one zip file, without keys, passwords or the home folder path |
 | ✅ | **Notification when a rename is done** | A rename that takes longer than ten seconds asks for attention in the taskbar or dock and shows a system notification if the window is not in front (`-Dapplication.notify=false` turns it off) |
+| ✅ | **Media servers and notifications for any command** | `--apply refresh` (Plex, Kodi, Emby, Jellyfin) and `--apply notify` (ntfy, Gotify, Discord, Telegram, Pushover, webhook), set up with `--def` like in `fn:amc` |
 | ✅ | **Log rotation** | `--log-file` and `error.log` start over at 10 MB and keep three old files (`-Ddev.davamu.filebotpro.logging.file.limit` / `.count`) |
 | ✅ | **Faster lists and batches** | The Rename panel formats the new names on several threads (`-Dparallelism`); the command line looks up movies and computes checksums (`-check`) on several threads (`-DthreadPool`); lookups in the online databases go through one shared HTTP/2 client |
 

@@ -1,0 +1,236 @@
+package dev.davamu.filebotpro.cli;
+
+import static dev.davamu.filebotpro.Logging.*;
+import static java.nio.charset.StandardCharsets.*;
+
+import java.io.File;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.logging.Level;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import dev.davamu.filebotpro.web.WebRequest;
+
+/**
+ * Tell media servers to scan their library after files have been renamed (--apply refresh). The servers are given with --def, like in fn:amc:
+ *
+ * <pre>
+ * --def plex=host:token kodi=host emby=host:apikey jellyfin=host:apikey
+ * </pre>
+ *
+ * A server is host, host:port or a full address (http://host:port), followed by its token or API key. Several servers are separated by spaces or commas.
+ */
+public final class LibraryRefresh {
+
+	public static final List<String> SERVERS = List.of("plex", "kodi", "emby", "jellyfin");
+
+	private static final Pattern SERVER = Pattern.compile("(?:(https?)://)?([^:/\\s]+)(?::(\\d+))?(?::([^:\\s]+))?");
+
+	/**
+	 * Address of a server and its token or API key, if it needs one
+	 */
+	static class Server {
+
+		final String protocol;
+		final String host;
+		final int port;
+		final String token;
+
+		Server(String protocol, String host, int port, String token) {
+			this.protocol = protocol;
+			this.host = host;
+			this.port = port;
+			this.token = token;
+		}
+
+		/**
+		 * @param value
+		 *            [http(s)://]host[:port][:token]
+		 */
+		static Server parse(String value, boolean token, int httpPort, int httpsPort) {
+			Matcher m = SERVER.matcher(value.trim());
+			if (!m.matches()) {
+				throw new IllegalArgumentException("Illegal server: " + value);
+			}
+
+			// plain http for this computer and addresses in the local network, https for host names (the same rule as fn:amc)
+			String protocol = m.group(1) != null ? m.group(1) : httpsPort <= 0 || m.group(2).matches("localhost|[0-9.]+") ? "http" : "https";
+			String port = m.group(3);
+			String key = m.group(4);
+
+			// host:token is a token and not a port, unless the server needs no token
+			if (token && key == null && port != null) {
+				key = port;
+				port = null;
+			}
+
+			return new Server(protocol, m.group(2), port != null ? Integer.parseInt(port) : protocol.equals("https") ? httpsPort : httpPort, key);
+		}
+
+		URL url(String path) throws Exception {
+			return new URL(protocol, host, port, path);
+		}
+
+		@Override
+		public String toString() {
+			return host + ":" + port;
+		}
+	}
+
+	/**
+	 * @return number of servers that have been told to scan their library
+	 */
+	public static int refresh(Map<String, String> defines, Collection<File> files) {
+		int count = 0;
+
+		for (String name : SERVERS) {
+			for (String value : values(defines, name)) {
+				try {
+					switch (name) {
+					case "plex":
+						refreshPlex(Server.parse(value, true, 32400, 32400), files);
+						break;
+					case "kodi":
+						refreshKodi(Server.parse(value, false, 8080, 0));
+						break;
+					default:
+						refreshEmby(Server.parse(value, true, 8096, 8920));
+						break;
+					}
+					count++;
+				} catch (Exception e) {
+					log.log(Level.WARNING, e, cause(String.format("[refresh] Failed to refresh %s", name), e));
+				}
+			}
+		}
+
+		if (count == 0 && SERVERS.stream().allMatch(name -> values(defines, name).isEmpty())) {
+			log.warning("[refresh] No media server: use --def plex=host:token, kodi=host, emby=host:apikey or jellyfin=host:apikey");
+		}
+		return count;
+	}
+
+	/**
+	 * Values of a --def parameter that takes one or more values separated by spaces, commas, semicolons or bars
+	 */
+	static List<String> values(Map<String, String> defines, String name) {
+		List<String> values = new ArrayList<String>();
+		if (defines != null) {
+			for (Map.Entry<String, String> it : defines.entrySet()) {
+				if (it.getKey().equalsIgnoreCase(name) && it.getValue() != null) {
+					Arrays.stream(it.getValue().split("[ ,;|]+")).filter(s -> !s.isEmpty()).forEach(values::add);
+				}
+			}
+		}
+		return values;
+	}
+
+	private static void refreshKodi(Server kodi) throws Exception {
+		log.fine(String.format("[refresh] Kodi %s", kodi));
+		WebRequest.post(kodi.url("/jsonrpc"), "{\"jsonrpc\":\"2.0\",\"method\":\"VideoLibrary.Scan\",\"id\":1}".getBytes(UTF_8), "application/json", null);
+	}
+
+	private static void refreshEmby(Server server) throws Exception {
+		log.fine(String.format("[refresh] Emby / Jellyfin %s", server));
+
+		// Emby reads the first header and Jellyfin the second one
+		Map<String, String> headers = new LinkedHashMap<String, String>();
+		if (server.token != null) {
+			headers.put("X-Emby-Token", server.token);
+			headers.put("Authorization", "MediaBrowser Token=\"" + server.token + "\"");
+		}
+		WebRequest.post(server.url("/Library/Refresh"), new byte[0], "application/json", headers);
+	}
+
+	private static void refreshPlex(Server plex, Collection<File> files) throws Exception {
+		log.fine(String.format("[refresh] Plex %s", plex));
+		String auth = plex.token == null ? "" : "X-Plex-Token=" + encode(plex.token);
+
+		// scan only the folders of the renamed files, in the libraries they belong to
+		Set<String> requests = new TreeSet<String>();
+		for (String[] library : getPlexLibraries(plex, auth)) {
+			String key = library[0];
+			String path = library[1];
+			String root = last(path.split("[\\\\/]"));
+
+			for (String folder : getFolders(files)) {
+				// the library folder has another path on the server (e.g. /media/Movies), so find it by its name
+				String[] names = folder.split("[\\\\/]");
+				for (int i = 1; i < names.length; i++) {
+					if (names[i].equals(root)) {
+						String remotePath = path + (i < names.length - 1 ? "/" + String.join("/", Arrays.copyOfRange(names, i + 1, names.length)) : "");
+						requests.add("/library/sections/" + key + "/refresh?path=" + encode(remotePath) + (auth.isEmpty() ? "" : "&" + auth));
+					}
+				}
+			}
+		}
+
+		// scan every library as a last resort
+		if (requests.isEmpty()) {
+			requests.add("/library/sections/all/refresh" + (auth.isEmpty() ? "" : "?" + auth));
+		}
+
+		for (String request : requests) {
+			WebRequest.fetch(plex.url(request));
+		}
+	}
+
+	/**
+	 * @return key and folder of each library folder
+	 */
+	private static List<String[]> getPlexLibraries(Server plex, String auth) throws Exception {
+		List<String[]> libraries = new ArrayList<String[]>();
+
+		ByteBuffer data = WebRequest.fetch(plex.url("/library/sections" + (auth.isEmpty() ? "" : "?" + auth)));
+		if (data == null) {
+			return libraries;
+		}
+
+		Document xml = WebRequest.getDocument(UTF_8.decode(data).toString());
+		NodeList locations = xml.getElementsByTagName("Location");
+		for (int i = 0; i < locations.getLength(); i++) {
+			Element location = (Element) locations.item(i);
+			if (location.getParentNode() instanceof Element) {
+				libraries.add(new String[] { ((Element) location.getParentNode()).getAttribute("key"), location.getAttribute("path") });
+			}
+		}
+		return libraries;
+	}
+
+	private static Set<String> getFolders(Collection<File> files) {
+		Set<String> folders = new TreeSet<String>();
+		for (File f : files) {
+			if (f.getParentFile() != null) {
+				folders.add(f.getParentFile().getPath());
+			}
+		}
+		return folders;
+	}
+
+	private static String last(String[] values) {
+		return values.length == 0 ? "" : values[values.length - 1];
+	}
+
+	private static String encode(String value) {
+		return URLEncoder.encode(value, UTF_8);
+	}
+
+	private LibraryRefresh() {
+		throw new UnsupportedOperationException();
+	}
+
+}

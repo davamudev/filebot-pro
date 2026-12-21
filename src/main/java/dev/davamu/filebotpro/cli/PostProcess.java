@@ -143,7 +143,17 @@ public class PostProcess {
 		 * Delete source folders that are truly empty after moving files (no hidden files either), see
 		 * {@link PostProcess#prune(Collection, Collection)}
 		 */
-		prune;
+		prune,
+
+		/**
+		 * Tell Plex, Kodi, Emby or Jellyfin to scan their library (after everything else), see {@link LibraryRefresh}
+		 */
+		refresh,
+
+		/**
+		 * Send a message to ntfy, Gotify, Discord, Telegram, Pushover or a webhook (after everything else), see {@link Notifier}
+		 */
+		notify;
 
 		public static Feature forName(String name) {
 			// feature with parameter, e.g. chmod=664
@@ -169,7 +179,14 @@ public class PostProcess {
 		 * @return true if the feature only applies to files with xattr metadata from a previous rename
 		 */
 		public boolean needsMetadata() {
-			return this != srt && this != finder && this != touch && this != chmod && this != extras && this != prune;
+			return this != srt && this != finder && this != touch && this != chmod && this != extras && this != prune && !isRemote();
+		}
+
+		/**
+		 * @return true if the feature talks to a service that is set up with --def, once for all files
+		 */
+		public boolean isRemote() {
+			return this == refresh || this == notify;
 		}
 
 		public static boolean isName(String name) {
@@ -195,6 +212,20 @@ public class PostProcess {
 
 		private Set<PosixFilePermission> permissions = PosixFilePermissions.fromString(DEFAULT_PERMISSIONS);
 		private final List<Closure<?>> actions = new ArrayList<Closure<?>>();
+		private Map<String, String> defines = new HashMap<String, String>();
+
+		/**
+		 * @param defines
+		 *            --def parameters, e.g. the media servers of the refresh feature
+		 */
+		public Options setDefines(Map<String, String> defines) {
+			this.defines = defines;
+			return this;
+		}
+
+		public Map<String, String> getDefines() {
+			return defines;
+		}
 
 		/**
 		 * @param mode
@@ -300,6 +331,22 @@ public class PostProcess {
 			}
 
 			log.fine(String.format("Apply [%s] to %d files", feature, selection.size()));
+
+			// media servers and notification services are called once
+			if (feature.isRemote()) {
+				if (cancelled.get()) {
+					return;
+				}
+				message.accept(String.format("%s · %d files", feature, selection.size()));
+				progress.accept(done, total);
+				if (feature == Feature.refresh) {
+					LibraryRefresh.refresh(options.getDefines(), selection);
+				} else {
+					Notifier.send(options.getDefines(), selection);
+				}
+				done += selection.size();
+				continue;
+			}
 
 			// scripts process all files at once
 			if (feature == Feature.artwork || feature == Feature.nfo) {

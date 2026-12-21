@@ -145,7 +145,7 @@ filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --
 | `--q` | text | Force the series or movie: a name, an id (`id:1399`, `tvdb:73255`, `tmdb:603`, a series id of 5 to 9 digits, an IMDb id like `tt0133093`) or several separated by `\|` (each file is matched to the closest one) |
 | `--filter` | expression | Only keep matches for which the expression is `true` |
 | `--mapper` | expression | Match episodes by another numbering, e.g. `db.AniDB` or `AnimeList.AniDB`; the new names still use the original episode data |
-| `--apply` | artwork, cover, thumbnail, nfo, url, srt, metadata (or tag), finder, date, touch, chmod, import, prune, or a Groovy closure or `.groovy` file | After renaming: download artwork, write a `cover.jpg` per folder (reusing a local poster first, `<name>-cover.jpg` if the folder holds other movies or seasons), make video thumbnails from the poster for Synology NAS (`@eaDir/<file>/SYNOVIDEO_VIDEO_SCREENSHOT.jpg`) and QNAP NAS (`.@__thumb`), so File Station, DS File, Qfile and the media servers show them (`thumbnail`, when it runs on the NAS or the folder already has an `@eaDir` or `.@__thumb` folder), write NFO files, write `.url` shortcuts to the movie or series page, convert the renamed subtitles and the subtitles next to renamed videos to SRT in UTF-8 (other formats such as ASS, and TMPlayer and MPL2 `.txt` subtitles, are kept next to the new `.srt`), write title, series, season, episode and date into mkv and mp4 files and attach the cover (scaled down to 1000 pixels in height), add Finder tags for the media type, video format and HDR (macOS), set the release date as the last modified date, set the last modified date to now (`touch`), set POSIX file permissions (`chmod`, or `chmod=644` for other permissions than the default `664`; Linux and macOS), take extras along with the renamed videos (`import`: files such as `Movie-trailer.mkv`, renamed to match the new name, and Plex extras folders such as `Trailers` or `Featurettes` of folders with a single video), and after a move delete source folders that are left truly empty (`--apply artwork nfo`). `srt`, `finder`, `touch` and `chmod` also work for files renamed without online data. A closure (`--apply "{ f, m -> println f }"`) or a `.groovy` file that contains one runs for every renamed file, with the file and, if it takes two parameters, its match data. With `--apply`, `-exec` runs after these steps. `prune` never deletes the folders passed as arguments, and a folder with hidden files is not empty, except for NAS thumbnail folders such as `@eaDir` |
+| `--apply` | artwork, cover, thumbnail, nfo, url, srt, metadata (or tag), finder, date, touch, chmod, import, prune, refresh, notify, or a Groovy closure or `.groovy` file | After renaming: download artwork, write a `cover.jpg` per folder (reusing a local poster first, `<name>-cover.jpg` if the folder holds other movies or seasons), make video thumbnails from the poster for Synology NAS (`@eaDir/<file>/SYNOVIDEO_VIDEO_SCREENSHOT.jpg`) and QNAP NAS (`.@__thumb`), so File Station, DS File, Qfile and the media servers show them (`thumbnail`, when it runs on the NAS or the folder already has an `@eaDir` or `.@__thumb` folder), write NFO files, write `.url` shortcuts to the movie or series page, convert the renamed subtitles and the subtitles next to renamed videos to SRT in UTF-8 (other formats such as ASS, and TMPlayer and MPL2 `.txt` subtitles, are kept next to the new `.srt`), write title, series, season, episode and date into mkv and mp4 files and attach the cover (scaled down to 1000 pixels in height), add Finder tags for the media type, video format and HDR (macOS), set the release date as the last modified date, set the last modified date to now (`touch`), set POSIX file permissions (`chmod`, or `chmod=644` for other permissions than the default `664`; Linux and macOS), take extras along with the renamed videos (`import`: files such as `Movie-trailer.mkv`, renamed to match the new name, and Plex extras folders such as `Trailers` or `Featurettes` of folders with a single video), and after a move delete source folders that are left truly empty (`--apply artwork nfo`). `srt`, `finder`, `touch` and `chmod` also work for files renamed without online data. A closure (`--apply "{ f, m -> println f }"`) or a `.groovy` file that contains one runs for every renamed file, with the file and, if it takes two parameters, its match data. With `--apply`, `-exec` runs after these steps. `prune` never deletes the folders passed as arguments, and a folder with hidden files is not empty, except for NAS thumbnail folders such as `@eaDir` |
 | `--file-filter` | expression | Only process the files for which the expression is `true` (with `-script`, the script receives the selected files instead of the folders) |
 | `--output` | path | Output folder (with `-extract`, a relative path is resolved against the folder of each archive) |
 | `--encoding` | UTF-8, Windows-1252 | Encoding of written text files |
@@ -164,6 +164,31 @@ filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --
 | `-clear-cache`, `-clear-prefs`, `-clear-history` | | Reset caches, settings or history. `-clear-cache` must be run from an interactive console; in a script it fails with an error |
 | `-diagnostics` | zip file | Save a [diagnostic report](/help/troubleshooting/#logs-and-diagnostics) for a bug report |
 | `-export-data`, `-import-data` | zip file | [Back up or restore](/reference/configuration/#backup-and-restore) settings, presets, history and API keys |
+
+## Media servers and notifications
+
+`--apply refresh` tells your media servers to scan their library once the files are renamed, and `--apply notify` sends
+a message with the number of files and the first new names. Both take their settings from `--def`, like `fn:amc`:
+
+```bash
+filebot-pro -rename "D:/Downloads" --db TheMovieDB --output "D:/Media" --apply refresh notify --def plex=192.168.1.2:TOKEN ntfy=https://ntfy.sh/my-topic
+```
+
+| `--def` | Value |
+| --- | --- |
+| `plex` | `host:token`. Only the folders of the renamed files are scanned, in the libraries they belong to |
+| `kodi` | `host` |
+| `emby`, `jellyfin` | `host:apikey` |
+| `ntfy` | Address of the topic, e.g. `https://ntfy.sh/my-topic` |
+| `gotify` | Message address with the application token, e.g. `https://gotify.example.org/message?token=TOKEN` |
+| `discord` | Webhook address of the channel |
+| `telegram` | `BOT_TOKEN:CHAT_ID` |
+| `pushover` | `USER_KEY:API_TOKEN` (the token of your own Pushover application) |
+| `webhook` | Any address: it receives a JSON document with `title`, `message` and the `files` |
+
+A server is `host`, `host:port` or a full address (`http://nas:8096`); without a port the usual one is used, and
+`https` for host names outside your network. Several servers or services are separated by commas. A server or
+service that fails is reported as a warning and does not stop the others.
 
 ## Argument files
 

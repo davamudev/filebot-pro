@@ -146,7 +146,7 @@ filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --
 | `--q` | texto | Fuerza la serie o película: un nombre, un id (`id:1399`, `tvdb:73255`, `tmdb:603`, un id de serie de 5 a 9 cifras, un id de IMDb como `tt0133093`) o varios separados por `\|` (cada archivo se empareja con el más parecido) |
 | `--filter` | expresión | Solo conserva las coincidencias para las que la expresión es `true` |
 | `--mapper` | expresión | Empareja los episodios con otra numeración, p. ej. `db.AniDB` o `AnimeList.AniDB`; los nombres nuevos siguen usando los datos originales del episodio |
-| `--apply` | artwork, cover, thumbnail, nfo, url, srt, metadata (o tag), finder, date, touch, chmod, import, prune, o un closure de Groovy o un archivo `.groovy` | Tras renombrar: descarga carátulas, escribe un `cover.jpg` por carpeta (reutiliza primero un póster local, y usa `<nombre>-cover.jpg` si la carpeta tiene otras películas o temporadas), crea miniaturas de vídeo a partir del póster para NAS Synology (`@eaDir/<archivo>/SYNOVIDEO_VIDEO_SCREENSHOT.jpg`) y QNAP (`.@__thumb`), para que File Station, DS File, Qfile y los servidores multimedia las muestren (`thumbnail`, cuando se ejecuta en el NAS o la carpeta ya tiene una carpeta `@eaDir` o `.@__thumb`), escribe archivos NFO, crea accesos `.url` a la ficha de la película o serie, convierte a SRT en UTF-8 los subtítulos renombrados y los que están junto a los vídeos renombrados (los de otros formatos, como ASS, y los subtítulos `.txt` TMPlayer y MPL2, se conservan junto al nuevo `.srt`), escribe título, serie, temporada, episodio y fecha dentro de los mkv y mp4 y les adjunta la portada (reducida a 1000 píxeles de alto), añade etiquetas de Finder con el tipo, el formato de vídeo y HDR (macOS), pone la fecha de estreno como fecha de modificación, pone la fecha actual como fecha de modificación (`touch`), aplica permisos POSIX (`chmod`, o `chmod=644` para otros permisos distintos de los `664` por defecto; Linux y macOS), se lleva los extras junto a los vídeos renombrados (`import`: archivos como `Pelicula-trailer.mkv`, renombrados según el nombre nuevo, y las carpetas de extras de Plex como `Trailers` o `Featurettes` de las carpetas con un solo vídeo) y, tras mover, borra las carpetas de origen que queden realmente vacías (`--apply artwork nfo`). `srt`, `finder`, `touch` y `chmod` también funcionan con archivos renombrados sin datos en línea. Un closure (`--apply "{ f, m -> println f }"`) o un archivo `.groovy` que lo contenga se ejecuta para cada archivo renombrado, con el archivo y, si recibe dos parámetros, sus datos de coincidencia. Con `--apply`, `-exec` se ejecuta después de estos pasos. `prune` nunca borra las carpetas pasadas como argumento, y una carpeta con archivos ocultos no cuenta como vacía, salvo las carpetas de miniaturas de los NAS como `@eaDir` |
+| `--apply` | artwork, cover, thumbnail, nfo, url, srt, metadata (o tag), finder, date, touch, chmod, import, prune, refresh, notify, o un closure de Groovy o un archivo `.groovy` | Tras renombrar: descarga carátulas, escribe un `cover.jpg` por carpeta (reutiliza primero un póster local, y usa `<nombre>-cover.jpg` si la carpeta tiene otras películas o temporadas), crea miniaturas de vídeo a partir del póster para NAS Synology (`@eaDir/<archivo>/SYNOVIDEO_VIDEO_SCREENSHOT.jpg`) y QNAP (`.@__thumb`), para que File Station, DS File, Qfile y los servidores multimedia las muestren (`thumbnail`, cuando se ejecuta en el NAS o la carpeta ya tiene una carpeta `@eaDir` o `.@__thumb`), escribe archivos NFO, crea accesos `.url` a la ficha de la película o serie, convierte a SRT en UTF-8 los subtítulos renombrados y los que están junto a los vídeos renombrados (los de otros formatos, como ASS, y los subtítulos `.txt` TMPlayer y MPL2, se conservan junto al nuevo `.srt`), escribe título, serie, temporada, episodio y fecha dentro de los mkv y mp4 y les adjunta la portada (reducida a 1000 píxeles de alto), añade etiquetas de Finder con el tipo, el formato de vídeo y HDR (macOS), pone la fecha de estreno como fecha de modificación, pone la fecha actual como fecha de modificación (`touch`), aplica permisos POSIX (`chmod`, o `chmod=644` para otros permisos distintos de los `664` por defecto; Linux y macOS), se lleva los extras junto a los vídeos renombrados (`import`: archivos como `Pelicula-trailer.mkv`, renombrados según el nombre nuevo, y las carpetas de extras de Plex como `Trailers` o `Featurettes` de las carpetas con un solo vídeo) y, tras mover, borra las carpetas de origen que queden realmente vacías (`--apply artwork nfo`). `srt`, `finder`, `touch` y `chmod` también funcionan con archivos renombrados sin datos en línea. Un closure (`--apply "{ f, m -> println f }"`) o un archivo `.groovy` que lo contenga se ejecuta para cada archivo renombrado, con el archivo y, si recibe dos parámetros, sus datos de coincidencia. Con `--apply`, `-exec` se ejecuta después de estos pasos. `prune` nunca borra las carpetas pasadas como argumento, y una carpeta con archivos ocultos no cuenta como vacía, salvo las carpetas de miniaturas de los NAS como `@eaDir` |
 | `--file-filter` | expresión | Solo procesa los archivos para los que la expresión es `true` (con `-script`, el script recibe los archivos elegidos en lugar de las carpetas) |
 | `--output` | ruta | Carpeta de destino (con `-extract`, una ruta relativa se resuelve respecto a la carpeta de cada archivo comprimido) |
 | `--encoding` | UTF-8, Windows-1252 | Codificación de los archivos de texto que se escriben |
@@ -165,6 +165,32 @@ filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --
 | `-clear-cache`, `-clear-prefs`, `-clear-history` | | Borra la caché, los ajustes o el historial. `-clear-cache` debe ejecutarse desde una consola interactiva; en un script falla con un error |
 | `-diagnostics` | archivo zip | Guarda un [informe de diagnóstico](/es/help/troubleshooting/#registros-y-diagnóstico) para un informe de error |
 | `-export-data`, `-import-data` | archivo zip | [Copia o restaura](/es/reference/configuration/#copia-de-seguridad-y-restauración) los ajustes, los presets, el historial y las claves de API |
+
+## Servidores multimedia y notificaciones
+
+`--apply refresh` pide a tus servidores multimedia que revisen su biblioteca cuando los archivos ya están renombrados,
+y `--apply notify` envía un mensaje con el número de archivos y los primeros nombres nuevos. Los dos toman sus ajustes
+de `--def`, igual que `fn:amc`:
+
+```bash
+filebot-pro -rename "D:/Descargas" --db TheMovieDB --output "D:/Media" --apply refresh notify --def plex=192.168.1.2:TOKEN ntfy=https://ntfy.sh/mi-tema
+```
+
+| `--def` | Valor |
+| --- | --- |
+| `plex` | `host:token`. Solo se revisan las carpetas de los archivos renombrados, en las bibliotecas a las que pertenecen |
+| `kodi` | `host` |
+| `emby`, `jellyfin` | `host:apikey` |
+| `ntfy` | Dirección del tema, p. ej. `https://ntfy.sh/mi-tema` |
+| `gotify` | Dirección de mensajes con el token de la aplicación, p. ej. `https://gotify.example.org/message?token=TOKEN` |
+| `discord` | Dirección del webhook del canal |
+| `telegram` | `BOT_TOKEN:CHAT_ID` |
+| `pushover` | `USER_KEY:API_TOKEN` (el token de tu propia aplicación de Pushover) |
+| `webhook` | Cualquier dirección: recibe un documento JSON con `title`, `message` y los `files` |
+
+Un servidor es `host`, `host:puerto` o una dirección completa (`http://nas:8096`); sin puerto se usa el habitual, y
+`https` para nombres de host de fuera de tu red. Varios servidores o servicios se separan con comas. Un servidor o
+servicio que falla se avisa como advertencia y no detiene a los demás.
 
 ## Archivos de argumentos
 
