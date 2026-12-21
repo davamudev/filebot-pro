@@ -37,6 +37,7 @@ import dev.davamu.filebotpro.platform.x11.X11AppUtilities;
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.AboutDialog;
 import dev.davamu.filebotpro.ui.AppMenuBar;
+import dev.davamu.filebotpro.ui.HandCursor;
 import dev.davamu.filebotpro.ui.MainFrame;
 import dev.davamu.filebotpro.ui.NotificationHandler;
 import dev.davamu.filebotpro.ui.PanelBuilder;
@@ -324,6 +325,9 @@ public class Main {
 
 		// windows grow if their content does not fit (e.g. longer texts in another language)
 		WindowFit.install();
+
+		// the hand cursor over everything that can be clicked
+		HandCursor.install();
 
 		// start standard frame or single panel frame
 		List<PanelBuilder> panels = args.getPanelBuilders();
