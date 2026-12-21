@@ -23,6 +23,7 @@ import javax.swing.UIManager;
 
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.DataUpdate;
+import dev.davamu.filebotpro.Diagnostics;
 import dev.davamu.filebotpro.UpdateCheck;
 import dev.davamu.filebotpro.UserData;
 import dev.davamu.filebotpro.UserFiles;
@@ -81,6 +82,10 @@ public final class AppMenus {
 			properties.addActionListener(e -> SystemPropertiesDialog.show(getWindow(button)));
 			menu.add(properties);
 
+			JMenuItem diagnostics = new JMenuItem("Save diagnostic report…");
+			diagnostics.addActionListener(e -> saveDiagnostics(e));
+			menu.add(diagnostics);
+
 			JMenuItem export = new JMenuItem("Export user data…");
 			export.addActionListener(e -> exportUserData(e));
 			menu.add(export);
@@ -114,6 +119,19 @@ public final class AppMenus {
 		});
 
 		return button;
+	}
+
+	private static void saveDiagnostics(ActionEvent evt) {
+		File zip = UserFiles.showSaveDialogSelectFile(false, new File(Diagnostics.getDefaultFileName()), "Save diagnostic report", evt);
+		if (zip == null) {
+			return;
+		}
+
+		// reading the versions of the native tools takes a moment
+		newSwingWorker(() -> Diagnostics.export(zip), entries -> {
+			log.info(String.format("Diagnostic report saved to %s. It contains the names of the files in your logs: have a look before you share it.", zip.getName()));
+			UserFiles.revealFiles(List.of(zip));
+		}).execute();
 	}
 
 	private static void exportUserData(ActionEvent evt) {

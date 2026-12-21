@@ -190,6 +190,9 @@ public class ArgumentBean {
 	@Option(name = "-import-data", usage = "Restore settings, presets, history and API keys from a zip file")
 	public boolean importData = false;
 
+	@Option(name = "-diagnostics", usage = "Save versions, native tools and recent logs into a zip file for a bug report")
+	public boolean diagnostics = false;
+
 	@Option(name = "-version", usage = "Print version identifier")
 	public boolean version = false;
 

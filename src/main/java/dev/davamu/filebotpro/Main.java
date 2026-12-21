@@ -145,6 +145,20 @@ public class Main {
 
 			// update system properties
 			initializeSystemProperties(args);
+
+			// save a diagnostic report and then exit
+			if (args.diagnostics) {
+				List<String> paths = args.arguments;
+				if (paths.size() > 1) {
+					throw new CmdLineException(null, "Expecting one zip file: " + paths, null);
+				}
+
+				File zip = new File(paths.isEmpty() ? Diagnostics.getDefaultFileName() : paths.get(0)).getAbsoluteFile();
+				log.info(format("Save %s to [%s]", Diagnostics.export(zip), zip));
+				log.info("The logs contain the names of the files that were processed: have a look before you share the report");
+				System.exit(SUCCESS);
+			}
+
 			initializeLogging(args);
 
 			// Linux: tiling window managers (i3, sway, ...) need _JAVA_AWT_WM_NONREPARENTING=1 when the JVM starts
