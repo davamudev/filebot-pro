@@ -41,6 +41,7 @@ import dev.davamu.filebotpro.web.KitsuClient;
 import dev.davamu.filebotpro.web.LocalSearch;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
+import dev.davamu.filebotpro.web.MusicBrainzClient;
 import dev.davamu.filebotpro.web.MusicIdentificationService;
 import dev.davamu.filebotpro.web.OMDbClient;
 import dev.davamu.filebotpro.web.SearchResult;
@@ -80,9 +81,10 @@ public final class WebServices {
 	public static final FanartTVClient FanartTV = new FanartTVClient(getApiKey("fanart.tv"));
 	public static final AcoustIDClient AcoustID = new AcoustIDClient(getApiKey("acoustid"));
 	public static final ID3Lookup MediaInfoID3 = new ID3Lookup();
+	public static final MusicBrainzClient MusicBrainz = new MusicBrainzClient(getApplicationName() + "/" + getApplicationVersion() + " ( " + getApplicationProperty("link.website") + " )", f -> MediaInfoID3.getAudioTrack(f));
 
 	public static Datasource[] getServices() {
-		return new Datasource[] { TheMovieDB, OMDb, TheTVDB, AniDB, TheMovieDB_TV, TVmaze, AniList, Kitsu, AcoustID, MediaInfoID3, LocalDatasource.EXIF, LocalDatasource.XATTR, LocalDatasource.FILE, OpenSubtitles, Shooter, AnimeList, FanartTV };
+		return new Datasource[] { TheMovieDB, OMDb, TheTVDB, AniDB, TheMovieDB_TV, TVmaze, AniList, Kitsu, AcoustID, MediaInfoID3, MusicBrainz, LocalDatasource.EXIF, LocalDatasource.XATTR, LocalDatasource.FILE, OpenSubtitles, Shooter, AnimeList, FanartTV };
 	}
 
 	public static MovieIdentificationService[] getMovieIdentificationServices() {
@@ -101,7 +103,7 @@ public final class WebServices {
 	}
 
 	public static MusicIdentificationService[] getMusicIdentificationServices() {
-		return new MusicIdentificationService[] { AcoustID, MediaInfoID3 };
+		return new MusicIdentificationService[] { AcoustID, MediaInfoID3, MusicBrainz };
 	}
 
 	public static LocalDatasource[] getLocalDatasources() {

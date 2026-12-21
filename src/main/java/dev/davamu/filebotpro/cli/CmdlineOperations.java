@@ -718,7 +718,7 @@ public class CmdlineOperations implements CmdlineInterface {
 		matches.addAll(CompanionFiles.matchMusicCompanionFiles(files, matches));
 
 		// rename music
-		return renameAll(formatMatches(matches, format, outputDir), renameAction, conflictAction, null, exec);
+		return renameAll(formatMatches(matches, format, outputDir), renameAction, conflictAction, matches, exec);
 	}
 
 	public List<File> renameFiles(Collection<File> files, RenameAction renameAction, ConflictAction conflictAction, File outputDir, ExpressionFileFormat format, LocalDatasource service, ExpressionFilter filter, boolean strict, ExecCommand exec) throws Exception {

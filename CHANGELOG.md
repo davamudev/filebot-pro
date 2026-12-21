@@ -6,6 +6,7 @@ All notable changes to FileBot Pro.
 
 ### Added
 
+- MusicBrainz as music source, album covers with `--apply cover` and audio tags with `--apply metadata`.
 - AniList and Kitsu as anime sources, and `--def animeDB=AniDB` to choose the source of anime when no `--db` is given.
 - Rename panel: presets for Plex, Jellyfin, Kodi, anime, music and photos to start with.
 - Rename panel: **Test** action that lists what would be renamed without changing anything.

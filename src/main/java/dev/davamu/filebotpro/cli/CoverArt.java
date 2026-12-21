@@ -1,5 +1,6 @@
 package dev.davamu.filebotpro.cli;
 
+import static java.util.Collections.*;
 import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.WebServices.*;
@@ -24,6 +25,7 @@ import org.imgscalr.Scalr.Method;
 import org.imgscalr.Scalr.Mode;
 
 import dev.davamu.filebotpro.web.Artwork;
+import dev.davamu.filebotpro.web.AudioTrack;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.SeriesInfo;
@@ -78,6 +80,12 @@ public class CoverArt {
 	 */
 	public static List<URL> findRemote(Object metadata) throws Exception {
 		List<Artwork> artwork = new ArrayList<Artwork>();
+
+		if (metadata instanceof AudioTrack) {
+			// front cover of the album from the Cover Art Archive
+			String album = ((AudioTrack) metadata).getAlbumMBID();
+			return album == null ? emptyList() : singletonList(new URL("https://coverartarchive.org/release/" + album + "/front-500"));
+		}
 
 		if (metadata instanceof Movie) {
 			Movie movie = (Movie) metadata;
@@ -167,7 +175,7 @@ public class CoverArt {
 	 */
 	private static boolean isSharedFolder(File file, Object metadata) {
 		Object key = getCoverKey(metadata);
-		File[] siblings = file.getParentFile().listFiles(f -> !f.equals(file) && VIDEO_FILES.accept(f));
+		File[] siblings = file.getParentFile().listFiles(f -> !f.equals(file) && (VIDEO_FILES.accept(f) || AUDIO_FILES.accept(f)));
 		if (key == null || siblings == null) {
 			return false;
 		}
@@ -189,6 +197,10 @@ public class CoverArt {
 		if (metadata instanceof Episode) {
 			Episode episode = (Episode) metadata;
 			return episode.getSeriesName() + "::" + getSeason(episode);
+		}
+		if (metadata instanceof AudioTrack) {
+			AudioTrack track = (AudioTrack) metadata;
+			return track.getAlbumMBID() != null ? "mbid:" + track.getAlbumMBID() : track.getAlbum() == null ? null : track.getAlbumArtist() + "::" + track.getAlbum();
 		}
 		return null;
 	}

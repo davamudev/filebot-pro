@@ -14,6 +14,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 
 import dev.davamu.filebotpro.Resource;
 import dev.davamu.filebotpro.WebServices;
+import dev.davamu.filebotpro.web.AudioTrack;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.SimpleDate;
@@ -34,7 +35,7 @@ public class XattrMetaInfo {
 	}
 
 	public boolean isMetaInfo(Object object) {
-		return object instanceof Episode || object instanceof Movie;
+		return object instanceof Episode || object instanceof Movie || object instanceof AudioTrack;
 	}
 
 	public long getTimeStamp(Object object) throws Exception {
@@ -97,7 +98,7 @@ public class XattrMetaInfo {
 	}
 
 	public synchronized void setMetaInfo(File file, Object model, String original) {
-		// only for Episode / Movie objects
+		// only for Episode / Movie / AudioTrack objects
 		if (!isMetaInfo(model) || !file.isFile()) {
 			return;
 		}

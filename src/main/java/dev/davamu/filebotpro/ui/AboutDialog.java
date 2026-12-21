@@ -42,6 +42,7 @@ public class AboutDialog extends JDialog {
 			{ "OMDb", "omdb", "https://www.omdbapi.com" },
 			{ "OpenSubtitles", "opensubtitles", "https://www.opensubtitles.com", "label" },
 			{ "AcoustID", "acoustid", "https://acoustid.org" },
+			{ "MusicBrainz", "musicbrainz", "https://musicbrainz.org" },
 			{ "Fanart.tv", "fanart", "https://fanart.tv" } };
 
 	private static final int LOGO_WIDTH = 104;

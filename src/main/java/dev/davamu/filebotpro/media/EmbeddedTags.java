@@ -11,13 +11,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.davamu.filebotpro.ExecuteException;
+import dev.davamu.filebotpro.web.AudioTrack;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.SimpleDate;
 
 /**
  * Write metadata into the media files themselves: Matroska tags via mkvpropedit (MKVToolNix) and MP4 atoms via
- * AtomicParsley. Both tools are optional and looked up like the other native tools (native folder or PATH).
+ * AtomicParsley. Both tools are optional and looked up like the other native tools (native folder or PATH). The tags of
+ * audio files are written without a tool, see {@link AudioTags}.
  */
 public class EmbeddedTags {
 
@@ -46,6 +48,14 @@ public class EmbeddedTags {
 	 * @return true if tags have been written, false if the file type is not supported
 	 */
 	public static boolean write(File file, Object metadata, SimpleDate date, File cover) throws Exception {
+		// songs: tags of the audio file
+		if (metadata instanceof AudioTrack) {
+			if (AudioTags.isSupported(file)) {
+				AudioTags.write(file, (AudioTrack) metadata, cover);
+				return true;
+			}
+			return false;
+		}
 		if (isMatroska(file)) {
 			writeMatroskaTags(file, metadata, date, cover);
 			return true;

@@ -31,6 +31,7 @@ groovy-nio = { module = "org.apache.groovy:groovy-nio" }
 
 # Command line interface
 args4j = { module = "args4j:args4j", version = "2.37" }
+jaudiotagger = { module = "net.jthink:jaudiotagger", version = "3.0.1" }
 picocli = { module = "info.picocli:picocli", version = "4.7.7" }
 lanterna = { module = "com.googlecode.lanterna:lanterna", version = "3.1.5" }
 
@@ -75,5 +76,5 @@ ui = ["flatlaf", "flatlaf-extras", "flatlaf-fonts-inter", "flatlaf-fonts-jetbrai
 groovy = ["groovy", "groovy-jsr223", "groovy-xml", "groovy-json", "groovy-templates", "groovy-dateutil", "groovy-datetime", "groovy-nio"]
 cli = ["args4j", "lanterna"]
 core = ["guava", "streamex", "caffeine", "json-io", "jaxb-api", "jsoup", "icu4j", "simmetrics", "language-detector"]
-media = ["metadata-extractor", "bencode", "xz", "commons-io", "commons-vfs2", "sevenzipjbinding", "sevenzipjbinding-natives"]
+media = ["jaudiotagger", "metadata-extractor", "bencode", "xz", "commons-io", "commons-vfs2", "sevenzipjbinding", "sevenzipjbinding-natives"]
 native = ["jna", "jna-platform", "objc-bridge"]

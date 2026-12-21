@@ -77,6 +77,7 @@ Bundled with every build (licenses as declared by each project):
 | [net.arnx:jsonic](http://jsonic.sourceforge.jp/) | 1.2.11 | The Apache Software License, Version 2.0 |
 | [net.java.dev.jna:jna](https://github.com/java-native-access/jna) | 5.19.1 | Apache-2.0 / LGPL-2.1-or-later |
 | [net.java.dev.jna:jna-platform](https://github.com/java-native-access/jna) | 5.19.1 | Apache-2.0 / LGPL-2.1-or-later |
+| [net.jthink:jaudiotagger](http://www.jthink.net/jaudiotagger/) | 3.0.1 | LGPL-2.1-or-later |
 | [net.sf.sevenzipjbinding:sevenzipjbinding](http://sevenzipjbind.sourceforge.net/) | 23.01-2.2 | LGPL / unRAR restriction (see below) |
 | [net.sf.sevenzipjbinding:sevenzipjbinding-all-platforms](http://sevenzipjbind.sourceforge.net/) | 23.01-2.2 | LGPL / unRAR restriction (see below) |
 | [one.util:streamex](https://github.com/amaembo/streamex) | 0.9.0 | Apache License, Version 2.0 |

@@ -176,7 +176,7 @@ Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada
 
 | Opción | Valores | Uso |
 | --- | --- | --- |
-| `--db` | TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList, Kitsu, TheMovieDB, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, xattr, exif, file | Fuente (OpenSubtitles identifica las películas primero por el hash del archivo y después por el nombre). `Shooter` es una fuente de subtítulos y `FanartTV` una fuente de carátulas. `AnimeLists` es el nombre en `--db` de la fuente AnimeList que usa `--mapper` (el binding se llama `AnimeList`). Con `-list`, solo funcionan TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList y Kitsu, y `TheMovieDB` equivale a `TheMovieDB::TV`; un nombre desconocido da error. Sin `--db`, el anime se busca en TheTVDB en orden absoluto; `--def animeDB=AniDB` (o `AniList`, `Kitsu`) usa esa fuente en su lugar |
+| `--db` | TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList, Kitsu, TheMovieDB, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, MusicBrainz, xattr, exif, file | Fuente (OpenSubtitles identifica las películas primero por el hash del archivo y después por el nombre). `Shooter` es una fuente de subtítulos y `FanartTV` una fuente de carátulas. `AnimeLists` es el nombre en `--db` de la fuente AnimeList que usa `--mapper` (el binding se llama `AnimeList`). Con `-list`, solo funcionan TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList y Kitsu, y `TheMovieDB` equivale a `TheMovieDB::TV`; un nombre desconocido da error. Sin `--db`, el anime se busca en TheTVDB en orden absoluto; `--def animeDB=AniDB` (o `AniList`, `Kitsu`) usa esa fuente en su lugar |
 | `--format` | expresión, `formato.groovy` o `@formato.txt` | [Formato](/es/formats/syntax/) de los nombres nuevos |
 | `--action` | move, copy, keeplink, symlink, hardlink, clone, duplicate, test | Acción (`test` solo previsualiza). `clone` hace un clon copy-on-write (APFS, Btrfs, XFS, bcachefs; ReFS / Dev Drive en Windows 11 24H2 o posterior) y una copia normal donde el sistema de archivos no lo admite. `duplicate` crea un enlace duro y copia el archivo donde no se puede enlazar. También puede ser un programa, indicado por su ruta (`C:\Tools\accion.bat`, `/usr/local/bin/accion`) o por su nombre si está en el `PATH` (`accion` encuentra `accion.exe`, `accion.cmd`, ...; los scripts `.ps1` se ejecutan con PowerShell), al que se le pasan la ruta de origen y el destino, o un closure de Groovy o un archivo `.groovy` que recibe `from` y `to` |
 | `--file-order` | name, path, date, size, resolution, o una expresión | Orden en que se renombran los archivos, que decide cuál gana cuando varios van a la misma ruta (`--conflict skip` se queda con el primero): `date` es el más reciente primero, `size` el más grande primero y `resolution` la mejor calidad de vídeo primero. Una expresión da una clave de orden para cada archivo, de menor a mayor: `--file-order "{-bytes}"` |
@@ -242,6 +242,23 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 - `exitCode` es el [código de salida](#códigos-de-salida), y `error` el mensaje del error que detuvo el comando.
 
 El documento se muestra en una sola línea. `-json` no afecta a `-script`: los scripts muestran lo que quieren.
+
+## Música con MusicBrainz
+
+`--db MusicBrainz` busca las canciones por lo que se sabe de ellas: sus etiquetas o, si no tienen, nombres como
+`Artista/Álbum (Año)/03 - Título.mp3` o `Artista - Título.mp3`. Los archivos de un álbum se emparejan con las pistas
+de una misma edición, así que todos reciben el mismo álbum, año y números de pista; el resto se busca canción a
+canción. No hace falta clave ni herramienta de huella de audio, y cada consulta tarda alrededor de un segundo, como
+pide el servicio.
+
+```bash
+filebot-pro -rename "/downloads/music" -r --db MusicBrainz --output "/media/Music" --format "{albumArtist}/{album} ({y})/{pi.pad(2)} - {t}" --apply cover metadata
+```
+
+Con `--apply cover` cada carpeta de álbum recibe la portada del Cover Art Archive como `cover.jpg`, y con
+`--apply metadata` el artista, el título, el álbum, los números de pista y de disco, el año, el género y la portada se
+escriben en las etiquetas de los archivos `mp3`, `flac`, `ogg`, `m4a`, `wma`, `wav` y `aiff`. Las etiquetas que la
+coincidencia no conoce se conservan.
 
 ## Pistas por defecto de los archivos MKV
 

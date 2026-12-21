@@ -70,7 +70,7 @@ public class ArgumentBean {
 	@Option(name = "-rename", usage = "Rename media files")
 	public boolean rename = false;
 
-	@Option(name = "--db", usage = "Database", metaVar = "[TheTVDB, AniDB, TheMovieDB::TV, TheMovieDB, TVmaze, AniList, Kitsu, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, xattr, exif, file]")
+	@Option(name = "--db", usage = "Database", metaVar = "[TheTVDB, AniDB, TheMovieDB::TV, TheMovieDB, TVmaze, AniList, Kitsu, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, MusicBrainz, xattr, exif, file]")
 	public String db;
 
 	@Option(name = "--order", usage = "Episode order", metaVar = "[Airdate, Official, DVD, Absolute, AbsoluteAirdate, Digital, StoryArc, Production]")

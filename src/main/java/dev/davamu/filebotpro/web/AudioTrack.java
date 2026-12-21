@@ -20,6 +20,7 @@ public class AudioTrack implements Serializable {
 	protected Integer trackCount;
 
 	protected String mbid; // MusicBrainz Identifier
+	protected String albumMbid; // MusicBrainz Identifier of the release
 
 	public AudioTrack() {
 		// used by deserializer
@@ -38,6 +39,7 @@ public class AudioTrack implements Serializable {
 		this.trackIndex = other.trackIndex;
 		this.trackCount = other.trackCount;
 		this.mbid = other.mbid;
+		this.albumMbid = other.albumMbid;
 		this.database = other.database;
 	}
 
@@ -110,6 +112,10 @@ public class AudioTrack implements Serializable {
 
 	public String getMBID() {
 		return mbid;
+	}
+
+	public String getAlbumMBID() {
+		return albumMbid;
 	}
 
 	public String getDatabase() {

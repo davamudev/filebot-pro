@@ -174,7 +174,7 @@ All checks run by default: pick some with `--def check=artwork,nfo`. Each group 
 
 | Option | Values | Use |
 | --- | --- | --- |
-| `--db` | TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList, Kitsu, TheMovieDB, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, xattr, exif, file | Source (OpenSubtitles identifies movies by file hash first, then by name). `Shooter` is a subtitle source and `FanartTV` an artwork source. `AnimeLists` is the `--db` name of the AnimeList source used by `--mapper` (the binding is called `AnimeList`). With `-list`, only TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList and Kitsu work, and `TheMovieDB` means `TheMovieDB::TV`; an unknown name is an error. Without `--db`, anime is looked up in TheTVDB in absolute order; `--def animeDB=AniDB` (or `AniList`, `Kitsu`) uses that source instead |
+| `--db` | TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList, Kitsu, TheMovieDB, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, MusicBrainz, xattr, exif, file | Source (OpenSubtitles identifies movies by file hash first, then by name). `Shooter` is a subtitle source and `FanartTV` an artwork source. `AnimeLists` is the `--db` name of the AnimeList source used by `--mapper` (the binding is called `AnimeList`). With `-list`, only TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList and Kitsu work, and `TheMovieDB` means `TheMovieDB::TV`; an unknown name is an error. Without `--db`, anime is looked up in TheTVDB in absolute order; `--def animeDB=AniDB` (or `AniList`, `Kitsu`) uses that source instead |
 | `--format` | expression, `format.groovy` or `@format.txt` | [Format](/formats/syntax/) of the new names |
 | `--action` | move, copy, keeplink, symlink, hardlink, clone, duplicate, test | Rename action (`test` only previews). `clone` makes a copy-on-write clone (APFS, Btrfs, XFS, bcachefs; ReFS / Dev Drive on Windows 11 24H2 or later) and a regular copy where the file system can't. `duplicate` makes a hard link and copies the file where linking fails. It can also be a program, given by its path (`C:\Tools\action.bat`, `/usr/local/bin/action`) or by its name if it is on the `PATH` (`action` finds `action.exe`, `action.cmd`, ...; `.ps1` scripts run with PowerShell), called with the source path and the destination, or a Groovy closure or `.groovy` file that receives `from` and `to` |
 | `--file-order` | name, path, date, size, resolution, or an expression | Order in which the files are renamed, which decides which file wins when several are renamed to the same path (`--conflict skip` keeps the first one): `date` is newest first, `size` largest first, `resolution` best video quality first. An expression gives a sort key for each file, smallest first: `--file-order "{-bytes}"` |
@@ -238,6 +238,21 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 - `exitCode` is the [exit code](#exit-codes), and `error` the message of the error that stopped the command.
 
 The document is printed on a single line. `-json` has no effect on `-script`: scripts print what they want.
+
+## Music with MusicBrainz
+
+`--db MusicBrainz` looks up songs by what is known about them: their tags, or else names like
+`Artist/Album (Year)/03 - Title.mp3` or `Artist - Title.mp3`. The files of an album are matched to the tracks of one
+release, so they all get the same album, year and track numbers; other files are looked up song by song. No key and
+no fingerprint tool are needed, and lookups take about a second each, as the service asks.
+
+```bash
+filebot-pro -rename "/downloads/music" -r --db MusicBrainz --output "/media/Music" --format "{albumArtist}/{album} ({y})/{pi.pad(2)} - {t}" --apply cover metadata
+```
+
+With `--apply cover` each album folder gets the front cover from the Cover Art Archive as `cover.jpg`, and with
+`--apply metadata` the artist, title, album, track and disc numbers, year, genre and the cover are written into the
+tags of `mp3`, `flac`, `ogg`, `m4a`, `wma`, `wav` and `aiff` files. Tags that the match does not know are kept.
 
 ## Default tracks of MKV files
 
