@@ -29,6 +29,10 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.stream.Stream;
@@ -51,6 +55,8 @@ import dev.davamu.filebotpro.web.OpenSubtitlesApi.OpenSubtitlesException;
 public class OpenSubtitlesClient implements SubtitleProvider, VideoHashSubtitleService, MovieIdentificationService {
 
 	public static final String WEBSITE = "https://www.opensubtitles.com";
+
+	protected static final int LOOKUP_THREADS = 4;
 
 	protected final OpenSubtitlesApi api;
 
@@ -332,9 +338,38 @@ public class OpenSubtitlesClient implements SubtitleProvider, VideoHashSubtitleS
 	protected Map<File, List<SubtitleDescriptor>> getSubtitleList(File[] files, Function<File, Map<String, Object>> queryMapper) throws Exception {
 		Map<File, List<SubtitleDescriptor>> results = new LinkedHashMap<File, List<SubtitleDescriptor>>(files.length);
 
-		for (File f : files) {
-			Map<String, Object> query = queryMapper.apply(f);
-			results.put(f, query == null ? emptyList() : searchSubtitles(query));
+		if (files.length == 0) {
+			return results;
+		}
+
+		// hash and look up several files at the same time (the API client spaces out the requests)
+		ExecutorService executor = Executors.newFixedThreadPool(Math.min(files.length, LOOKUP_THREADS), r -> {
+			Thread thread = new Thread(r, getName() + " lookup");
+			thread.setDaemon(true);
+			return thread;
+		});
+
+		try {
+			List<Future<List<SubtitleDescriptor>>> tasks = new ArrayList<Future<List<SubtitleDescriptor>>>(files.length);
+			for (File f : files) {
+				tasks.add(executor.submit(() -> {
+					Map<String, Object> query = queryMapper.apply(f);
+					return query == null ? emptyList() : searchSubtitles(query);
+				}));
+			}
+
+			for (int i = 0; i < files.length; i++) {
+				try {
+					results.put(files[i], tasks.get(i).get());
+				} catch (ExecutionException e) {
+					if (e.getCause() instanceof Exception) {
+						throw (Exception) e.getCause();
+					}
+					throw e;
+				}
+			}
+		} finally {
+			executor.shutdownNow();
 		}
 
 		return results;

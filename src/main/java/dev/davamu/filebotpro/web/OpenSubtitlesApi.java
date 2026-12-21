@@ -20,11 +20,13 @@ import java.util.stream.Collectors;
  * Minimal client for the OpenSubtitles.com REST API (https://opensubtitles.stoplight.io).
  *
  * Every request sends the application API key and User-Agent, and the JWT of the logged in user if there is one. The
- * API allows 5 requests per second, so requests are serialized and spaced out, and HTTP 429 responses are retried.
+ * API allows 5 requests per second, so requests are spaced out, and HTTP 429 responses are retried.
  */
 public class OpenSubtitlesApi {
 
 	public static final String DEFAULT_HOST = "api.opensubtitles.com";
+
+	static final long REQUEST_INTERVAL = 250;
 
 	private final String apikey;
 	private final String userAgent;
@@ -33,7 +35,7 @@ public class OpenSubtitlesApi {
 	private String token;
 
 	private final Object lock = new Object();
-	private long lastRequest = 0;
+	private long nextRequest = 0;
 
 	public OpenSubtitlesApi(String apikey, String userAgent) {
 		this.apikey = apikey;
@@ -129,19 +131,26 @@ public class OpenSubtitlesApi {
 	}
 
 	/**
-	 * Allow at most 4 requests per second
+	 * Allow at most 4 requests per second: requests start 250 ms apart, but may run at the same time
 	 */
 	private <T> T throttle(Request<T> request) throws IOException, InterruptedException {
+		long wait = reserve(System.currentTimeMillis());
+		if (wait > 0) {
+			Thread.sleep(wait);
+		}
+		return request.send();
+	}
+
+	/**
+	 * Take the next free start time
+	 *
+	 * @return milliseconds to wait before sending the request
+	 */
+	long reserve(long now) {
 		synchronized (lock) {
-			long wait = lastRequest + 250 - System.currentTimeMillis();
-			if (wait > 0) {
-				Thread.sleep(wait);
-			}
-			try {
-				return request.send();
-			} finally {
-				lastRequest = System.currentTimeMillis();
-			}
+			long start = Math.max(now, nextRequest);
+			nextRequest = start + REQUEST_INTERVAL;
+			return start - now;
 		}
 	}
 
