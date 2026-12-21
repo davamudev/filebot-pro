@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.ui;
 import static dev.davamu.filebotpro.util.ui.notification.Direction.*;
 
 import java.awt.GraphicsEnvironment;
+import java.util.concurrent.Callable;
 import java.util.logging.Formatter;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -35,10 +36,24 @@ public class NotificationHandler extends Handler {
 		setLevel(Level.INFO);
 	}
 
+	private static final ThreadLocal<Boolean> MUTED = new ThreadLocal<Boolean>();
+
+	/**
+	 * Run a task that works in the background: what it logs on this thread opens no message windows
+	 */
+	public static <T> T muted(Callable<T> task) throws Exception {
+		MUTED.set(Boolean.TRUE);
+		try {
+			return task.call();
+		} finally {
+			MUTED.remove();
+		}
+	}
+
 	@Override
 	public void publish(LogRecord record) {
 		// fail gracefully on an headless machine
-		if (GraphicsEnvironment.isHeadless())
+		if (GraphicsEnvironment.isHeadless() || MUTED.get() != null)
 			return;
 
 		String message = getFormatter().format(record);

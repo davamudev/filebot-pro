@@ -1,0 +1,304 @@
+package dev.davamu.filebotpro.ui.watch;
+
+import static dev.davamu.filebotpro.Logging.*;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Supplier;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+
+import dev.davamu.filebotpro.Settings;
+import dev.davamu.filebotpro.cli.CmdlineOperations;
+import dev.davamu.filebotpro.cli.ConflictAction;
+import dev.davamu.filebotpro.cli.FolderWatchService;
+import dev.davamu.filebotpro.format.ExpressionFileFilter;
+import dev.davamu.filebotpro.format.ExpressionFileFormat;
+import dev.davamu.filebotpro.ui.NotificationHandler;
+import dev.davamu.filebotpro.ui.rename.Preset;
+import dev.davamu.filebotpro.ui.rename.RenamePanel;
+
+/**
+ * Watch the input folders of presets while the application is open: files that arrive are matched and renamed with their preset, one batch after the other, and
+ * every batch is kept as a job with its log.
+ */
+public class WatchManager {
+
+	/**
+	 * Milliseconds without changes in a folder before its new files are processed (files that are still being copied keep changing)
+	 */
+	public static final String SETTLE_DELAY = "dev.davamu.filebotpro.watch.delay";
+
+	private static final int MAX_JOBS = 200;
+
+	/**
+	 * Match and rename the files with the preset
+	 */
+	public interface Processor {
+
+		/**
+		 * @return the new files
+		 */
+		List<File> process(Preset preset, List<File> files) throws Exception;
+	}
+
+	private static WatchManager instance;
+
+	public static synchronized WatchManager getInstance() {
+		if (instance == null) {
+			instance = new WatchManager(RenamePanel::getStoredPresets, Settings.forPackage(WatchManager.class).node("watched").asMap(), WatchManager::rename, Long.getLong(SETTLE_DELAY, 10_000));
+
+			// what a job logs goes into the job
+			log.addHandler(new JobLogHandler());
+		}
+		return instance;
+	}
+
+	private final Supplier<Map<String, Preset>> presets;
+	private final Map<String, String> watched;
+	private final Processor processor;
+	private final long settleDelay;
+
+	private final Map<String, FolderWatchService> services = new ConcurrentHashMap<String, FolderWatchService>();
+	private final List<WatchJob> jobs = new CopyOnWriteArrayList<WatchJob>();
+	private final List<Runnable> listeners = new CopyOnWriteArrayList<Runnable>();
+
+	// files that jobs have written into watched folders are not input
+	private final Set<File> produced = ConcurrentHashMap.newKeySet();
+
+	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+		Thread thread = new Thread(r, "WatchManager");
+		thread.setDaemon(true);
+		return thread;
+	});
+
+	/**
+	 * @param watched
+	 *            names of the watched presets (kept between sessions)
+	 */
+	public WatchManager(Supplier<Map<String, Preset>> presets, Map<String, String> watched, Processor processor, long settleDelay) {
+		this.presets = presets;
+		this.watched = watched;
+		this.processor = processor;
+		this.settleDelay = settleDelay;
+	}
+
+	/**
+	 * Presets that have an input folder, in the order of their names
+	 */
+	public List<Preset> getPresets() {
+		List<Preset> list = new ArrayList<Preset>();
+		presets.get().values().stream().filter(p -> p.getInputFolder() != null).sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName())).forEach(list::add);
+		return list;
+	}
+
+	public boolean isWatched(String preset) {
+		return watched.containsKey(preset);
+	}
+
+	public boolean isWatching() {
+		return !services.isEmpty();
+	}
+
+	public List<WatchJob> getJobs() {
+		return jobs;
+	}
+
+	public void addListener(Runnable listener) {
+		listeners.add(listener);
+	}
+
+	public void removeListener(Runnable listener) {
+		listeners.remove(listener);
+	}
+
+	private void fireChanged() {
+		listeners.forEach(Runnable::run);
+	}
+
+	/**
+	 * Watch the folders that were watched in the last session
+	 */
+	public synchronized void start() {
+		for (String name : new ArrayList<String>(watched.keySet())) {
+			Preset preset = presets.get().get(name);
+			if (preset == null || preset.getInputFolder() == null) {
+				// the preset is gone or has no folder anymore
+				watched.remove(name);
+				continue;
+			}
+			startWatching(preset);
+		}
+		fireChanged();
+	}
+
+	public synchronized void stop() {
+		new ArrayList<String>(services.keySet()).forEach(this::stopWatching);
+		fireChanged();
+	}
+
+	public synchronized void setWatched(String name, boolean enabled) {
+		Preset preset = presets.get().get(name);
+
+		if (enabled && preset != null && preset.getInputFolder() != null) {
+			watched.put(name, "true");
+			startWatching(preset);
+		} else {
+			watched.remove(name);
+			stopWatching(name);
+		}
+		fireChanged();
+	}
+
+	private void startWatching(Preset preset) {
+		String name = preset.getName();
+		File folder = preset.getInputFolder();
+
+		stopWatching(name);
+
+		if (!folder.isDirectory()) {
+			log.warning(String.format("Watch folder not found: %s", folder));
+			return;
+		}
+
+		FolderWatchService service = new FolderWatchService(true) {
+
+			@Override
+			public void processCommitSet(File[] files, File dir) {
+				// the preset may have been edited since
+				Preset current = presets.get().get(name);
+				if (current != null) {
+					submit(current, select(current, List.of(files)));
+				}
+			}
+		};
+
+		try {
+			service.setCommitPerFolder(false);
+			service.setCommitDelay(settleDelay);
+			service.watchFolder(folder);
+			services.put(name, service);
+		} catch (Exception e) {
+			log.log(Level.WARNING, e, () -> String.format("Failed to watch %s: %s", folder, e.getMessage()));
+		}
+	}
+
+	private void stopWatching(String name) {
+		FolderWatchService service = services.remove(name);
+		if (service != null) {
+			try {
+				service.close();
+			} catch (Exception e) {
+				debug.log(Level.WARNING, e, e::toString);
+			}
+		}
+	}
+
+	/**
+	 * Process the files that are in the folder of the preset now
+	 */
+	public WatchJob runNow(String name) {
+		Preset preset = presets.get().get(name);
+		if (preset == null || preset.getInputFolder() == null) {
+			return null;
+		}
+		return submit(preset, preset.selectFiles());
+	}
+
+	/**
+	 * The new files that the preset takes: not the files that jobs have written, and only the files that the preset includes
+	 */
+	List<File> select(Preset preset, Collection<File> files) {
+		ExpressionFileFilter filter = preset.getIncludeFilter();
+
+		List<File> selection = new ArrayList<File>();
+		for (File file : files) {
+			if (file.isFile() && !produced.remove(file) && (filter == null || filter.accept(file))) {
+				selection.add(file);
+			}
+		}
+		return preset.sortFiles(selection);
+	}
+
+	private WatchJob submit(Preset preset, List<File> files) {
+		if (files.isEmpty()) {
+			return null;
+		}
+
+		WatchJob job = new WatchJob(preset.getName(), preset.getInputFolder(), files);
+		jobs.add(0, job);
+		while (jobs.size() > MAX_JOBS) {
+			jobs.remove(jobs.size() - 1);
+		}
+		fireChanged();
+
+		executor.submit(() -> run(preset, job));
+		return job;
+	}
+
+	private void run(Preset preset, WatchJob job) {
+		job.start();
+		fireChanged();
+
+		JobLogHandler.CURRENT.set(job);
+		try {
+			// jobs run in the background: no message windows
+			List<File> results = NotificationHandler.muted(() -> processor.process(preset, job.getFiles()));
+			produced.addAll(results);
+			job.done(results.size());
+		} catch (Throwable e) {
+			job.failed(e.getMessage() != null ? e.getMessage() : e.toString());
+			debug.log(Level.WARNING, e, e::toString);
+		} finally {
+			JobLogHandler.CURRENT.remove();
+		}
+		fireChanged();
+	}
+
+	/**
+	 * The same steps as the command line takes: match the files, format the new names, rename, write the history and store the matches
+	 */
+	static List<File> rename(Preset preset, List<File> files) throws Exception {
+		ExpressionFileFormat format = preset.getFormat();
+		if (format == null) {
+			throw new IllegalStateException("The preset has no format");
+		}
+
+		boolean strict = !RenamePanel.MATCH_MODE_OPPORTUNISTIC.equalsIgnoreCase(preset.getMatchMode());
+		Locale locale = preset.getLanguage() == null ? Locale.ENGLISH : preset.getLanguage().getLocale();
+
+		return new CmdlineOperations().rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, null, preset.getRenameAction(), ConflictAction.SKIP, null);
+	}
+
+	private static class JobLogHandler extends Handler {
+
+		static final ThreadLocal<WatchJob> CURRENT = new ThreadLocal<WatchJob>();
+
+		@Override
+		public void publish(LogRecord record) {
+			WatchJob job = CURRENT.get();
+			if (job != null && record.getMessage() != null && record.getLevel().intValue() >= Level.INFO.intValue()) {
+				job.log(record.getMessage());
+			}
+		}
+
+		@Override
+		public void flush() {
+		}
+
+		@Override
+		public void close() {
+		}
+	}
+
+}

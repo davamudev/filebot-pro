@@ -1,0 +1,216 @@
+package dev.davamu.filebotpro.ui.watch;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import dev.davamu.filebotpro.StandardRenameAction;
+import dev.davamu.filebotpro.format.ExpressionFilter;
+import dev.davamu.filebotpro.format.ExpressionFormat;
+import dev.davamu.filebotpro.media.LocalDatasource;
+import dev.davamu.filebotpro.ui.rename.Preset;
+import dev.davamu.filebotpro.ui.rename.RenamePanel;
+import dev.davamu.filebotpro.ui.watch.WatchJob.Status;
+
+/**
+ * Files that arrive in the folder of a watched preset are processed with it
+ */
+public class WatchManagerTest {
+
+	@TempDir
+	Path folder;
+
+	private final Map<String, Preset> presets = new LinkedHashMap<String, Preset>();
+	private final Map<String, String> watched = new ConcurrentHashMap<String, String>();
+	private final List<List<File>> batches = new CopyOnWriteArrayList<List<File>>();
+
+	private WatchManager manager;
+
+	private Preset preset(String name, File input, String includes, String format) throws Exception {
+		Preset preset = new Preset(name, input, includes == null ? null : new ExpressionFilter(includes), format == null ? null : new ExpressionFormat(format), LocalDatasource.FILE, null, RenamePanel.MATCH_MODE_STRICT, null, StandardRenameAction.MOVE);
+		presets.put(name, preset);
+		return preset;
+	}
+
+	private WatchManager manager(WatchManager.Processor processor) {
+		manager = new WatchManager(() -> presets, watched, processor, 300);
+		return manager;
+	}
+
+	@AfterEach
+	public void stop() {
+		if (manager != null) {
+			manager.stop();
+		}
+	}
+
+	private static void await(WatchJob job) throws Exception {
+		for (int i = 0; i < 200 && (job.getStatus() == Status.QUEUED || job.getStatus() == Status.RUNNING); i++) {
+			Thread.sleep(50);
+		}
+	}
+
+	private WatchJob awaitJob(int count) throws Exception {
+		for (int i = 0; i < 200 && manager.getJobs().size() < count; i++) {
+			Thread.sleep(50);
+		}
+		assertEquals(count, manager.getJobs().size());
+		WatchJob job = manager.getJobs().get(0);
+		await(job);
+		return job;
+	}
+
+	@Test
+	public void onlyPresetsWithAnInputFolderCanBeWatched() throws Exception {
+		preset("B", folder.toFile(), null, "{fn}");
+		preset("a", folder.toFile(), null, "{fn}");
+		preset("No Folder", null, null, "{fn}");
+
+		WatchManager m = manager((p, files) -> files);
+
+		List<String> names = new ArrayList<String>();
+		m.getPresets().forEach(p -> names.add(p.getName()));
+		assertEquals(List.of("a", "B"), names);
+
+		m.setWatched("No Folder", true);
+		assertFalse(m.isWatched("No Folder"));
+		assertFalse(m.isWatching());
+	}
+
+	@Test
+	public void newFilesAreProcessedOnceTheyAreComplete() throws Exception {
+		preset("Videos", folder.toFile(), "f.name =~ /mkv$/", "{fn}");
+
+		WatchManager m = manager((p, files) -> {
+			batches.add(new ArrayList<File>(files));
+			return files;
+		});
+
+		int[] changes = { 0 };
+		m.addListener(() -> changes[0]++);
+
+		m.setWatched("Videos", true);
+		assertTrue(m.isWatched("Videos"));
+		assertTrue(m.isWatching());
+		assertEquals("true", watched.get("Videos"));
+
+		Files.writeString(folder.resolve("b.mkv"), "b");
+		Files.writeString(folder.resolve("a.mkv"), "a");
+		Files.writeString(folder.resolve("notes.txt"), "not a video");
+		Files.createDirectories(folder.resolve("Season 1"));
+		Thread.sleep(100);
+		Files.writeString(folder.resolve("Season 1/c.mkv"), "c");
+
+		WatchJob job = awaitJob(1);
+
+		assertEquals(Status.DONE, job.getStatus());
+		assertEquals("3 files done", job.getResult());
+		assertEquals("Videos", job.getPreset());
+		assertEquals(1, batches.size());
+
+		List<String> names = new ArrayList<String>();
+		batches.get(0).forEach(f -> names.add(f.getName()));
+		assertEquals(List.of("a.mkv", "b.mkv", "c.mkv"), names.stream().sorted().toList());
+		assertTrue(changes[0] >= 3, "listeners are told about the job");
+
+		// no longer watched: nothing happens
+		m.setWatched("Videos", false);
+		assertFalse(m.isWatching());
+		assertTrue(watched.isEmpty());
+
+		Files.writeString(folder.resolve("d.mkv"), "d");
+		Thread.sleep(900);
+		assertEquals(1, m.getJobs().size());
+	}
+
+	@Test
+	public void filesThatAJobHasWrittenAreNotProcessedAgain() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}");
+
+		// like a preset that moves files into a folder inside the watched folder
+		WatchManager m = manager((p, files) -> {
+			batches.add(new ArrayList<File>(files));
+			List<File> results = new ArrayList<File>();
+			for (File f : files) {
+				File target = new File(new File(f.getParentFile(), "Sorted"), f.getName());
+				target.getParentFile().mkdirs();
+				Files.move(f.toPath(), target.toPath());
+				results.add(target);
+			}
+			return results;
+		});
+
+		m.setWatched("Videos", true);
+		Files.writeString(folder.resolve("a.mkv"), "a");
+
+		assertEquals(Status.DONE, awaitJob(1).getStatus());
+		Thread.sleep(1200);
+
+		assertEquals(1, m.getJobs().size());
+		assertEquals(1, batches.size());
+		assertTrue(Files.exists(folder.resolve("Sorted/a.mkv")));
+	}
+
+	@Test
+	public void failuresAreKeptWithTheJob() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}");
+		Files.writeString(folder.resolve("a.mkv"), "a");
+
+		WatchManager m = manager((p, files) -> {
+			throw new IllegalStateException("Failed to match files");
+		});
+
+		WatchJob job = m.runNow("Videos");
+		await(job);
+
+		assertEquals(Status.FAILED, job.getStatus());
+		assertEquals("Failed: Failed to match files", job.getResult());
+		assertEquals("Failed to match files", job.getLog());
+		assertNull(m.runNow("Unknown"));
+	}
+
+	@Test
+	public void watchedPresetsStartWithTheApplication() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}");
+		watched.put("Videos", "true");
+		watched.put("Deleted Preset", "true");
+
+		WatchManager m = manager((p, files) -> files);
+		m.start();
+
+		assertTrue(m.isWatching());
+		assertEquals(List.of("Videos"), new ArrayList<String>(watched.keySet()));
+
+		Files.writeString(folder.resolve("a.mkv"), "a");
+		assertEquals("1 file done", awaitJob(1).getResult());
+	}
+
+	@Test
+	public void presetsRenameLikeTheCommandLine() throws Exception {
+		Preset preset = preset("Sorted", folder.toFile(), null, "Sorted/{fn.upper()}");
+		File file = Files.writeString(folder.resolve("movie.mkv"), "x").toFile();
+
+		List<File> results = WatchManager.rename(preset, List.of(file));
+
+		assertEquals(1, results.size());
+		assertEquals("MOVIE.mkv", results.get(0).getName());
+		assertTrue(Files.exists(folder.resolve("Sorted/MOVIE.mkv")));
+		assertFalse(file.exists());
+
+		Preset noFormat = preset("No Format", folder.toFile(), null, null);
+		assertThrows(IllegalStateException.class, () -> WatchManager.rename(noFormat, List.of(file)));
+	}
+
+}

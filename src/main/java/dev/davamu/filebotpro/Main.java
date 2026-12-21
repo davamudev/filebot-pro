@@ -45,6 +45,8 @@ import dev.davamu.filebotpro.ui.UpdateDialog;
 import dev.davamu.filebotpro.ui.WelcomeDialog;
 import dev.davamu.filebotpro.ui.list.ListPanel;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
+import dev.davamu.filebotpro.ui.watch.WatchManager;
+import dev.davamu.filebotpro.ui.watch.WatchTray;
 import dev.davamu.filebotpro.ui.transfer.FileTransferable;
 import dev.davamu.filebotpro.util.JsonUtilities;
 import dev.davamu.filebotpro.util.PreferencesMap.PreferencesEntry;
@@ -353,8 +355,15 @@ public class Main {
 		frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 		frame.setVisible(true);
 
+		// watch the folders that were watched in the last session (while they are watched, the minimized window goes to the notification area)
+		WatchTray.install(frame, WatchManager.getInstance());
+		Thread watch = new Thread(WatchManager.getInstance()::start, "WatchManager-start");
+		watch.setDaemon(true);
+		watch.start();
+
 		// receive the files of later launches and bring this window to the front
 		SingleInstance.onLaunch(files -> {
+			frame.setVisible(true);
 			if ((frame.getExtendedState() & JFrame.ICONIFIED) != 0) {
 				frame.setExtendedState(frame.getExtendedState() & ~JFrame.ICONIFIED);
 			}

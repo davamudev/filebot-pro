@@ -1,0 +1,275 @@
+package dev.davamu.filebotpro.ui.watch;
+
+import java.awt.Dimension;
+import java.awt.Window;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.KeyStroke;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.table.AbstractTableModel;
+
+import com.formdev.flatlaf.FlatClientProperties;
+
+import dev.davamu.filebotpro.ui.Accessibility;
+import dev.davamu.filebotpro.ui.rename.Preset;
+import net.miginfocom.swing.MigLayout;
+
+/**
+ * Choose the presets whose input folder is watched, and see what has been done with the files that arrived
+ */
+public class WatchFoldersDialog extends JDialog {
+
+	private final WatchManager manager;
+
+	private final PresetTableModel presetModel = new PresetTableModel();
+	private final JobTableModel jobModel = new JobTableModel();
+
+	private final JTable presetTable = new JTable(presetModel);
+	private final JTable jobTable = new JTable(jobModel);
+	private final JTextArea logArea = new JTextArea(6, 40);
+	private final JLabel status = new JLabel();
+	private final JButton runButton = new JButton("Run Now");
+
+	private final Runnable listener = () -> SwingUtilities.invokeLater(this::refresh);
+
+	public WatchFoldersDialog(Window owner, WatchManager manager) {
+		super(owner, "Watch Folders", ModalityType.MODELESS);
+		this.manager = manager;
+
+		JLabel intro = new JLabel("<html>Files that arrive in the input folder of a watched preset are matched and renamed with it,<br>while the application is open.</html>");
+		intro.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
+		status.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
+
+		// a few rows of each table, the rest scrolls
+		presetTable.setPreferredScrollableViewportSize(new Dimension(640, 6 * presetTable.getRowHeight()));
+		jobTable.setPreferredScrollableViewportSize(new Dimension(640, 6 * jobTable.getRowHeight()));
+
+		presetTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		presetTable.setFillsViewportHeight(true);
+		presetTable.getColumnModel().getColumn(0).setMaxWidth(60);
+		presetTable.getColumnModel().getColumn(2).setPreferredWidth(280);
+		presetTable.getSelectionModel().addListSelectionListener(evt -> runButton.setEnabled(presetTable.getSelectedRow() >= 0));
+
+		jobTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		jobTable.setFillsViewportHeight(true);
+		jobTable.getColumnModel().getColumn(3).setPreferredWidth(280);
+		jobTable.getSelectionModel().addListSelectionListener(evt -> showLog());
+
+		logArea.setEditable(false);
+		logArea.setLineWrap(true);
+		logArea.setWrapStyleWord(true);
+
+		runButton.setToolTipText("Process the files that are in the folder of the selected preset now");
+		runButton.setEnabled(false);
+		runButton.addActionListener(evt -> {
+			int row = presetTable.getSelectedRow();
+			if (row >= 0 && manager.runNow(presetModel.presets.get(row).getName()) == null) {
+				status.setText("No files to process in " + presetModel.presets.get(row).getInputFolder());
+			}
+		});
+
+		JButton close = new JButton("Close");
+		close.putClientProperty(FlatClientProperties.STYLE_CLASS, "accent");
+		close.addActionListener(evt -> dispose());
+
+		Accessibility.name(presetTable, "Presets");
+		Accessibility.name(jobTable, "Jobs");
+		Accessibility.name(logArea, "Log of the selected job");
+
+		JPanel content = new JPanel(new MigLayout("insets dialog, fill, wrap 1", "[grow, fill, 640lp]", "[][][grow 40, fill][][][grow 40, fill][grow 20, fill][]"));
+		content.add(intro);
+		content.add(header("Presets"), "gaptop 8");
+		content.add(new JScrollPane(presetTable));
+		content.add(runButton, "growx 0, alignx left, split 2");
+		content.add(status, "gapleft 8");
+		content.add(header("Jobs"), "gaptop 8");
+		content.add(new JScrollPane(jobTable));
+		content.add(new JScrollPane(logArea));
+		content.add(close, "growx 0, alignx right, gaptop 4");
+
+		content.registerKeyboardAction(evt -> dispose(), KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
+
+		setContentPane(content);
+		getRootPane().setDefaultButton(close);
+		pack();
+		setLocationRelativeTo(owner);
+
+		manager.addListener(listener);
+		refresh();
+	}
+
+	@Override
+	public void dispose() {
+		manager.removeListener(listener);
+		super.dispose();
+	}
+
+	private static JLabel header(String text) {
+		JLabel label = new JLabel(text);
+		label.putClientProperty(FlatClientProperties.STYLE_CLASS, "h4");
+		return label;
+	}
+
+	private void refresh() {
+		int preset = presetTable.getSelectedRow();
+		WatchJob job = jobTable.getSelectedRow() >= 0 && jobTable.getSelectedRow() < jobModel.jobs.size() ? jobModel.jobs.get(jobTable.getSelectedRow()) : null;
+
+		presetModel.presets = manager.getPresets();
+		presetModel.fireTableDataChanged();
+		jobModel.jobs = new ArrayList<WatchJob>(manager.getJobs());
+		jobModel.fireTableDataChanged();
+
+		if (preset >= 0 && preset < presetModel.presets.size()) {
+			presetTable.setRowSelectionInterval(preset, preset);
+		}
+
+		// keep the selected job, or show the newest one
+		int row = job == null ? (jobModel.jobs.isEmpty() ? -1 : 0) : jobModel.jobs.indexOf(job);
+		if (row >= 0) {
+			jobTable.setRowSelectionInterval(row, row);
+		}
+		showLog();
+
+		if (presetModel.presets.isEmpty()) {
+			status.setText("No preset has an input folder yet: set one in the Rename panel under Presets › Edit Presets.");
+		} else if (status.getText().startsWith("No preset")) {
+			status.setText("");
+		}
+	}
+
+	private void showLog() {
+		int row = jobTable.getSelectedRow();
+		String text = row >= 0 && row < jobModel.jobs.size() ? jobModel.jobs.get(row).getLog() : "";
+		if (!text.equals(logArea.getText())) {
+			logArea.setText(text);
+			logArea.setCaretPosition(0);
+		}
+	}
+
+	private class PresetTableModel extends AbstractTableModel {
+
+		List<Preset> presets = new ArrayList<Preset>();
+
+		private final String[] columns = { "Watch", "Preset", "Folder", "Source", "Action" };
+
+		@Override
+		public int getRowCount() {
+			return presets.size();
+		}
+
+		@Override
+		public int getColumnCount() {
+			return columns.length;
+		}
+
+		@Override
+		public String getColumnName(int column) {
+			return columns[column];
+		}
+
+		@Override
+		public Class<?> getColumnClass(int column) {
+			return column == 0 ? Boolean.class : String.class;
+		}
+
+		@Override
+		public boolean isCellEditable(int row, int column) {
+			return column == 0;
+		}
+
+		@Override
+		public Object getValueAt(int row, int column) {
+			Preset preset = presets.get(row);
+			switch (column) {
+			case 0:
+				return manager.isWatched(preset.getName());
+			case 1:
+				return preset.getName();
+			case 2:
+				return String.valueOf(preset.getInputFolder());
+			case 3:
+				return preset.getDatasource() == null ? "Autodetect" : preset.getDatasource().getName();
+			default:
+				return preset.getRenameAction() == null ? "" : preset.getRenameAction().getDisplayName();
+			}
+		}
+
+		@Override
+		public void setValueAt(Object value, int row, int column) {
+			Preset preset = presets.get(row);
+			manager.setWatched(preset.getName(), Boolean.TRUE.equals(value));
+
+			if (Boolean.TRUE.equals(value) && !manager.isWatched(preset.getName())) {
+				status.setText("The preset has no input folder");
+			} else if (Boolean.TRUE.equals(value) && !preset.getInputFolder().isDirectory()) {
+				status.setText("Folder not found: " + preset.getInputFolder());
+			} else {
+				status.setText("");
+			}
+		}
+	}
+
+	private static class JobTableModel extends AbstractTableModel {
+
+		List<WatchJob> jobs = new ArrayList<WatchJob>();
+
+		private final String[] columns = { "Time", "Preset", "Files", "Result" };
+		private final SimpleDateFormat time = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+
+		@Override
+		public int getRowCount() {
+			return jobs.size();
+		}
+
+		@Override
+		public int getColumnCount() {
+			return columns.length;
+		}
+
+		@Override
+		public String getColumnName(int column) {
+			return columns[column];
+		}
+
+		@Override
+		public Object getValueAt(int row, int column) {
+			WatchJob job = jobs.get(row);
+			switch (column) {
+			case 0:
+				return time.format(new Date(job.getTime()));
+			case 1:
+				return job.getPreset();
+			case 2:
+				return job.getFiles().size();
+			default:
+				return job.getResult();
+			}
+		}
+	}
+
+	private static WatchFoldersDialog dialog;
+
+	/**
+	 * Open the dialog, or bring it to the front if it is open
+	 */
+	public static void showDialog(Window owner) {
+		if (dialog == null || !dialog.isDisplayable()) {
+			dialog = new WatchFoldersDialog(owner, WatchManager.getInstance());
+		}
+		dialog.setVisible(true);
+		dialog.toFront();
+	}
+
+}

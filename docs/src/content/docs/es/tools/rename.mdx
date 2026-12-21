@@ -173,6 +173,20 @@ de que ha terminado: la ventana pide atención en la barra de tareas o el dock y
 (en Linux mediante `notify-send`, si está instalado). Se desactiva con
 [`-Dapplication.notify=false`](/es/reference/configuration/#opciones-de-arranque).
 
+### Carpetas vigiladas
+
+Un preset con **Input Folder** puede vigilar esa carpeta: **Help** › **Watch folders…** (`Ctrl`+`Mayús`+`W`) muestra
+esos presets, y al marcar **Watch** FileBot Pro empareja y renombra con el preset los archivos que llegan, cuando
+llevan diez segundos sin cambiar. Los archivos de las subcarpetas también cuentan, y solo se toman los que el preset
+incluye.
+
+Cada tanda aparece como un trabajo con su resultado y su registro, y **Run Now** procesa lo que ya hay en la carpeta.
+Los renombrados van al [historial](#historial), así que se pueden deshacer.
+
+Las carpetas se vigilan mientras la aplicación está abierta. Mientras haya alguna vigilada, al minimizar la ventana
+esta se guarda en el área de notificación, y su icono la recupera. Para vigilar carpetas sin la aplicación, usa
+[`fn:watcher`](/es/reference/background-watcher/).
+
 ## Conflictos y validación
 
 Antes de renombrar, FileBot Pro revisa los nombres nuevos:

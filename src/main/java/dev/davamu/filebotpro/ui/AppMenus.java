@@ -132,6 +132,11 @@ public final class AppMenus {
 				menu.add(palette);
 			}
 
+			JMenuItem watch = new JMenuItem("Watch folders…");
+			watch.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_W, java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() | java.awt.event.InputEvent.SHIFT_DOWN_MASK));
+			watch.addActionListener(e -> dev.davamu.filebotpro.ui.watch.WatchFoldersDialog.showDialog(getWindow(button)));
+			menu.add(watch);
+
 			JMenuItem welcome = new JMenuItem("Show welcome screen");
 			welcome.addActionListener(e -> WelcomeDialog.showWelcome(getWindow(button)));
 			menu.add(welcome);

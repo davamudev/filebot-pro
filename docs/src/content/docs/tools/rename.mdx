@@ -165,6 +165,20 @@ tells you that it is done: the window asks for attention in the taskbar or dock 
 (on Linux through `notify-send`, if it is installed). Turn it off with
 [`-Dapplication.notify=false`](/reference/configuration/#start-options).
 
+### Watch folders
+
+A preset with an **Input Folder** can watch that folder: **Help** › **Watch folders…** (`Ctrl`+`Shift`+`W`) lists those
+presets, and ticking **Watch** makes FileBot Pro match and rename the files that arrive there with the preset, once
+they have stopped changing for ten seconds. Files in subfolders count as well, and only the files that the preset
+includes are taken.
+
+Every batch is listed as a job with its result and its log, and **Run Now** processes what is in the folder already.
+Renames go to the [history](#history), so they can be undone.
+
+Folders are watched while the application is open. While any folder is watched, minimizing the window puts it away in
+the notification area, where its icon brings it back. To watch folders without the application, use
+[`fn:watcher`](/reference/background-watcher/).
+
 ## Conflicts and validation
 
 Before renaming, FileBot Pro checks the new names:
