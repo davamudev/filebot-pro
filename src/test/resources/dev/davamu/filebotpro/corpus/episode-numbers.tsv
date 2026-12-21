@@ -1,0 +1,23 @@
+# Season and episode numbers read from a name.
+# Columns (tab separated): name, numbers in strict mode, numbers in non-strict mode.
+# Numbers are separated by spaces, "-" means that nothing is found and "*" that the column is not checked.
+
+Firefly.S01E02.The.Train.Job.720p.BluRay.x264	1x02	1x02
+Firefly 1x03 Bushwhacked	1x03	1x03
+Show.s1e2	1x02	1x02
+Show S1-01	1x01	1x01
+Show.Season.2.Episode.5	2x05	2x05
+Show.S02E10.2019.WEB	2x10	2x10
+Show.S01E01E02.1080p	1x01 1x02	1x01 1x02
+Show.S01E01-E03	1x01 1x02 1x03	1x01 1x02 1x03
+Show.1x01.1x02	1x01 1x02	1x01 1x02
+Show 2x05-06	2x05 2x06	2x05 2x06
+The.Office.US.S05E14E15.Stress.Relief	5x14 5x15	5x14 5x15
+Show - 105 - Title	-	1x05 105
+Show.Ep05	-	05
+[Group] Anime Title - 12 [1080p]	-	12
+第01集	01	01
+Show 第1話	01	01
+Show.S01.Special	-	-
+Inception.2010.1080p.BluRay	-	*
+Show.2019.03.15.Title	-	*

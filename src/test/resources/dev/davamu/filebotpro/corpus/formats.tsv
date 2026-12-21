@@ -1,0 +1,38 @@
+# Format expressions and the name they give for the sample objects of FormatSamples.
+# Columns (tab separated): object (episode, movie, moviepart or music), format, result. Folders are separated by "/".
+
+episode	{n} - {s00e00} - {t}	Firefly - S01E01 - Serenity
+episode	{n} - {sxe} - {t}	Firefly - 1x01 - Serenity
+episode	{n} [{airdate}] {t}	Firefly [2002-12-20] Serenity
+episode	{n.space('.').lower()}.{s}{e.pad(2)}	firefly.101
+episode	{n}/{'Season '+s}/{n} - {s00e00} - {t}	Firefly/Season 1/Firefly - S01E01 - Serenity
+episode	{n} {d.year} {decade} {absolute} {e00} {es}	Firefly 2002 2000 1 01 [1]
+episode	{genres} {certification} {rating} {tvdbid} {type}	[Drama, Science-Fiction] TV-14 9.5 78874 Episode
+episode	{n.upper()} {t.acronym()} {n.sortName()} {az}	FIREFLY S Firefly F
+episode	{episode.seriesInfo.network}	FOX (US)
+episode	{any{missing}{'fallback'}}	fallback
+episode	{allOf{n}{missing}{t}.join(' ')}	Firefly Serenity
+episode	{n}{' - '+missing}	Firefly
+episode	{plex}	TV Shows/Firefly/Season 01/Firefly - S01E01 - Serenity
+episode	{plex.id}	TV Shows/Firefly {tvdb-78874}/Season 01/Firefly - S01E01 - Serenity
+episode	{kodi}	TV Shows/Firefly (2002)/Season 01/Firefly - 1x01 - Serenity
+episode	{jellyfin}	TV Shows/Firefly (2002)/Season 01/Firefly - S01E01 - Serenity
+episode	{jellyfin.id}	TV Shows/Firefly (2002) [tvdbid-78874]/Season 01/Firefly - S01E01 - Serenity
+episode	{emby}	TV Shows/Firefly/Season 01/Firefly - S01E01 - Serenity
+movie	{n} ({y})	Avatar (2009)
+movie	{ny}	Avatar (2009)
+movie	{n.space('.')}.{y}	Avatar.2009
+movie	{n.lower()} {y+1}	avatar 2010
+movie	{imdbid} {tmdbid} {id} {decade} {az} {type}	tt0499549 19995 19995 2000 A Movie
+movie	{n.colon(' - ')} ({y}){' CD'+pi}	Avatar (2009)
+movie	{plex}	Movies/Avatar (2009)/Avatar (2009)
+movie	{plex.id}	Movies/Avatar (2009) {tmdb-19995}/Avatar (2009)
+movie	{kodi}	Movies/Avatar (2009)/Avatar (2009)
+movie	{jellyfin.id}	Movies/Avatar (2009) [tmdbid-19995]/Avatar (2009)
+movie	{emby}	Movies/Avatar (2009)/Avatar (2009)
+moviepart	{n.colon(' - ')} ({y}){' CD'+pi}	Avatar (2009) CD1
+moviepart	{plex}	Movies/Avatar (2009)/Avatar (2009) CD1
+moviepart	{type}	MoviePart
+music	{artist} - {t}	Leona Lewis - I See You
+music	Music/{artist}/{album}/{pi.pad(2)} - {t}	Music/Leona Lewis/Avatar/14 - I See You
+music	{n}/{album+'/'}{pi.pad(2)+'. '}{t}	James Horner/Avatar/14. I See You

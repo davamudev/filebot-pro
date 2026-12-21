@@ -61,6 +61,10 @@ dependencies {
     runtimeOnly(libs.slf4j.nop)
 
     "toolsImplementation"(libs.picocli)
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 
@@ -205,6 +209,17 @@ application {
     mainClass = appMainClass
     applicationName = appId
     applicationDefaultJvmArgs = jvmFlags
+}
+
+// offline regression tests of the file name detection and the format engine: they use the bundled data only and their
+// own empty data folder, never the user data folder or the network
+tasks.test {
+    useJUnitPlatform()
+    jvmArgs(jvmFlags)
+    systemProperty("application.dir", layout.buildDirectory.dir("test-data").get().asFile.path)
+    systemProperty("java.awt.headless", "true")
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
 }
 
 tasks.jar {

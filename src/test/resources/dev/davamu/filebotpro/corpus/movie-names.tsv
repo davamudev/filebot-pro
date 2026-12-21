@@ -1,0 +1,9 @@
+# Movies detected from a file name with the bundled index only (no online lookup).
+# Columns (tab separated): file name, first movie that is detected.
+
+Inception.2010.1080p.BluRay.x264-SPARKS.mkv	Inception (2010)
+The.Matrix.1999.REMASTERED.720p.BRRip.mkv	The Matrix (1999)
+Blade Runner 2049 (2017).mkv	Blade Runner 2049 (2017)
+Parasite.2019.KOREAN.1080p.WEB-DL.mkv	Parasite (2019)
+Amelie.2001.FRENCH.DVDRip.avi	Amélie (2001)
+El.laberinto.del.fauno.2006.1080p.mkv	Pan's Labyrinth (2006)

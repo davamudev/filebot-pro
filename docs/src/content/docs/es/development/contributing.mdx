@@ -63,7 +63,9 @@ y falla si alguno no sigue el patrón. Las actualizaciones de Dependabot usan el
 
 ## Antes de abrir una pull request
 
-- `./gradlew compileJava` termina sin errores (no hay batería de pruebas).
+- `./gradlew compileJava test` termina sin errores. Las pruebas comprueban sin conexión la detección de nombres de
+  archivo y el motor de formato: añade una línea al archivo correspondiente de
+  `src/test/resources/dev/davamu/filebotpro/corpus/` cuando corrijas un nombre que se detectaba mal.
 - Los cambios de la app visibles para los usuarios (escritorio, línea de comandos, scripts, Docker, paquetes) están en
   `CHANGELOG.md` y, si procede, en esta documentación en los dos idiomas (`docs/src/content/docs/` y
   `docs/src/content/docs/es/`). Los cambios de la propia web no van en `CHANGELOG.md`: de ahí salen las notas de versión

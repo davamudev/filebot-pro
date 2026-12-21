@@ -60,7 +60,8 @@ not follow the pattern.
 
 ## Before opening a pull request
 
-- `./gradlew compileJava` passes (there is no test suite).
+- `./gradlew compileJava test` passes. The tests check the file name detection and the format engine offline: add a
+  line to the matching file in `src/test/resources/dev/davamu/filebotpro/corpus/` when you fix a name that was detected wrong.
 - User-facing changes to the app (desktop, CLI, scripts, Docker, packages) are documented in `CHANGELOG.md` and, where
   relevant, in the docs in both languages (`docs/src/content/docs/` and `docs/src/content/docs/es/`). Changes to the
   documentation site itself do not go in `CHANGELOG.md`: it becomes the release notes shown in the app.

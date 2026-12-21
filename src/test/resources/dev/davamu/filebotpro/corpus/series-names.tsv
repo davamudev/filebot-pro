@@ -1,0 +1,14 @@
+# Series names detected from a file name with the bundled index only (no online lookup).
+# Columns (tab separated): file name, index (series or anime), all names that are detected separated by " | ".
+# Names are compared without regard to case.
+
+Firefly.S01E02.The.Train.Job.720p.BluRay.x264.mkv	series	Firefly
+Breaking.Bad.S01E01.Pilot.1080p.mkv	series	Breaking Bad
+Game.of.Thrones.S03E09.720p.HDTV.mkv	series	Game of Thrones
+Stranger.Things.S04E01.2160p.NF.WEB-DL.mkv	series	Stranger Things
+The.Simpsons.S10E05.mkv	series	The Simpsons
+Friends.S01E01.mkv	series	Friends
+La.casa.de.papel.S01E01.SPANISH.1080p.mkv	series	La casa de papel
+La casa de empeños - 1x05.mkv	series	La casa de empeños
+[SubsPlease] Sousou no Frieren - 12 (1080p) [ABCD1234].mkv	anime	Sousou no Frieren
+[HorribleSubs] One Piece - 900 [1080p].mkv	anime	One Piece

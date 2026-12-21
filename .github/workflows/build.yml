@@ -1,4 +1,4 @@
-# Compile check, smoke test, docker build and docs build on every push to develop / master and on every pull request (releases: release.yml)
+# Compile check, offline tests, smoke test, docker build and docs build on every push to develop / master and on every pull request (releases: release.yml)
 name: Build
 
 on:
@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - run: ./gradlew --no-daemon compileJava
+      - run: ./gradlew --no-daemon compileJava test
 
   smoke:
     runs-on: ubuntu-latest
