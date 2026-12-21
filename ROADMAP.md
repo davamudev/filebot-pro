@@ -21,6 +21,7 @@
 | ✅ | **Regression tests** | Offline tests of the file name detection and the format engine (`./gradlew test`), one line per case in `src/test/resources/dev/davamu/filebotpro/corpus/*.tsv`, run on every push and pull request |
 | ✅ | **Starter presets** | Presets for Plex, Jellyfin, Kodi, anime, music and photos are added the first time the Rename panel opens; **Edit Presets** › **Add Default Presets** brings them back |
 | ✅ | **Test and undo in the desktop app** | **Test** rename action that lists what would be renamed without touching the files, and `Ctrl`+`Z` to revert the last rename of the session |
+| ✅ | **New names at a glance** | Words that a new name adds to the original file name are shown in bold, so a wrong match stands out |
 | ✅ | **Faster lists and batches** | The Rename panel formats the new names on several threads (`-Dparallelism`); the command line looks up movies and computes checksums (`-check`) on several threads (`-DthreadPool`) |
 
 ## 🔭 Later

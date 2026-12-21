@@ -153,7 +153,7 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 					// absolute path mode
 					File file = renameModel.getMatch(index).getCandidate();
 					File path = resolveAbsolutePath(file.getParentFile(), formattedFuture.toString(), null);
-					setText(isSelected || matchProbablity < 1 ? plain(formatPath(path)) : colorizePath(path, true));
+					setText(isSelected || matchProbablity < 1 ? plain(formatPath(path)) : colorizePath(path, true, file));
 
 					String ext = getExtension(path);
 					typeRenderer.setText(ext != null ? ext.toLowerCase() : "MISSING EXTENSION");
@@ -164,7 +164,7 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 				} else {
 					// relative name mode
 					File path = new File(formattedFuture.toString());
-					setText(isSelected || matchProbablity < 1 || !renameModel.hasComplement(index) ? plain(formatPath(path)) : colorizePath(path, !renameModel.preserveExtension()));
+					setText(isSelected || matchProbablity < 1 || !renameModel.hasComplement(index) ? plain(formatPath(path)) : colorizePath(path, !renameModel.preserveExtension(), renameModel.getMatch(index).getCandidate()));
 				}
 			} else {
 				setText(plain(formattedFuture.preview())); // default text
@@ -231,9 +231,28 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 	}
 
 	protected String colorizePath(File file, boolean hasExtension) {
+		return colorizePath(file, hasExtension, null);
+	}
+
+	/**
+	 * @param original
+	 *            file that is renamed: what the new name adds to its name and folders is emphasized, so that a wrong match stands out
+	 */
+	protected String colorizePath(File file, boolean hasExtension, File original) {
 		StringBuilder html = new StringBuilder(256);
-		textColorizer.colorizePath(html, new File(formatPath(file)), hasExtension);
+		textColorizer.colorizePath(html, new File(formatPath(file)), hasExtension, original == null ? null : TextColorizer.words(getPathTail(original)));
 		return html.toString();
+	}
+
+	/**
+	 * Name of the file and of the two folders above it (e.g. Series/Season 1/01.mkv), where the series or movie name usually is
+	 */
+	private static String getPathTail(File file) {
+		StringBuilder path = new StringBuilder();
+		for (int i = 0; i < 3 && file != null; i++, file = file.getParentFile()) {
+			path.append(file.getName()).append('/');
+		}
+		return path.toString();
 	}
 
 	protected File resolveAbsolutePath(File targetDir, String path, String extension) {
