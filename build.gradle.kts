@@ -261,7 +261,7 @@ val packagingDir = layout.projectDirectory.dir("packaging")
 val runtimeModules = listOf(
     "java.base", "java.compiler", "java.datatransfer", "java.desktop", "java.instrument", "java.logging", "java.management",
     "java.naming", "java.net.http", "java.prefs", "java.rmi", "java.scripting", "java.sql", "java.xml",
-    "jdk.accessibility", "jdk.charsets", "jdk.crypto.cryptoki", "jdk.crypto.ec", "jdk.localedata", "jdk.management", "jdk.net",
+    "jdk.accessibility", "jdk.charsets", "jdk.httpserver", "jdk.crypto.cryptoki", "jdk.crypto.ec", "jdk.localedata", "jdk.management", "jdk.net",
     "jdk.unsupported", "jdk.zipfs",
 )
 

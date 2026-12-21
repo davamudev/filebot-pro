@@ -21,6 +21,7 @@
 | ✅ | **Regression tests** | Offline tests of the file name detection and the format engine (`./gradlew test`), one line per case in `src/test/resources/dev/davamu/filebotpro/corpus/*.tsv`, run on every push and pull request |
 | ✅ | **Starter presets** | Presets for Plex, Jellyfin, Kodi, anime, music and photos are added the first time the Rename panel opens; **Edit Presets** › **Add Default Presets** brings them back |
 | ✅ | **Test and undo in the desktop app** | **Test** rename action that lists what would be renamed without touching the files, and `Ctrl`+`Z` to revert the last rename of the session |
+| ✅ | **REST API** | `filebot-pro -serve` takes rename jobs over HTTP (`/api/v1/jobs`), reports their status, log and result, and renames the files that Sonarr and Radarr import (`/api/v1/webhook/sonarr`, `/radarr`); every request needs a token, it listens on this computer only by default, and jobs cannot run scripts or commands |
 | ✅ | **Preferences window** | **Help** › **Preferences…** (`Ctrl`+`,`): general, appearance, matching, OpenSubtitles login, API keys, network, tools and logs by section; saved as start options in `system.properties` and `api-keys.properties`, keeping what was written there by hand |
 | ✅ | **Watch folders in the application** | **Help** › **Watch folders…** (`Ctrl`+`Shift`+`W`): a preset with an input folder renames the files that arrive in it while the application is open, each batch is a job with its result and log, and the minimized window goes to the notification area |
 | ✅ | **Embedded subtitles and timing** | `--apply subtitles` (and **Subtitles** in the Attributes tool) saves the text subtitle tracks of mkv files next to the video with mkvextract, named by language; `fn:subshift` moves the lines of subtitle files earlier or later |
@@ -53,7 +54,6 @@
 | Status | Item | Details |
 |:---:|---|---|
 | 💡 | **Web interface** | Queue renames and check results from the browser on a headless install |
-| 💡 | **REST API** | Let other tools (Sonarr, Radarr, home automation) trigger renames |
 
 ---
 

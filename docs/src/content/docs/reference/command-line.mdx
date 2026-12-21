@@ -203,6 +203,7 @@ All checks run by default: pick some with `--def check=artwork,nfo`. Each group 
 | `--log-file`, `--log-lock` | file, yes/no | Write the log to a file, which [starts over](/reference/configuration/#start-options) when it reaches 10 MB |
 | `-clear-cache`, `-clear-prefs`, `-clear-history` | | Reset caches, settings or history. `-clear-cache` must be run from an interactive console; in a script it fails with an error |
 | `-json` | | Print the result as one [JSON document](#json-output) instead of plain text |
+| `-serve` | | Take rename jobs over HTTP until stopped: see [REST API](#rest-api) |
 | `-diagnostics` | zip file | Save a [diagnostic report](/help/troubleshooting/#logs-and-diagnostics) for a bug report |
 | `-export-data`, `-import-data` | zip file | [Back up or restore](/reference/configuration/#backup-and-restore) settings, presets, history and API keys |
 
@@ -239,6 +240,56 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 - `exitCode` is the [exit code](#exit-codes), and `error` the message of the error that stopped the command.
 
 The document is printed on a single line. `-json` has no effect on `-script`: scripts print what they want.
+
+## REST API
+
+`-serve` keeps FileBot Pro running and takes rename jobs over HTTP, so that other programs can start them: a script,
+a home automation, or Sonarr and Radarr when they have imported a file.
+
+```bash
+filebot-pro -serve --def port=8642 allow=/downloads,/media
+```
+
+| `--def` | Value |
+| --- | --- |
+| `port` | Port to listen on (default `8642`) |
+| `bind` | Address to listen on. The default `127.0.0.1` only takes requests from this computer; `0.0.0.0` takes them from the network (needed in a container) |
+| `allow` | Folders that jobs may work in, separated by commas. Paths outside of them are refused. Leave it out to allow any path |
+| `token` | The token that every request must send, at least 16 characters. Without it, the `FILEBOT_PRO_API_TOKEN` environment variable is used, or else a token is created once and kept in `api-token.txt` in the [user data folder](/reference/configuration/#user-data) |
+
+Every request sends the token as `Authorization: Bearer <token>`, as `X-Api-Key: <token>`, or as the password of basic
+authentication (any user name). The connection is not encrypted: keep the default address, or use it on a network you
+trust.
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/v1/status` | Version and number of jobs by status |
+| `POST /api/v1/jobs` | Starts a rename job and answers with its `id` |
+| `GET /api/v1/jobs` | The last 200 jobs, newest first |
+| `GET /api/v1/jobs/<id>` | Status (`queued`, `running`, `done`, `failed`), log and result of a job; the result is the [JSON document](#json-output) of `-json` |
+| `POST /api/v1/webhook/sonarr`, `/radarr` | For the **On Import** webhook of Sonarr and Radarr: renames the imported file |
+
+A job is a JSON object with the fields below, which mean the same as the options of `-rename`. Jobs run one after the
+other. They cannot run scripts or commands: `--apply` only takes the names of features, and `--conflict` only names.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink"}' http://127.0.0.1:8642/api/v1/jobs
+```
+
+| Field | Value |
+| --- | --- |
+| `files` or `path` | Absolute paths of files or folders (required) |
+| `db`, `format`, `output`, `action`, `conflict`, `order`, `lang`, `query`, `filter`, `mapper` | As `--db`, `--format`, `--output`, `--action`, `--conflict`, `--order`, `--lang`, `--q`, `--filter` and `--mapper` |
+| `strict`, `recursive` | `false` for `-non-strict`, `true` for `-r` |
+| `apply` | List of features, e.g. `["artwork", "nfo"]` |
+| `def` | Object with the values of `--def`, e.g. `{"subtitleLanguage": "spa"}` |
+
+In Sonarr and Radarr, add a **Webhook** connection for **On Import** with the address below and the token as password
+(any user name). The options of the job go in the address:
+
+```text
+http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink
+```
 
 ## Music with MusicBrainz
 

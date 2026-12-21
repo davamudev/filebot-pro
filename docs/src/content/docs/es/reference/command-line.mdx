@@ -205,6 +205,7 @@ Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada
 | `--log-file`, `--log-lock` | archivo, yes/no | Escribe el registro en un archivo, que [vuelve a empezar](/es/reference/configuration/#opciones-de-arranque) al llegar a 10 MB |
 | `-clear-cache`, `-clear-prefs`, `-clear-history` | | Borra la caché, los ajustes o el historial. `-clear-cache` debe ejecutarse desde una consola interactiva; en un script falla con un error |
 | `-json` | | Muestra el resultado como un único [documento JSON](#salida-json) en lugar de texto |
+| `-serve` | | Recibe trabajos de renombrado por HTTP hasta que se detiene: consulta [API REST](#api-rest) |
 | `-diagnostics` | archivo zip | Guarda un [informe de diagnóstico](/es/help/troubleshooting/#registros-y-diagnóstico) para un informe de error |
 | `-export-data`, `-import-data` | archivo zip | [Copia o restaura](/es/reference/configuration/#copia-de-seguridad-y-restauración) los ajustes, los presets, el historial y las claves de API |
 
@@ -243,6 +244,57 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 - `exitCode` es el [código de salida](#códigos-de-salida), y `error` el mensaje del error que detuvo el comando.
 
 El documento se muestra en una sola línea. `-json` no afecta a `-script`: los scripts muestran lo que quieren.
+
+## API REST
+
+`-serve` deja FileBot Pro en marcha y recibe trabajos de renombrado por HTTP, para que otros programas los lancen: un
+script, una automatización del hogar, o Sonarr y Radarr cuando han importado un archivo.
+
+```bash
+filebot-pro -serve --def port=8642 allow=/downloads,/media
+```
+
+| `--def` | Valor |
+| --- | --- |
+| `port` | Puerto en el que escucha (por defecto `8642`) |
+| `bind` | Dirección en la que escucha. La de por defecto, `127.0.0.1`, solo acepta peticiones de este equipo; `0.0.0.0` las acepta de la red (necesario en un contenedor) |
+| `allow` | Carpetas en las que pueden trabajar los trabajos, separadas por comas. Las rutas de fuera se rechazan. Sin este valor se permite cualquier ruta |
+| `token` | El token que debe enviar cada petición, de 16 caracteres como mínimo. Si falta, se usa la variable de entorno `FILEBOT_PRO_API_TOKEN` o, si tampoco existe, se crea uno la primera vez y se guarda en `api-token.txt` en la [carpeta de datos de usuario](/es/reference/configuration/#datos-de-usuario) |
+
+Cada petición envía el token como `Authorization: Bearer <token>`, como `X-Api-Key: <token>` o como contraseña de la
+autenticación básica (con cualquier usuario). La conexión no va cifrada: deja la dirección por defecto o úsala en una
+red de confianza.
+
+| Petición | Qué hace |
+| --- | --- |
+| `GET /api/v1/status` | Versión y número de trabajos por estado |
+| `POST /api/v1/jobs` | Lanza un trabajo de renombrado y responde con su `id` |
+| `GET /api/v1/jobs` | Los últimos 200 trabajos, del más reciente al más antiguo |
+| `GET /api/v1/jobs/<id>` | Estado (`queued`, `running`, `done`, `failed`), registro y resultado de un trabajo; el resultado es el [documento JSON](#salida-json) de `-json` |
+| `POST /api/v1/webhook/sonarr`, `/radarr` | Para el webhook **On Import** de Sonarr y Radarr: renombra el archivo importado |
+
+Un trabajo es un objeto JSON con los campos de abajo, que significan lo mismo que las opciones de `-rename`. Los
+trabajos se ejecutan uno detrás de otro. No pueden ejecutar scripts ni comandos: `--apply` solo admite nombres de
+funciones, y `--conflict` solo nombres.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink"}' http://127.0.0.1:8642/api/v1/jobs
+```
+
+| Campo | Valor |
+| --- | --- |
+| `files` o `path` | Rutas absolutas de archivos o carpetas (obligatorio) |
+| `db`, `format`, `output`, `action`, `conflict`, `order`, `lang`, `query`, `filter`, `mapper` | Como `--db`, `--format`, `--output`, `--action`, `--conflict`, `--order`, `--lang`, `--q`, `--filter` y `--mapper` |
+| `strict`, `recursive` | `false` para `-non-strict`, `true` para `-r` |
+| `apply` | Lista de funciones, p. ej. `["artwork", "nfo"]` |
+| `def` | Objeto con los valores de `--def`, p. ej. `{"subtitleLanguage": "spa"}` |
+
+En Sonarr y Radarr, añade una conexión **Webhook** para **On Import** con la dirección de abajo y el token como
+contraseña (con cualquier usuario). Las opciones del trabajo van en la dirección:
+
+```text
+http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink
+```
 
 ## Música con MusicBrainz
 

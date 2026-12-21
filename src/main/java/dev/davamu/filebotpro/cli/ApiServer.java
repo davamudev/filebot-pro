@@ -1,0 +1,597 @@
+package dev.davamu.filebotpro.cli;
+
+import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.Settings.*;
+import static dev.davamu.filebotpro.util.JsonUtilities.*;
+import static java.nio.charset.StandardCharsets.*;
+
+import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.regex.Pattern;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import dev.davamu.filebotpro.ApplicationFolder;
+import dev.davamu.filebotpro.ExitCode;
+import groovy.json.JsonOutput;
+
+/**
+ * A small HTTP API for other programs on this computer or network: they send rename jobs, ask how the jobs went, and Sonarr and Radarr can call it when they have
+ * imported a file. Every request needs the token; jobs can rename files but cannot run scripts or commands.
+ *
+ * <pre>
+ * filebot-pro -serve --def port=8642
+ * </pre>
+ */
+public class ApiServer implements Closeable {
+
+	public static final int DEFAULT_PORT = 8642;
+	public static final String TOKEN_FILE = "api-token.txt";
+	public static final String TOKEN_VARIABLE = "FILEBOT_PRO_API_TOKEN";
+
+	private static final int MAX_REQUEST_BYTES = 1024 * 1024;
+	private static final int MAX_JOBS = 200;
+
+	/**
+	 * Runs the arguments of a job like the command line would
+	 */
+	public interface Runner {
+
+		/**
+		 * @return the result as a JSON document
+		 */
+		String run(List<String> arguments) throws Exception;
+	}
+
+	public static class Job {
+
+		public final String id;
+		public final long created = System.currentTimeMillis();
+		public final List<String> arguments;
+
+		private final List<String> log = new ArrayList<String>();
+
+		private volatile String status = "queued";
+		private volatile long finished;
+		private volatile String result;
+		private volatile String error;
+
+		Job(String id, List<String> arguments) {
+			this.id = id;
+			this.arguments = arguments;
+		}
+
+		public String getStatus() {
+			return status;
+		}
+
+		void log(String message) {
+			synchronized (log) {
+				log.add(message);
+			}
+		}
+
+		Map<String, Object> toMap(boolean details) {
+			Map<String, Object> map = new LinkedHashMap<String, Object>();
+			map.put("id", id);
+			map.put("status", status);
+			map.put("created", created);
+			if (finished > 0) {
+				map.put("finished", finished);
+			}
+			if (error != null) {
+				map.put("error", error);
+			}
+			if (details) {
+				map.put("arguments", arguments);
+				synchronized (log) {
+					map.put("log", new ArrayList<String>(log));
+				}
+				if (result != null) {
+					map.put("result", readJson(result));
+				}
+			}
+			return map;
+		}
+	}
+
+	private final HttpServer server;
+	private final byte[] token;
+	private final Runner runner;
+	private final List<File> roots;
+
+	private final Map<String, Job> jobs = new ConcurrentHashMap<String, Job>();
+	private final List<String> order = new CopyOnWriteArrayList<String>();
+	private final AtomicLong counter = new AtomicLong();
+
+	private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
+		Thread thread = new Thread(r, "ApiServer-job");
+		thread.setDaemon(true);
+		return thread;
+	});
+
+	/**
+	 * @param roots
+	 *            folders that jobs may work in (anywhere if empty)
+	 */
+	public ApiServer(InetSocketAddress address, String token, List<File> roots, Runner runner) throws IOException {
+		if (token == null || token.length() < 16) {
+			throw new IllegalArgumentException("The token must have at least 16 characters");
+		}
+
+		this.token = token.getBytes(UTF_8);
+		this.roots = roots;
+		this.runner = runner;
+
+		this.server = HttpServer.create(address, 0);
+		this.server.setExecutor(Executors.newCachedThreadPool(r -> {
+			Thread thread = new Thread(r, "ApiServer-request");
+			thread.setDaemon(true);
+			return thread;
+		}));
+		this.server.createContext("/", this::handle);
+	}
+
+	public void start() {
+		server.start();
+	}
+
+	public int getPort() {
+		return server.getAddress().getPort();
+	}
+
+	@Override
+	public void close() {
+		server.stop(0);
+		worker.shutdownNow();
+	}
+
+	private void handle(HttpExchange exchange) throws IOException {
+		try {
+			if (!isAuthorized(exchange)) {
+				exchange.getResponseHeaders().add("WWW-Authenticate", "Bearer");
+				respond(exchange, 401, error("A valid token is required"));
+				return;
+			}
+
+			String method = exchange.getRequestMethod();
+			String path = exchange.getRequestURI().getPath().replaceAll("/+$", "");
+
+			if (path.equals("/api/v1/status") && method.equals("GET")) {
+				respond(exchange, 200, getStatus());
+			} else if (path.equals("/api/v1/jobs") && method.equals("GET")) {
+				List<Object> list = new ArrayList<Object>();
+				for (int i = order.size() - 1; i >= 0; i--) {
+					Job job = jobs.get(order.get(i));
+					if (job != null) {
+						list.add(job.toMap(false));
+					}
+				}
+				respond(exchange, 200, Map.of("jobs", list));
+			} else if (path.equals("/api/v1/jobs") && method.equals("POST")) {
+				Job job = submit(getArguments(asMap(readJson(readBody(exchange)))));
+				respond(exchange, 202, job.toMap(false));
+			} else if (path.startsWith("/api/v1/jobs/") && method.equals("GET")) {
+				Job job = jobs.get(path.substring("/api/v1/jobs/".length()));
+				if (job == null) {
+					respond(exchange, 404, error("No such job"));
+				} else {
+					respond(exchange, 200, job.toMap(true));
+				}
+			} else if (path.matches("/api/v1/webhook/(sonarr|radarr)") && method.equals("POST")) {
+				respond(exchange, 200, webhook(asMap(readJson(readBody(exchange))), getQuery(exchange)));
+			} else if (path.matches("/api/v1/(status|jobs(/.*)?|webhook/(sonarr|radarr))")) {
+				respond(exchange, 405, error("Method not allowed"));
+			} else {
+				respond(exchange, 404, error("Not found"));
+			}
+		} catch (IllegalArgumentException e) {
+			respond(exchange, 400, error(e.getMessage()));
+		} catch (Exception e) {
+			debug.log(Level.WARNING, e, e::toString);
+			respond(exchange, 500, error("Internal error"));
+		} finally {
+			exchange.close();
+		}
+	}
+
+	/**
+	 * The token as Authorization: Bearer, as X-Api-Key, or as the password of basic authentication (for programs that only offer a user name and password)
+	 */
+	private boolean isAuthorized(HttpExchange exchange) {
+		List<String> candidates = new ArrayList<String>();
+
+		String key = exchange.getRequestHeaders().getFirst("X-Api-Key");
+		if (key != null) {
+			candidates.add(key.trim());
+		}
+
+		String authorization = exchange.getRequestHeaders().getFirst("Authorization");
+		if (authorization != null) {
+			if (authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
+				candidates.add(authorization.substring(7).trim());
+			} else if (authorization.regionMatches(true, 0, "Basic ", 0, 6)) {
+				try {
+					String login = new String(Base64.getDecoder().decode(authorization.substring(6).trim()), UTF_8);
+					candidates.add(login.substring(login.indexOf(':') + 1));
+				} catch (IllegalArgumentException e) {
+					// not base64
+				}
+			}
+		}
+
+		boolean authorized = false;
+		for (String candidate : candidates) {
+			authorized |= MessageDigest.isEqual(token, candidate.getBytes(UTF_8));
+		}
+		return authorized;
+	}
+
+	private Map<String, Object> getStatus() {
+		Map<String, Integer> count = new LinkedHashMap<String, Integer>();
+		for (String status : List.of("queued", "running", "done", "failed")) {
+			count.put(status, 0);
+		}
+		jobs.values().forEach(job -> count.merge(job.status, 1, Integer::sum));
+
+		Map<String, Object> status = new LinkedHashMap<String, Object>();
+		status.put("application", getApplicationName());
+		status.put("version", getApplicationVersion());
+		status.put("jobs", count);
+		return status;
+	}
+
+	private static final Pattern NAME = Pattern.compile("[A-Za-z][A-Za-z0-9:_.]*");
+	private static final Pattern DEFINE = Pattern.compile("[A-Za-z][A-Za-z0-9_.]*");
+
+	// request field -> command-line option that takes its value as it is
+	private static final Map<String, String> VALUES = Map.of("format", "--format", "output", "--output", "query", "--q", "filter", "--filter", "mapper", "--mapper");
+
+	// request field -> command-line option that takes a plain name (e.g. no closures)
+	private static final Map<String, String> NAMES = Map.of("db", "--db", "action", "--action", "conflict", "--conflict", "order", "--order", "lang", "--lang");
+
+	/**
+	 * The command-line arguments of a rename job. Only what is listed here can be asked for: no scripts, no commands and no code other than the expressions of
+	 * formats and filters.
+	 */
+	List<String> getArguments(Map<?, ?> request) {
+		List<String> arguments = new ArrayList<String>();
+		arguments.add("-rename");
+
+		// files and folders
+		List<String> files = new ArrayList<String>();
+		for (Object file : asArray(request.get("files"))) {
+			files.add(String.valueOf(file));
+		}
+		if (request.get("path") instanceof String) {
+			files.add((String) request.get("path"));
+		}
+		if (files.isEmpty()) {
+			throw new IllegalArgumentException("files: no files");
+		}
+		for (String file : files) {
+			arguments.add(checkPath("files", file));
+		}
+
+		request.forEach((k, v) -> {
+			String name = String.valueOf(k);
+			if (v == null || name.equals("files") || name.equals("path")) {
+				return;
+			}
+
+			if (VALUES.containsKey(name)) {
+				if (!(v instanceof String) || ((String) v).isBlank()) {
+					throw new IllegalArgumentException(name + ": text expected");
+				}
+				arguments.add(VALUES.get(name));
+				arguments.add(name.equals("output") ? checkPath(name, (String) v) : (String) v);
+			} else if (NAMES.containsKey(name)) {
+				if (!(v instanceof String) || !NAME.matcher((String) v).matches()) {
+					throw new IllegalArgumentException(name + ": name expected");
+				}
+				arguments.add(NAMES.get(name));
+				arguments.add((String) v);
+			} else if (name.equals("strict")) {
+				if (Boolean.FALSE.equals(v)) {
+					arguments.add("-non-strict");
+				}
+			} else if (name.equals("recursive")) {
+				if (Boolean.TRUE.equals(v)) {
+					arguments.add("-r");
+				}
+			} else if (name.equals("apply")) {
+				List<String> features = new ArrayList<String>();
+				for (Object feature : v instanceof String ? new Object[] { v } : asArray(v)) {
+					// features by name only, e.g. chmod=644
+					String f = String.valueOf(feature);
+					if (!f.matches("[A-Za-z]+(=[A-Za-z0-9-]+)?") || !PostProcess.Feature.isName(f)) {
+						throw new IllegalArgumentException("apply: " + f + " is not a feature");
+					}
+					features.add(f);
+				}
+				if (!features.isEmpty()) {
+					arguments.add("--apply");
+					arguments.addAll(features);
+				}
+			} else if (name.equals("def")) {
+				List<String> defines = new ArrayList<String>();
+				asMap(v).forEach((key, value) -> {
+					if (!DEFINE.matcher(String.valueOf(key)).matches() || value == null) {
+						throw new IllegalArgumentException("def: " + key + " is not a name");
+					}
+					defines.add(key + "=" + value);
+				});
+				if (!defines.isEmpty()) {
+					arguments.add("--def");
+					arguments.addAll(defines);
+				}
+			} else {
+				throw new IllegalArgumentException(name + ": unknown field");
+			}
+		});
+
+		return arguments;
+	}
+
+	/**
+	 * Paths are absolute, so that they cannot be read as options, and inside the folders that the server was started for
+	 */
+	private String checkPath(String name, String path) {
+		File file = new File(path);
+		if (path.isBlank() || !file.isAbsolute() || path.startsWith("-") || path.startsWith("@")) {
+			throw new IllegalArgumentException(name + ": absolute path expected: " + path);
+		}
+
+		if (!roots.isEmpty()) {
+			java.nio.file.Path normalized = file.toPath().normalize();
+			if (roots.stream().noneMatch(root -> normalized.startsWith(root.toPath().normalize()))) {
+				throw new IllegalArgumentException(name + ": not in a folder that this server works in: " + path);
+			}
+		}
+		return path;
+	}
+
+	/**
+	 * Sonarr and Radarr call their webhook when they have imported a file ("On Import"). The file is renamed with the options in the address of the webhook, e.g.
+	 * /api/v1/webhook/sonarr?db=TheTVDB&amp;format={plex}&amp;output=/media
+	 */
+	Map<String, Object> webhook(Map<?, ?> payload, Map<String, String> query) {
+		String event = String.valueOf(payload.get("eventType"));
+		Map<String, Object> response = new LinkedHashMap<String, Object>();
+		response.put("event", event);
+
+		if (!event.equals("Download")) {
+			// e.g. the Test button, or events that have no file yet
+			response.put("status", "ignored");
+			return response;
+		}
+
+		// Sonarr: series and episodeFile, Radarr: movie and movieFile
+		Map<?, ?> file = payload.containsKey("episodeFile") ? getMap(payload, "episodeFile") : getMap(payload, "movieFile");
+		String folder = payload.containsKey("series") ? getString(getMap(payload, "series"), "path") : getString(getMap(payload, "movie"), "folderPath");
+
+		String path = getString(file, "path");
+		if (path == null && folder != null && getString(file, "relativePath") != null) {
+			path = new File(folder, getString(file, "relativePath")).getPath();
+		}
+		if (path == null) {
+			throw new IllegalArgumentException("No file in the " + event + " event");
+		}
+
+		Map<String, Object> request = new LinkedHashMap<String, Object>(query);
+		request.put("path", path);
+		if ("false".equals(query.get("strict"))) {
+			request.put("strict", Boolean.FALSE);
+		} else {
+			request.remove("strict");
+		}
+		if (query.containsKey("apply")) {
+			request.put("apply", query.get("apply").split("[ ,]+"));
+		}
+
+		Job job = submit(getArguments(request));
+		response.put("status", job.status);
+		response.put("id", job.id);
+		return response;
+	}
+
+	Job submit(List<String> arguments) {
+		Job job = new Job(Long.toString(counter.incrementAndGet()), arguments);
+		jobs.put(job.id, job);
+		order.add(job.id);
+		while (order.size() > MAX_JOBS) {
+			jobs.remove(order.remove(0));
+		}
+
+		worker.submit(() -> {
+			job.status = "running";
+			JobLogHandler.CURRENT.set(job);
+			try {
+				job.result = runner.run(arguments);
+				job.status = "done";
+			} catch (Throwable e) {
+				job.error = e.getMessage() != null ? e.getMessage() : e.toString();
+				job.status = "failed";
+			} finally {
+				JobLogHandler.CURRENT.remove();
+				job.finished = System.currentTimeMillis();
+			}
+		});
+		return job;
+	}
+
+	public Job getJob(String id) {
+		return jobs.get(id);
+	}
+
+	private static Map<String, String> getQuery(HttpExchange exchange) {
+		Map<String, String> query = new LinkedHashMap<String, String>();
+		String raw = exchange.getRequestURI().getRawQuery();
+		if (raw != null) {
+			for (String pair : raw.split("&")) {
+				int i = pair.indexOf('=');
+				if (i > 0) {
+					query.put(URLDecoder.decode(pair.substring(0, i), UTF_8), URLDecoder.decode(pair.substring(i + 1), UTF_8));
+				}
+			}
+		}
+		return query;
+	}
+
+	private static String readBody(HttpExchange exchange) throws IOException {
+		try (InputStream in = exchange.getRequestBody()) {
+			byte[] bytes = in.readNBytes(MAX_REQUEST_BYTES + 1);
+			if (bytes.length > MAX_REQUEST_BYTES) {
+				throw new IllegalArgumentException("Request too large");
+			}
+			String body = new String(bytes, UTF_8).trim();
+			if (!body.startsWith("{")) {
+				throw new IllegalArgumentException("JSON object expected");
+			}
+			return body;
+		}
+	}
+
+	private static Map<String, Object> error(String message) {
+		return Map.of("error", String.valueOf(message));
+	}
+
+	private static void respond(HttpExchange exchange, int status, Object body) throws IOException {
+		byte[] bytes = JsonOutput.toJson(body).getBytes(UTF_8);
+		exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+		exchange.getResponseHeaders().set("Cache-Control", "no-store");
+		exchange.sendResponseHeaders(status, bytes.length);
+		exchange.getResponseBody().write(bytes);
+	}
+
+	private static class JobLogHandler extends Handler {
+
+		static final ThreadLocal<Job> CURRENT = new ThreadLocal<Job>();
+
+		@Override
+		public void publish(LogRecord record) {
+			Job job = CURRENT.get();
+			if (job != null && record.getMessage() != null && record.getLevel().intValue() >= Level.INFO.intValue()) {
+				job.log(record.getMessage());
+			}
+		}
+
+		@Override
+		public void flush() {
+		}
+
+		@Override
+		public void close() {
+		}
+	}
+
+	/**
+	 * Run the arguments like the command line does, and report like -json
+	 */
+	static String runArguments(List<String> arguments) throws Exception {
+		ArgumentBean args = new ArgumentBean(arguments.toArray(new String[0]));
+		CmdlineOperations cli = new CmdlineOperations();
+
+		int code;
+		String error = null;
+		try {
+			code = new ArgumentProcessor().runCommand(cli, args);
+		} catch (CmdlineException e) {
+			code = ExitCode.FAILURE;
+			error = e.getMessage();
+			log.warning(error);
+		} catch (Exception e) {
+			code = ExitCode.ERROR;
+			error = e.getMessage() != null ? e.getMessage() : e.toString();
+			log.log(Level.SEVERE, e, e::toString);
+		}
+		return JsonReport.toJson(args, cli, null, code, error);
+	}
+
+	/**
+	 * The token from --def token, from the environment, or else from a file in the user data folder, which is written with a new token the first time
+	 */
+	static String getToken(Map<String, String> defines) throws IOException {
+		String token = defines.get("token");
+		if (token == null || token.isBlank()) {
+			token = System.getenv(TOKEN_VARIABLE);
+		}
+		if (token != null && !token.isBlank()) {
+			return token.trim();
+		}
+
+		File file = ApplicationFolder.AppData.resolve(TOKEN_FILE);
+		if (file.isFile()) {
+			token = Files.readString(file.toPath(), UTF_8).trim();
+			if (token.length() >= 16) {
+				return token;
+			}
+		}
+
+		byte[] random = new byte[24];
+		new SecureRandom().nextBytes(random);
+		token = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+
+		Files.writeString(file.toPath(), token + System.lineSeparator(), UTF_8);
+		try {
+			// only the user that runs the server needs it
+			Files.setPosixFilePermissions(file.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
+		} catch (UnsupportedOperationException | IOException e) {
+			// not a POSIX file system
+		}
+		log.info(String.format("New API token written to %s", file));
+		return token;
+	}
+
+	/**
+	 * Serve until the process is stopped
+	 */
+	public static int serve(ArgumentBean args) throws Exception {
+		Map<String, String> defines = args.defines;
+
+		int port = defines.containsKey("port") ? Integer.parseInt(defines.get("port")) : DEFAULT_PORT;
+		InetAddress bind = defines.containsKey("bind") ? InetAddress.getByName(defines.get("bind")) : InetAddress.getLoopbackAddress();
+
+		List<File> roots = new ArrayList<File>();
+		for (String root : LibraryRefresh.values(defines, "allow")) {
+			roots.add(new File(root).getAbsoluteFile());
+		}
+
+		log.addHandler(new JobLogHandler());
+
+		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), roots, ApiServer::runArguments);
+		server.start();
+
+		log.info(String.format("Listening on http://%s:%d/api/v1 (every request needs the token)", bind.getHostAddress(), server.getPort()));
+		if (!bind.isLoopbackAddress()) {
+			log.warning("The API is reachable from other computers: use it on networks you trust, the connection is not encrypted");
+		}
+
+		new CountDownLatch(1).await();
+		return ExitCode.SUCCESS;
+	}
+
+}

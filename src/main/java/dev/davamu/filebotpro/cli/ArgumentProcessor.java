@@ -34,6 +34,11 @@ public class ArgumentProcessor {
 			// interactive mode enables basic selection and confirmation dialogs in the CLI
 			CmdlineInterface cli = createCmdlineInterface(args);
 
+			// serve jobs until the process is stopped
+			if (args.serve) {
+				return ApiServer.serve(args);
+			}
+
 			// execute simple command
 			if (args.script == null) {
 				if (!args.json) {

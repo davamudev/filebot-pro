@@ -153,6 +153,9 @@ public class BashCompletionBuilder {
 	@Option(names = "-json", description = "Print the result as a JSON document")
 	public boolean json = false;
 
+	@Option(names = "-serve", description = "Serve rename jobs over HTTP")
+	public boolean serve = false;
+
 	@Option(names = "-diagnostics", description = "Save versions, native tools and recent logs into a zip file for a bug report")
 	public boolean diagnostics = false;
 

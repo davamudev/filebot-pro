@@ -193,6 +193,9 @@ public class ArgumentBean {
 	@Option(name = "-json", usage = "Print the result as a JSON document")
 	public boolean json = false;
 
+	@Option(name = "-serve", usage = "Serve rename jobs over HTTP (--def port=8642 bind=127.0.0.1 allow=/media)")
+	public boolean serve = false;
+
 	@Option(name = "-diagnostics", usage = "Save versions, native tools and recent logs into a zip file for a bug report")
 	public boolean diagnostics = false;
 
@@ -208,7 +211,7 @@ public class ArgumentBean {
 	public List<String> arguments = new ArrayList<String>();
 
 	public boolean runCLI() {
-		return rename || getSubtitles || check || list || mediaInfo || find || revert || extract || script != null;
+		return rename || getSubtitles || check || list || mediaInfo || find || revert || extract || serve || script != null;
 	}
 
 	public boolean isInteractive() {
