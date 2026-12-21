@@ -54,7 +54,7 @@ public class MainFrame extends JFrame {
 	public MainFrame(List<PanelBuilder> panels) {
 		super(getWindowTitle());
 
-		navigation = new NavigationRail(panels, AppMenus.createAppearanceButton(), AppMenus.createHelpButton());
+		navigation = new NavigationRail(panels, AppMenus.createPreferencesButton());
 
 		JPanel page = new JPanel(new BorderLayout());
 		page.add(headerPanel, BorderLayout.NORTH);

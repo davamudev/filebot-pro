@@ -4,7 +4,7 @@ description: Every option of the filebot-pro command and examples for scripts an
 ---
 
 Every download includes `filebot-pro`: `filebot-pro.exe` on Windows, a command on the `PATH` with the Windows installer,
-the `.deb` and `.rpm` packages and on macOS after **Help** › **Install 'filebot-pro' command…**, and `bin/filebot-pro` in the Linux portable folder (see [installation](/getting-started/installation/#command-line)
+the `.deb` and `.rpm` packages and on macOS after **Preferences** › **Advanced** › **Install 'filebot-pro' command…**, and `bin/filebot-pro` in the Linux portable folder (see [installation](/getting-started/installation/#command-line)
 for every system).
 
 ## Examples
@@ -334,8 +334,8 @@ filebot-pro -script fn:trakt
 ```
 
 It shows a code and an address: enter the code there with your Trakt account. The session is kept and renewed on its
-own; `filebot-pro -script fn:trakt --def logout=y` signs out. In the desktop app, sign in under **Help** ›
-**Preferences…** › **Trakt**, and add files with **Trakt** in the [Attributes tool](/tools/filter/).
+own; `filebot-pro -script fn:trakt --def logout=y` signs out. In the desktop app, sign in under
+**Preferences** › **Trakt**, and add files with **Trakt** in the [Attributes tool](/tools/filter/).
 
 ```bash
 filebot-pro -rename "/downloads/complete" --db TheMovieDB --output "/media" --apply trakt

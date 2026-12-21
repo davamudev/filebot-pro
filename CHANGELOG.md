@@ -10,8 +10,8 @@ All notable changes to FileBot Pro.
 - `--apply thumbnail` takes a picture from the video when there is no poster, if FFmpeg is installed.
 - The interface is available in Spanish: it follows the language of the system, and **Preferences** › **Appearance** changes it.
 - `-serve` takes rename jobs over HTTP with a token, also from the webhooks of Sonarr and Radarr.
-- **Help** › **Preferences…**: the usual settings by section, instead of editing properties by hand.
-- **Help** › **Watch folders…**: presets with an input folder rename the files that arrive in it while the application is open.
+- **Preferences** (gear button at the bottom of the navigation, `Ctrl`+`,`): the usual settings by section, instead of editing properties by hand.
+- **Preferences** › **Help** › **Watch folders…**: presets with an input folder rename the files that arrive in it while the application is open.
 - `--apply subtitles` saves the text subtitles inside mkv files as files next to the video.
 - `fn:subshift` shows the lines of subtitle files earlier or later.
 - MusicBrainz as music source, album covers with `--apply cover` and audio tags with `--apply metadata`.
@@ -21,7 +21,7 @@ All notable changes to FileBot Pro.
 - Rename panel: `Ctrl`+`Z` undoes the last rename.
 - Rename panel: words that a new name adds to the original file name are shown in bold.
 - Format editor: suggestions for bindings and functions while you type.
-- **Help** › **Save diagnostic report…** and `-diagnostics`: versions and recent logs in one zip file for bug reports.
+- **Preferences** › **Advanced** › **Save diagnostic report…** and `-diagnostics`: versions and recent logs in one zip file for bug reports.
 - `fn:health` lists what is missing in a library: stored matches, artwork, NFO files, subtitles and low resolutions.
 - `--apply tracks` sets the default audio and subtitle track of mkv files by language and marks forced subtitles.
 - `-json` prints the result of `-rename`, `-list`, `-mediainfo` and `-find` as a JSON document.
@@ -36,6 +36,7 @@ All notable changes to FileBot Pro.
 
 ### Changed
 
+- The Appearance and Help menus are now sections of **Preferences**, opened with the gear button at the bottom of the navigation.
 - Screen readers can name the lists, tables, fields and icon buttons of every panel and dialog.
 - The Rename panel computes the new names on several threads, so long lists fill in faster.
 - The command line looks up movies and series and computes checksums on several threads.

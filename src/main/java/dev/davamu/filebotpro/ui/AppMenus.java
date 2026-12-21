@@ -15,77 +15,38 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
-import javax.swing.ButtonGroup;
 import javax.swing.Icon;
 import javax.swing.JButton;
-import javax.swing.JCheckBoxMenuItem;
-import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
-import javax.swing.JPopupMenu;
-import javax.swing.JRadioButtonMenuItem;
 import javax.swing.UIManager;
 
 import dev.davamu.filebotpro.ResourceManager;
-import dev.davamu.filebotpro.DataUpdate;
 import dev.davamu.filebotpro.Diagnostics;
-import dev.davamu.filebotpro.UpdateCheck;
 import dev.davamu.filebotpro.UserData;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.platform.mac.CommandLineTool;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
-import dev.davamu.filebotpro.ui.theme.Accent;
-import dev.davamu.filebotpro.ui.theme.Theme;
-import dev.davamu.filebotpro.ui.theme.ThemeManager;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 
 /**
- * Appearance (light / dark / system) and help menus shown in the navigation rail.
+ * The buttons of the navigation rail, and the actions of the Advanced page of the preferences.
  */
 public final class AppMenus {
 
-	public static JButton createAppearanceButton() {
-		JButton button = createRailButton(getThemeSymbol(ThemeManager.getTheme()), "Appearance");
-
-		button.addActionListener(evt -> {
-			JPopupMenu menu = new JPopupMenu();
-			ButtonGroup group = new ButtonGroup();
-			for (Theme theme : Theme.values()) {
-				JRadioButtonMenuItem item = new JRadioButtonMenuItem(theme.getLabel(), ResourceManager.getSvgIcon(getThemeSymbol(theme), 16, AppMenus::getMenuIconColor));
-				item.setSelected(theme == ThemeManager.getTheme());
-				if (item.isSelected()) {
-					item.putClientProperty(FlatClientProperties.STYLE_CLASS, "semibold");
-				}
-				item.addActionListener(e -> ThemeManager.setTheme(theme));
-				group.add(item);
-				menu.add(item);
-			}
-
-			// accent color
-			menu.addSeparator();
-			ButtonGroup accents = new ButtonGroup();
-			for (Accent accent : Accent.values()) {
-				JRadioButtonMenuItem item = new JRadioButtonMenuItem(accent.name(), new AccentIcon(accent.getColor()));
-				item.setSelected(accent == ThemeManager.getAccent());
-				if (item.isSelected()) {
-					item.putClientProperty(FlatClientProperties.STYLE_CLASS, "semibold");
-				}
-				item.addActionListener(e -> ThemeManager.setAccent(accent));
-				accents.add(item);
-				menu.add(item);
-			}
-			showMenu(menu, button);
-		});
-
-		// keep the icon in sync with the selected theme
-		ThemeManager.addThemeListener(() -> button.setIcon(createRailIcon(getThemeSymbol(ThemeManager.getTheme()))));
+	/**
+	 * The settings of the application, with what the Appearance and Help menus used to hold
+	 */
+	public static JButton createPreferencesButton() {
+		JButton button = createRailButton("icons/gear", "Preferences");
+		button.addActionListener(evt -> dev.davamu.filebotpro.ui.prefs.PreferencesDialog.showDialog(getWindow(button)));
 		return button;
 	}
 
 	/**
-	 * Dot in the accent color for the Appearance menu
+	 * Dot in the accent color
 	 */
-	private static class AccentIcon implements Icon {
+	public static class AccentIcon implements Icon {
 
 		private final Color color;
 
@@ -113,83 +74,7 @@ public final class AppMenus {
 		}
 	}
 
-	public static JButton createHelpButton() {
-		JButton button = createRailButton("help", "Help");
-
-		button.addActionListener(evt -> {
-			JPopupMenu menu = new JPopupMenu();
-			menu.add(createLink("Getting Started", getApplicationProperty("link.intro")));
-			menu.add(createLink("Format Expressions", getApplicationProperty("link.format")));
-			menu.add(createLink("FAQ", getApplicationProperty("link.faq")));
-			menu.add(createLink("Troubleshooting", getApplicationProperty("link.help")));
-			menu.addSeparator();
-
-			// every action of the window and of the open panel, with its shortcut
-			if (getWindow(button) instanceof MainFrame) {
-				JMenuItem palette = new JMenuItem("Command palette…");
-				palette.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_K, java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
-				palette.addActionListener(e -> ((MainFrame) getWindow(button)).showCommandPalette());
-				menu.add(palette);
-			}
-
-			JMenuItem preferences = new JMenuItem("Preferences…");
-			preferences.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_COMMA, java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
-			preferences.addActionListener(e -> dev.davamu.filebotpro.ui.prefs.PreferencesDialog.showDialog(getWindow(button)));
-			menu.add(preferences);
-
-			JMenuItem watch = new JMenuItem("Watch folders…");
-			watch.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_W, java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() | java.awt.event.InputEvent.SHIFT_DOWN_MASK));
-			watch.addActionListener(e -> dev.davamu.filebotpro.ui.watch.WatchFoldersDialog.showDialog(getWindow(button)));
-			menu.add(watch);
-
-			JMenuItem welcome = new JMenuItem("Show welcome screen");
-			welcome.addActionListener(e -> WelcomeDialog.showWelcome(getWindow(button)));
-			menu.add(welcome);
-
-			JMenuItem properties = new JMenuItem("System properties…");
-			properties.addActionListener(e -> SystemPropertiesDialog.show(getWindow(button)));
-			menu.add(properties);
-
-			JMenuItem diagnostics = new JMenuItem("Save diagnostic report…");
-			diagnostics.addActionListener(e -> saveDiagnostics(e));
-			menu.add(diagnostics);
-
-			JMenuItem export = new JMenuItem("Export user data…");
-			export.addActionListener(e -> exportUserData(e));
-			menu.add(export);
-
-			JMenuItem restore = new JMenuItem("Restore user data…");
-			restore.addActionListener(e -> restoreUserData(e));
-			menu.add(restore);
-
-			if (CommandLineTool.isAvailable()) {
-				menu.add(createCommandLineToolItem());
-			}
-
-			if (UpdateCheck.isAvailable()) {
-				JCheckBoxMenuItem updates = new JCheckBoxMenuItem("Check for updates at startup", UpdateCheck.isEnabled());
-				updates.addActionListener(e -> UpdateCheck.setEnabled(updates.isSelected()));
-				menu.add(updates);
-			}
-
-			if (DataUpdate.isAvailable()) {
-				JCheckBoxMenuItem data = new JCheckBoxMenuItem("Update detection data weekly", DataUpdate.isEnabled());
-				data.setToolTipText("Download new movie, series, anime and disc indexes about once a week (applied on the next start)");
-				data.addActionListener(e -> DataUpdate.setEnabled(data.isSelected()));
-				menu.add(data);
-			}
-
-			JMenuItem about = new JMenuItem("About " + getApplicationName());
-			about.addActionListener(e -> AboutDialog.showAbout(getWindow(button)));
-			menu.add(about);
-
-			showMenu(menu, button);
-		});
-
-		return button;
-	}
-
-	private static void saveDiagnostics(ActionEvent evt) {
+	public static void saveDiagnostics(ActionEvent evt) {
 		File zip = UserFiles.showSaveDialogSelectFile(false, new File(Diagnostics.getDefaultFileName()), "Save diagnostic report", evt);
 		if (zip == null) {
 			return;
@@ -202,7 +87,7 @@ public final class AppMenus {
 		}).execute();
 	}
 
-	private static void exportUserData(ActionEvent evt) {
+	public static void exportUserData(ActionEvent evt) {
 		File zip = UserFiles.showSaveDialogSelectFile(false, new File(UserData.getDefaultFileName()), "Export user data", evt);
 		if (zip == null) {
 			return;
@@ -216,7 +101,7 @@ public final class AppMenus {
 		}
 	}
 
-	private static void restoreUserData(ActionEvent evt) {
+	public static void restoreUserData(ActionEvent evt) {
 		List<File> files = UserFiles.showLoadDialogSelectFiles(false, false, null, new ExtensionFileFilter("zip"), "Restore user data", evt);
 		if (files.isEmpty()) {
 			return;
@@ -237,13 +122,18 @@ public final class AppMenus {
 	}
 
 	/**
-	 * Install or remove the filebot-pro command in /usr/local/bin (macOS app bundle, asks for the administrator password)
+	 * Install or remove the filebot-pro command in /usr/local/bin (macOS app bundle, asks for the administrator password), or nothing where there is no such
+	 * command
 	 */
-	private static JMenuItem createCommandLineToolItem() {
+	public static JButton createCommandLineToolButton() {
+		if (!CommandLineTool.isAvailable()) {
+			return null;
+		}
+
 		String command = getApplicationId();
 		boolean installed = CommandLineTool.isInstalled();
 
-		JMenuItem item = new JMenuItem(String.format(installed ? "Remove '%s' command…" : "Install '%s' command…", command));
+		JButton item = new JButton(String.format(installed ? "Remove '%s' command…" : "Install '%s' command…", command));
 		item.addActionListener(evt -> CompletableFuture.runAsync(() -> {
 			try {
 				if (installed ? CommandLineTool.remove() : CommandLineTool.install()) {
@@ -254,16 +144,6 @@ public final class AppMenus {
 			}
 		}));
 		return item;
-	}
-
-	private static JMenuItem createLink(String title, String uri) {
-		JMenuItem item = new JMenuItem(title);
-		item.addActionListener(evt -> openURI(uri));
-		return item;
-	}
-
-	private static void showMenu(JPopupMenu menu, Component invoker) {
-		menu.show(invoker, invoker.getWidth() + 6, invoker.getHeight() - menu.getPreferredSize().height);
 	}
 
 	private static JButton createRailButton(String symbol, String tooltip) {
@@ -278,21 +158,6 @@ public final class AppMenus {
 
 	private static FlatSVGIcon createRailIcon(String symbol) {
 		return ResourceManager.getSvgIcon(symbol, 20, () -> UIManager.getColor("App.sidebar.foreground"));
-	}
-
-	private static Color getMenuIconColor() {
-		return UIManager.getColor("MenuItem.foreground");
-	}
-
-	private static String getThemeSymbol(Theme theme) {
-		switch (theme) {
-		case Light:
-			return "theme-light";
-		case Dark:
-			return "theme-dark";
-		default:
-			return "theme-system";
-		}
 	}
 
 	private AppMenus() {

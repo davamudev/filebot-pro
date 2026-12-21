@@ -374,9 +374,6 @@ Carpetas vigiladas
 Show welcome screen
 Mostrar la bienvenida
 
-System properties…
-Propiedades del sistema…
-
 System Properties
 Propiedades del sistema
 
@@ -397,15 +394,6 @@ Restaurar datos de usuario…
 
 Restore user data
 Restaurar datos de usuario
-
-Check for updates at startup
-Buscar actualizaciones al iniciar
-
-Update detection data weekly
-Actualizar los datos de detección cada semana
-
-Download new movie, series, anime and disc indexes about once a week (applied on the next start)
-Descarga índices nuevos de películas, series, anime y discos más o menos una vez por semana (se aplican en el siguiente inicio)
 
 Diagnostic report saved to %s. It contains the names of the files in your logs: have a look before you share it.
 Informe de diagnóstico guardado en %s. Contiene los nombres de archivo de tus registros: revísalo antes de compartirlo.
@@ -1631,6 +1619,18 @@ Reconoce títulos en los nombres de archivo sin conexión.
 
 Ask an AI model about names that are not recognized
 Preguntar a un modelo de IA por los nombres que no se reconocen
+
+Data
+Datos
+
+A backup of the settings, presets and rename history, and a report with the versions and recent logs for bug reports.
+Una copia de los ajustes, los presets y el historial de renombrados, y un informe con las versiones y los registros recientes para informar de errores.
+
+Documentation
+Documentación
+
+Windows
+Ventanas
 
 Sends the names of those files and of their folder to the provider below.
 Envía los nombres de esos archivos y de su carpeta al proveedor de abajo.

@@ -33,8 +33,8 @@ así que los títulos nuevos se reconocen sin esperar a la siguiente versión.
 
 | Dónde | Cómo |
 | --- | --- |
-| Aplicación de escritorio | Ayuda → **Actualizar los datos de detección cada semana** (también vale para la línea de comandos en el mismo equipo) |
-| Línea de comandos | Pasa `-Dapplication.data.update=skip`, o añade `application.data.update=skip` a las propiedades del sistema (Ayuda → **Propiedades del sistema…**) |
+| Aplicación de escritorio | **Preferencias** › **General** › **Mantener al día los datos de detección** (también vale para la línea de comandos en el mismo equipo) |
+| Línea de comandos | Pasa `-Dapplication.data.update=skip`, o añade `application.data.update=skip` a las propiedades del sistema (**Preferencias** › **Avanzado** › **Editar system.properties…**) |
 | Docker | Añade `application.data.update=skip` a `/data/system.properties`, o pasa `-e FILEBOT_PRO_OPTS=-Dapplication.data.update=skip` |
 
 Desactivada, FileBot Pro solo usa los índices incluidos. Las compilaciones con `app.dataUrl` vacío en

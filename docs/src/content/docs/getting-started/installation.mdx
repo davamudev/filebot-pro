@@ -203,7 +203,7 @@ the desktop app; with arguments it runs the command and exits.
 | Windows | `filebot-pro`, on the `PATH` with the installer (open a new terminal after installing). Portable: `filebot-pro.exe` in the folder |
 | Ubuntu, Debian, Fedora | `filebot-pro`, already on the `PATH` |
 | Other Linux | `FileBot Pro/bin/filebot-pro` |
-| macOS | `filebot-pro` after **Help** › **Install 'filebot-pro' command…** in the app, which asks for the administrator password. Without it: `"/Applications/FileBot Pro.app/Contents/MacOS/FileBot Pro"` |
+| macOS | `filebot-pro` after **Preferences** › **Advanced** › **Install 'filebot-pro' command…** in the app, which asks for the administrator password. Without it: `"/Applications/FileBot Pro.app/Contents/MacOS/FileBot Pro"` |
 
 ```bash
 filebot-pro -script fn:sysinfo                        # versions, native tools and data folder
@@ -220,8 +220,8 @@ On Linux the command line does not need a desktop session, so it also runs over 
   [API keys](/reference/configuration/#api-keys).
 - **Media properties**: check that MediaInfo and fpcalc were found with `filebot-pro -script fn:sysinfo`. If not,
   see [native tools](/reference/configuration/#native-tools).
-- **Theme**: FileBot Pro follows the light or dark mode of your system. Change it with the **Appearance**
-  button at the bottom of the navigation.
+- **Theme**: FileBot Pro follows the light or dark mode of your system. Change it in
+  **Preferences** › **Appearance**.
 
 :::note[No license needed]
 Everything is free, renaming included: FileBot Pro needs no license or account, and the online databases are
@@ -233,12 +233,12 @@ ready to use.
 FileBot Pro tells you when a new version is out, but does not update itself:
 
 - **Desktop app**: a dialog at startup with the release notes, **Download** (opens the release page), **Skip this
-  version** and **Later**. Turn it off in Help → **Check for updates at startup**.
+  version** and **Later**. Turn it off in **Preferences** › **General** › **Tell me about new versions**.
 - **Command line**: a notice on stderr after the command, at most once a day and only in an interactive console, so
   scripts and scheduled tasks never see it. `filebot-pro -script fn:sysinfo` also shows it.
 - **Docker**: a line in the container log (see [updating the image](/getting-started/docker/#updating)).
 
-To turn it off everywhere, add `application.update=skip` to the system properties (Help → **System properties…**) or
+To turn it off everywhere, add `application.update=skip` to the system properties (**Preferences** › **Advanced** › **Edit system.properties…**) or
 pass `-Dapplication.update=skip`.
 
 The indexes that detect movies, series, anime and discs do update themselves between releases, with one small download
@@ -265,7 +265,7 @@ Settings, history and presets live in the [user data folder](/reference/configur
 | Windows | **Settings → Apps**, or delete the portable folder |
 | Ubuntu, Debian | `sudo apt remove filebot-pro`, then remove the repository with `sudo rm /etc/apt/sources.list.d/filebot-pro.sources /etc/apt/keyrings/filebot-pro.asc` |
 | Fedora | `sudo dnf remove filebot-pro` |
-| macOS | Move **FileBot Pro** from **Applications** to the trash. If you installed the `filebot-pro` command, remove it first with **Help** › **Remove 'filebot-pro' command…** |
+| macOS | Move **FileBot Pro** from **Applications** to the trash. If you installed the `filebot-pro` command, remove it first with **Preferences** › **Advanced** › **Remove 'filebot-pro' command…** |
 
 The [user data folder](/reference/configuration/#user-data) is kept; delete it as well to remove settings,
 history and caches.

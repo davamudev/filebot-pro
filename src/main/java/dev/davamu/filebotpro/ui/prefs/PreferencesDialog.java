@@ -32,11 +32,17 @@ import javax.swing.KeyStroke;
 import com.formdev.flatlaf.FlatClientProperties;
 
 import dev.davamu.filebotpro.ApplicationFolder;
+import dev.davamu.filebotpro.DataUpdate;
+import dev.davamu.filebotpro.UpdateCheck;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.cli.TraktSync;
+import dev.davamu.filebotpro.ui.AboutDialog;
 import dev.davamu.filebotpro.ui.Accessibility;
+import dev.davamu.filebotpro.ui.AppMenus;
+import dev.davamu.filebotpro.ui.MainFrame;
 import dev.davamu.filebotpro.ui.SystemPropertiesDialog;
+import dev.davamu.filebotpro.ui.WelcomeDialog;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.theme.Accent;
 import dev.davamu.filebotpro.ui.theme.Theme;
@@ -52,6 +58,7 @@ public class PreferencesDialog extends JDialog {
 	private static final String SUBTITLES = "Subtitles";
 	private static final String ADVANCED = "Advanced";
 	private static final String TRAKT = "Trakt";
+	private static final String HELP = "Help";
 
 	// true once the window is closed, so that nothing keeps waiting for a code
 	private volatile boolean closed = false;
@@ -60,6 +67,10 @@ public class PreferencesDialog extends JDialog {
 
 	// what each control says now
 	private final Map<Option, Supplier<String>> controls = new LinkedHashMap<Option, Supplier<String>>();
+
+	// the control of each option, and everything that belongs to its row (label, help)
+	private final Map<Option, JComponent> fields = new LinkedHashMap<Option, JComponent>();
+	private final Map<Option, List<JComponent>> rows = new LinkedHashMap<Option, List<JComponent>>();
 
 	private final JTextField loginUser = new JTextField(24);
 	private final JPasswordField loginPassword = new JPasswordField(24);
@@ -102,6 +113,8 @@ public class PreferencesDialog extends JDialog {
 
 		names.add(ADVANCED);
 		pages.add(scroll(createAdvancedPage()), ADVANCED);
+		names.add(HELP);
+		pages.add(scroll(createHelpPage()), HELP);
 
 		SectionList sections = new SectionList(names);
 		sections.addSelectionListener(name -> cards.show(pages, name));
@@ -133,7 +146,10 @@ public class PreferencesDialog extends JDialog {
 
 		setContentPane(content);
 		getRootPane().setDefaultButton(save);
-		setSize(760, 560);
+
+		// as wide as the widest page, and a fixed height: the pages scroll
+		int width = Math.max(760, Math.min(content.getPreferredSize().width + 24, 1100));
+		setSize(width, 600);
 		setMinimumSize(new Dimension(640, 420));
 		setLocationRelativeTo(owner);
 	}
@@ -209,10 +225,14 @@ public class PreferencesDialog extends JDialog {
 
 		switch (option.kind) {
 		case SWITCH: {
-			JCheckBox box = new JCheckBox(option.label, PreferencesModel.ON.equals(value));
+			JCheckBox box = new JCheckBox(option.label, PreferencesModel.ON.equals(value) && isEnabledElsewhere(option));
 			page.add(box, "span 3, gaptop 4");
+			fields.put(option, box);
+			rows.computeIfAbsent(option, k -> new ArrayList<JComponent>()).add(box);
 			if (option.help != null) {
-				page.add(help(option.help), "span 3, gapleft 24, gapbottom 4");
+				JLabel help = help(option.help);
+				page.add(help, "span 3, gapleft 24, gapbottom 4");
+				rows.get(option).add(help);
 			}
 			controls.put(option, () -> box.isSelected() ? PreferencesModel.ON : PreferencesModel.OFF);
 			break;
@@ -246,18 +266,45 @@ public class PreferencesDialog extends JDialog {
 		}
 	}
 
-	private static void addField(JPanel page, Option option, JComponent field, JComponent button) {
+	private void addField(JPanel page, Option option, JComponent field, JComponent button) {
 		JLabel label = new JLabel(option.label + ":");
 		label.setLabelFor(field);
 
-		page.add(label, "gaptop 4");
-		page.add(field, button == null ? (option.kind == Option.Kind.NUMBER || option.kind == Option.Kind.CHOICE ? "span 2, growx 0, w 160::, gaptop 4" : "span 2, gaptop 4") : "gaptop 4");
+		List<JComponent> row = rows.computeIfAbsent(option, k -> new ArrayList<JComponent>());
+		row.add(label);
+		row.add(field);
+		fields.put(option, field);
+
+		// hidden rows (e.g. the key of the provider that is not chosen) leave no gap
+		page.add(label, "gaptop 4, hidemode 3");
+		page.add(field, (button == null ? (option.kind == Option.Kind.NUMBER || option.kind == Option.Kind.CHOICE ? "span 2, growx 0, w 160::, gaptop 4" : "span 2, gaptop 4") : "gaptop 4") + ", hidemode 3");
 		if (button != null) {
-			page.add(button, "gaptop 4");
+			page.add(button, "gaptop 4, hidemode 3");
+			row.add(button);
 		}
 		if (option.help != null) {
-			page.add(help(option.help, 300), "skip 1, span 2, gapbottom 4");
+			JLabel help = help(option.help, 300);
+			page.add(help, "skip 1, span 2, gapbottom 4, hidemode 3");
+			row.add(help);
 		}
+	}
+
+	/**
+	 * Switches that have a second setting of their own outside the start options
+	 */
+	private static boolean isEnabledElsewhere(Option option) {
+		switch (option.getKey()) {
+		case "application.update":
+			return UpdateCheck.isEnabled();
+		case "application.data.update":
+			return DataUpdate.isEnabled();
+		default:
+			return true;
+		}
+	}
+
+	private Option find(String key) {
+		return fields.keySet().stream().filter(o -> o.getKey().equals(key)).findFirst().orElse(null);
 	}
 
 	/**
@@ -293,7 +340,11 @@ public class PreferencesDialog extends JDialog {
 
 		JComboBox<Accent> accent = new JComboBox<Accent>(Accent.values());
 		accent.setSelectedItem(ThemeManager.getAccent());
-		accent.setRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : Messages.tr(value.name()), index, selected, focus));
+		accent.setRenderer((list, value, index, selected, focus) -> {
+			JLabel label = (JLabel) new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : Messages.tr(value.name()), index, selected, focus);
+			label.setIcon(value == null ? null : new AppMenus.AccentIcon(value.getColor()));
+			return label;
+		});
 		accent.addActionListener(evt -> ThemeManager.setAccent((Accent) accent.getSelectedItem()));
 
 		JLabel themeLabel = new JLabel("Theme:");
@@ -428,7 +479,75 @@ public class PreferencesDialog extends JDialog {
 		JButton folder = new JButton("Open user data folder");
 		folder.addActionListener(evt -> UserFiles.revealFiles(List.of(ApplicationFolder.AppData.get())));
 		page.add(folder, "span 3, growx 0, gaptop 4");
+
+		// user data and reports
+		addHeading(page, "Data");
+		addNote(page, "A backup of the settings, presets and rename history, and a report with the versions and recent logs for bug reports.");
+		page.add(button("Save diagnostic report…", AppMenus::saveDiagnostics), "span 3, growx 0");
+		page.add(button("Export user data…", AppMenus::exportUserData), "span 3, growx 0, gaptop 4");
+		page.add(button("Restore user data…", AppMenus::restoreUserData), "span 3, growx 0, gaptop 4");
+
+		JButton tool = AppMenus.createCommandLineToolButton();
+		if (tool != null) {
+			page.add(tool, "span 3, growx 0, gaptop 4");
+		}
 		return page;
+	}
+
+	/**
+	 * What the Help menu used to hold: the documentation and the other windows of the application
+	 */
+	private JPanel createHelpPage() {
+		JPanel page = createPage();
+
+		addHeading(page, "Documentation");
+		page.add(link("Getting Started", "link.intro"), "span 3, growx 0");
+		page.add(link("Format Expressions", "link.format"), "span 3, growx 0");
+		page.add(link("FAQ", "link.faq"), "span 3, growx 0");
+		page.add(link("Troubleshooting", "link.help"), "span 3, growx 0");
+
+		addHeading(page, "Windows");
+		Window owner = getOwner();
+		if (owner instanceof MainFrame) {
+			page.add(button("Command palette…", "Ctrl+K", evt -> {
+				dispose();
+				((MainFrame) owner).showCommandPalette();
+			}), "span 3, growx 0");
+		}
+		page.add(button("Watch folders…", "Ctrl+Shift+W", evt -> {
+			dispose();
+			dev.davamu.filebotpro.ui.watch.WatchFoldersDialog.showDialog(owner);
+		}), "span 3, growx 0, gaptop 4");
+		page.add(button("Show welcome screen", evt -> WelcomeDialog.showWelcome(this)), "span 3, growx 0, gaptop 4");
+		page.add(button("About " + getApplicationName(), evt -> AboutDialog.showAbout(this)), "span 3, growx 0, gaptop 4");
+		return page;
+	}
+
+	private static void addHeading(JPanel page, String text) {
+		JLabel heading = new JLabel(text);
+		heading.putClientProperty(FlatClientProperties.STYLE_CLASS, "h4");
+		page.add(heading, "span 3, gaptop 14, gapbottom 4");
+	}
+
+	private static JButton button(String text, java.awt.event.ActionListener action) {
+		JButton button = new JButton(text);
+		button.addActionListener(action);
+		return button;
+	}
+
+	private static JButton button(String text, String shortcut, java.awt.event.ActionListener action) {
+		JButton button = button(text, action);
+		String key = com.sun.jna.Platform.isMac() ? shortcut.replace("Ctrl+", "⌘").replace("Shift+", "⇧") : shortcut;
+		button.setToolTipText(key);
+		return button;
+	}
+
+	private static JButton link(String text, String property) {
+		JButton link = new JButton(text, dev.davamu.filebotpro.ResourceManager.getIcon("action.open"));
+		link.putClientProperty(FlatClientProperties.STYLE_CLASS, "ghost");
+		link.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+		link.addActionListener(evt -> dev.davamu.filebotpro.util.ui.SwingUI.openURI(getApplicationProperty(property)));
+		return link;
 	}
 
 	private void save() {
@@ -454,6 +573,10 @@ public class PreferencesDialog extends JDialog {
 			boolean changed = model.isChanged();
 			model.save();
 
+			// the switches of the old Help menu, kept with the window settings
+			syncSwitch("application.update", UpdateCheck::setEnabled);
+			syncSwitch("application.data.update", DataUpdate::setEnabled);
+
 			String code = new String[] { "", "en", "es" }[Math.max(0, language.getSelectedIndex())];
 			if (!code.equals(Messages.getPreference())) {
 				Messages.setPreference(code);
@@ -476,6 +599,13 @@ public class PreferencesDialog extends JDialog {
 		}
 	}
 
+	private void syncSwitch(String key, java.util.function.Consumer<Boolean> setEnabled) {
+		Option option = find(key);
+		if (option != null) {
+			setEnabled.accept(PreferencesModel.ON.equals(controls.get(option).get()));
+		}
+	}
+
 	private void showError(String error) {
 		message.putClientProperty(FlatClientProperties.STYLE_CLASS, null);
 		message.putClientProperty(FlatClientProperties.STYLE, "foreground: $App.error");
@@ -495,6 +625,7 @@ public class PreferencesDialog extends JDialog {
 		names.add(names.indexOf("API keys"), SUBTITLES);
 		names.add(names.indexOf("API keys"), TRAKT);
 		names.add(ADVANCED);
+		names.add(HELP);
 		return names;
 	}
 

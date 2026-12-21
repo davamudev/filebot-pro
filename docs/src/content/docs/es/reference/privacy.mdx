@@ -11,7 +11,7 @@ de cómo lo usas. Esta página enumera todo lo que envía por la red, y solo cua
 Los ajustes, los presets, el historial de renombrados, los registros y las cachés se guardan en la
 [carpeta de datos de usuario](/es/reference/configuration/#datos-de-usuario). Las contraseñas y sesiones de
 OpenSubtitles y Trakt se guardan en las preferencias de tu cuenta de usuario, cifradas con tu cuenta de Windows en
-Windows. **Ayuda → Guardar informe de diagnóstico…** crea un archivo zip en tu equipo y no envía nada. Tú decides si lo
+Windows. **Preferencias › Avanzado › Guardar informe de diagnóstico…** crea un archivo zip en tu equipo y no envía nada. Tú decides si lo
 compartes.
 
 ## Qué se envía y a quién
@@ -34,19 +34,19 @@ versión de la aplicación en el agente de usuario y, como cualquier conexión, 
 
 ## Cómo desactivarlo
 
-- **Buscar actualizaciones:** **Ayuda → Buscar actualizaciones al iniciar**, o `-Dapplication.update=skip`.
-- **Datos de detección:** **Ayuda → Actualizar los datos de detección cada semana**, o `-Dapplication.data.update=skip`.
-- **Trakt:** cierra la sesión en **Ayuda → Preferencias… → Trakt**, o con `filebot-pro -script fn:trakt --def logout=y`.
+- **Buscar actualizaciones:** **Preferencias › General › Avisarme de las versiones nuevas**, o `-Dapplication.update=skip`.
+- **Datos de detección:** **Preferencias › General › Mantener al día los datos de detección**, o `-Dapplication.data.update=skip`.
+- **Trakt:** cierra la sesión en **Preferencias › Trakt**, o con `filebot-pro -script fn:trakt --def logout=y`.
   Al cerrarla también se anula la sesión en Trakt. Además, puedes retirar el acceso cuando quieras en
   [trakt.tv › Settings › Connected apps](https://trakt.tv/oauth/authorized_applications).
-- **OpenSubtitles:** cierra la sesión en **Ayuda → Preferencias… → OpenSubtitles**.
+- **OpenSubtitles:** cierra la sesión en **Preferencias › Subtítulos**.
 - Todo lo demás solo ocurre cuando usas la función.
 
 ## Servicios de terceros
 
 FileBot Pro usa Trakt, pero Trakt no lo respalda ni lo certifica. Este producto usa la API de TMDB, pero TMDB no lo
 respalda ni lo certifica ([TMDB](https://www.themoviedb.org)). Todas las fuentes de datos aparecen en la aplicación en
-**Ayuda → Acerca de FileBot Pro**.
+**Preferencias › Ayuda › Acerca de FileBot Pro**.
 
 ## Preguntas
 

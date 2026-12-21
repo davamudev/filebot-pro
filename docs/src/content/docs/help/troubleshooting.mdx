@@ -62,8 +62,8 @@ omdb = your-key
 ## Logs and diagnostics
 
 - Errors are written to `error.log` in the [user data folder](/reference/configuration/#user-data).
-- **Help** › **System properties…** shows versions, native tools and folders.
-- **Help** › **Save diagnostic report…** (or `filebot-pro -diagnostics report.zip`) puts what a bug report needs in
+- `filebot-pro -script fn:sysinfo` shows versions, native tools and folders.
+- **Preferences** › **Advanced** › **Save diagnostic report…** (or `filebot-pro -diagnostics report.zip`) puts what a bug report needs in
   one zip file: versions, native tools and folders, `error.log`, the latest log files and your system properties. API
   keys, passwords and the path of your home folder are removed, and your API keys, settings and rename history are
   never included. The logs still name the files you processed, so have a look before you share it.

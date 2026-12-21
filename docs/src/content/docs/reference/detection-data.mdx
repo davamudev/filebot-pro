@@ -32,8 +32,8 @@ recognized without waiting for the next release.
 
 | Where | How |
 | --- | --- |
-| Desktop app | Help → **Update detection data weekly** (also applies to the command line on the same computer) |
-| Command line | Pass `-Dapplication.data.update=skip`, or add `application.data.update=skip` to the system properties (Help → **System properties…**) |
+| Desktop app | **Preferences** › **General** › **Keep the detection data up to date** (also applies to the command line on the same computer) |
+| Command line | Pass `-Dapplication.data.update=skip`, or add `application.data.update=skip` to the system properties (**Preferences** › **Advanced** › **Edit system.properties…**) |
 | Docker | Add `application.data.update=skip` to `/data/system.properties`, or pass `-e FILEBOT_PRO_OPTS=-Dapplication.data.update=skip` |
 
 When it is off, FileBot Pro only uses the bundled indexes. Builds made with an empty `app.dataUrl` in

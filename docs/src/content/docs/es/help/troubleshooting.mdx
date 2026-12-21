@@ -63,8 +63,8 @@ omdb = tu-clave
 ## Registros y diagnóstico
 
 - Los errores se escriben en `error.log` dentro de la [carpeta de datos](/es/reference/configuration/#datos-de-usuario).
-- **Ayuda** › **Propiedades del sistema…** muestra versiones, herramientas nativas y carpetas.
-- **Ayuda** › **Guardar informe de diagnóstico…** (o `filebot-pro -diagnostics informe.zip`) reúne en un solo zip lo que
+- `filebot-pro -script fn:sysinfo` muestra versiones, herramientas nativas y carpetas.
+- **Preferencias** › **Avanzado** › **Guardar informe de diagnóstico…** (o `filebot-pro -diagnostics informe.zip`) reúne en un solo zip lo que
   necesita un informe de error: versiones, herramientas nativas y carpetas, `error.log`, los últimos archivos de
   registro y tus propiedades del sistema. Se eliminan las claves de API, las contraseñas y la ruta de tu carpeta
   personal, y nunca se incluyen tus claves de API, tus ajustes ni el historial de renombrados. Los registros siguen

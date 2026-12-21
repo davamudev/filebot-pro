@@ -24,7 +24,7 @@ public class SinglePanelFrame extends JFrame {
 		headerPanel.setSubtitle(builder.getDescription());
 		headerPanel.getTitleLabel().setIcon(ResourceManager.getSvgIcon(builder.getSymbol(), 24, ThemeSupport::getAccentColor));
 		headerPanel.getTitleLabel().setIconTextGap(12);
-		headerPanel.addAction(AppMenus.createAppearanceButton());
+		headerPanel.addAction(AppMenus.createPreferencesButton());
 
 		JComponent c = (JComponent) getContentPane();
 		c.setLayout(new BorderLayout());

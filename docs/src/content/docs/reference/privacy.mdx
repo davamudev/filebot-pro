@@ -11,7 +11,7 @@ the feature that needs it.
 
 Settings, presets, the rename history, logs and caches are stored in the
 [user data folder](/reference/configuration/#user-data). The passwords and sessions of OpenSubtitles and Trakt are
-stored in the preferences of your user account, encrypted with your Windows account on Windows. **Help → Save
+stored in the preferences of your user account, encrypted with your Windows account on Windows. **Preferences › Advanced › Save
 diagnostic report…** writes a zip file on your computer and sends nothing. You decide whether to share it.
 
 ## What is sent, and to whom
@@ -34,18 +34,18 @@ application in the user agent and, like any connection, your IP address.
 
 ## Turning things off
 
-- **Update check:** **Help → Check for updates at startup**, or `-Dapplication.update=skip`.
-- **Detection data updates:** **Help → Update detection data weekly**, or `-Dapplication.data.update=skip`.
-- **Trakt:** sign out in **Help → Preferences… → Trakt**, or with `filebot-pro -script fn:trakt --def logout=y`. Signing
+- **Update check:** **Preferences › General › Tell me about new versions**, or `-Dapplication.update=skip`.
+- **Detection data updates:** **Preferences › General › Keep the detection data up to date**, or `-Dapplication.data.update=skip`.
+- **Trakt:** sign out in **Preferences › Trakt**, or with `filebot-pro -script fn:trakt --def logout=y`. Signing
   out also ends the session at Trakt. You can revoke access at any time under
   [trakt.tv › Settings › Connected apps](https://trakt.tv/oauth/authorized_applications) as well.
-- **OpenSubtitles:** sign out in **Help → Preferences… → OpenSubtitles**.
+- **OpenSubtitles:** sign out in **Preferences › Subtitles**.
 - Everything else only happens when you use the feature.
 
 ## Third-party services
 
 FileBot Pro uses Trakt but is not endorsed or certified by Trakt. This product uses the TMDB API but is not endorsed
-or certified by [TMDB](https://www.themoviedb.org). All data sources are credited in the app under **Help → About
+or certified by [TMDB](https://www.themoviedb.org). All data sources are credited in the app under **Preferences › Help › About
 FileBot Pro**.
 
 ## Questions
