@@ -9,6 +9,7 @@ import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.media.MediaDetection.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 
+import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -198,14 +199,17 @@ public final class WebServices {
 
 		@Override
 		public Map<SearchResult, Icon> getThumbnails(List<SearchResult> keys, ResolutionVariant variant) throws Exception {
-			return ThumbnailServices.getThumbnails(keys, variant, k -> {
-				int tmdbId = k instanceof Movie m ? m.getTmdbId() : k.getId();
-				if (tmdbId > 0) {
-					return getPosterThumbnail("movie/" + tmdbId, variant);
-				}
-				// TMDb also resolves movie records by IMDb id
-				return k instanceof Movie m && m.getImdbId() > 0 ? getPosterThumbnail(String.format("movie/tt%07d", m.getImdbId()), variant) : null;
-			});
+			return ThumbnailServices.getThumbnails(keys, variant, k -> getPoster(k, variant));
+		}
+
+		@Override
+		public URI getPoster(SearchResult k, ResolutionVariant variant) {
+			int tmdbId = k instanceof Movie m ? m.getTmdbId() : k.getId();
+			if (tmdbId > 0) {
+				return getPosterThumbnail("movie/" + tmdbId, variant);
+			}
+			// TMDb also resolves movie records by IMDb id
+			return k instanceof Movie m && m.getImdbId() > 0 ? getPosterThumbnail(String.format("movie/tt%07d", m.getImdbId()), variant) : null;
 		}
 	}
 
@@ -220,7 +224,12 @@ public final class WebServices {
 
 		@Override
 		public Map<SearchResult, Icon> getThumbnails(List<SearchResult> keys, ResolutionVariant variant) throws Exception {
-			return ThumbnailServices.getThumbnails(keys, variant, k -> tmdb.getPosterThumbnail("tv/" + k.getId(), variant));
+			return ThumbnailServices.getThumbnails(keys, variant, k -> getPoster(k, variant));
+		}
+
+		@Override
+		public URI getPoster(SearchResult k, ResolutionVariant variant) {
+			return tmdb.getPosterThumbnail("tv/" + k.getId(), variant);
 		}
 	}
 
@@ -237,7 +246,12 @@ public final class WebServices {
 
 		@Override
 		public Map<SearchResult, Icon> getThumbnails(List<SearchResult> keys, ResolutionVariant variant) throws Exception {
-			return ThumbnailServices.getThumbnails(keys, variant, k -> getPosterThumbnail(k.getId()));
+			return ThumbnailServices.getThumbnails(keys, variant, k -> getPoster(k, variant));
+		}
+
+		@Override
+		public URI getPoster(SearchResult k, ResolutionVariant variant) {
+			return getPosterThumbnail(k.getId());
 		}
 	}
 

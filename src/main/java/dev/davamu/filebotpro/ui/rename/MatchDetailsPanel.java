@@ -31,6 +31,7 @@ class MatchDetailsPanel extends JPanel {
 	private final BindingTableModel bindingModel = new BindingTableModel();
 	private final JPanel mediaPanel = new JPanel(new MigLayout("fill, insets 0"));
 	private final JTabbedPane tabs = new JTabbedPane();
+	private final MatchInfoCard card = new MatchInfoCard();
 
 	// wait for the selection to settle (e.g. when scrolling through the list with the arrow keys)
 	private final Timer updateTimer = new Timer(200, evt -> update());
@@ -39,13 +40,14 @@ class MatchDetailsPanel extends JPanel {
 	private SwingWorker<Map<StreamKind, List<Map<String, String>>>, Void> mediaWorker;
 
 	public MatchDetailsPanel() {
-		super(new MigLayout("fill, insets 0"));
+		super(new MigLayout("fill, insets 0", "[][grow, fill]"));
 
 		mediaPanel.setOpaque(false);
 
 		tabs.addTab("Bindings", new JScrollPane(BindingDialog.createBindingTable(bindingModel)));
 		tabs.addTab("Media", mediaPanel);
 		tabs.addChangeListener(evt -> update());
+		add(card, "growy, hidemode 3");
 		add(tabs, "grow");
 
 		updateTimer.setRepeats(false);
@@ -61,6 +63,9 @@ class MatchDetailsPanel extends JPanel {
 		if (!isShowing()) {
 			return;
 		}
+
+		// poster and main facts of the matched movie or episode
+		card.setInfo(sample == null ? null : sample.getInfoObject());
 
 		// bindings of the selected match
 		if (sample == null) {
@@ -132,6 +137,7 @@ class MatchDetailsPanel extends JPanel {
 			updateTimer.restart();
 		} else {
 			// stop background work while hidden
+			card.setInfo(null);
 			bindingModel.clear();
 			if (mediaWorker != null) {
 				mediaWorker.cancel(true);

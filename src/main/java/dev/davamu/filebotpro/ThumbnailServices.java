@@ -104,6 +104,41 @@ public final class ThumbnailServices {
 	}
 
 	/**
+	 * Poster with its own proportions (the thumbnails of the selection dialogs are squares), e.g. for the details of a match
+	 *
+	 * @return the poster scaled to the given height, or null if it can't be loaded
+	 */
+	public static Icon getPoster(URI image, int height, ResolutionVariant variant) throws Exception {
+		if (image == null) {
+			return null;
+		}
+
+		Cache cache = Cache.getCache("thumbnail_" + variant.ordinal(), CacheType.Persistent);
+		byte[] bytes = (byte[]) cache.get(image.toString());
+		if (bytes == null) {
+			// poster URLs come from the database responses: only public web servers, only images (see RemoteImages)
+			bytes = RemoteImages.fetch(image);
+			if (bytes == null || bytes.length == 0) {
+				return null;
+			}
+			cache.put(image.toString(), bytes);
+		}
+
+		int size = height * variant.scaleFactor;
+		BufferedImage source = read(bytes, size);
+		int width = Math.max(1, Math.round(size * (source.getWidth() / (float) source.getHeight())));
+
+		BufferedImage poster = new BufferedImage(width, size, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = poster.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+		g.drawImage(source, 0, 0, width, size, null);
+		g.dispose();
+
+		return new ImageIcon(getMultiResolutionImage(poster, variant.scaleFactor));
+	}
+
+	/**
 	 * Decode the image with subsampling, so large posters (e.g. original size fallbacks) never need more memory than
 	 * about twice the thumbnail size.
 	 */
