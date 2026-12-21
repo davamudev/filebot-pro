@@ -198,9 +198,9 @@ public class CmdlineOperations implements CmdlineInterface {
 		List<Match<File, ?>> matches = new ArrayList<Match<File, ?>>();
 
 		// auto-determine optimal batch sets
-		for (Entry<Set<File>, Set<String>> sameSeriesGroup : mapSeriesNamesByFiles(mediaFiles, locale, db == AniDB).entrySet()) {
-			List<List<File>> batchSets = new ArrayList<List<File>>();
+		List<List<File>> batchSets = new ArrayList<List<File>>();
 
+		for (Entry<Set<File>, Set<String>> sameSeriesGroup : mapSeriesNamesByFiles(mediaFiles, locale, db == AniDB).entrySet()) {
 			if (sameSeriesGroup.getValue() != null && sameSeriesGroup.getValue().size() > 0) {
 				// handle series name batch set all at once
 				batchSets.add(new ArrayList<File>(sameSeriesGroup.getKey()));
@@ -208,60 +208,33 @@ public class CmdlineOperations implements CmdlineInterface {
 				// these files don't seem to belong to any series -> handle folder per folder
 				batchSets.addAll(mapByFolder(sameSeriesGroup.getKey()).values());
 			}
+		}
 
-			for (List<File> batch : batchSets) {
-				// fetch episode data
-				List<Episode> episodes;
+		// fetch the episode data of all the series at the same time
+		List<Future<List<Episode>>> episodeData = fetchEpisodeData(batchSets, db, query, sortOrder, locale, strict);
 
-				if (query == null) {
-					Collection<String> seriesNames = detectSeriesNames(batch, db == AniDB, locale); // detect series name by common word sequence
-					log.config("Auto-detected query: " + seriesNames);
+		for (int i = 0; i < batchSets.size(); i++) {
+			List<File> batch = batchSets.get(i);
+			List<Episode> episodes = await(episodeData.get(i));
 
-					if (seriesNames.size() == 0) {
-						log.warning("Failed to detect query for files: " + batch);
-						continue;
-					}
+			if (episodes.isEmpty()) {
+				continue;
+			}
 
-					if (strict && seriesNames.size() > 1) {
-						throw new CmdlineException("Multiple queries: Processing multiple shows at once requires -non-strict matching: " + seriesNames);
-					}
+			// filter episodes and apply custom mappings
+			episodes = applyExpressionFilter(episodes, filter);
+			episodes = applyEpisodeExpressionMapper(episodes, mapper);
 
-					// a movie file can still be matched to some episode (e.g. -non-strict with the folder name as query), so point out a likely wrong --db
-					filter(batch, VIDEO_FILES).stream().filter(f -> isMovie(f, true)).forEach(f -> log.warning(format("[%s] looks like a movie, not an episode (check --db)", f)));
+			// disc rips (e.g. title_t01.mkv by MakeMKV) via the episode titles of TheDiscDB
+			List<File> batchFiles = filter(batch, VIDEO_FILES, SUBTITLE_FILES);
+			List<Match<File, ?>> discMatches = DiscTitles.matchEpisodes(batchFiles, episodes, locale);
+			discMatches.stream().map(this::unmap).forEach(matches::add);
 
-					episodes = fetchEpisodeSet(db, seriesNames, sortOrder, locale, strict, 5); // consider episodes of up to N search results for each query
-				} else {
-					Set<Episode> episodeSet = new LinkedHashSet<Episode>();
-					for (String q : splitQuery(query)) {
-						Integer id = getSeriesID(q);
-						if (id != null) {
-							episodeSet.addAll(db.getEpisodeList(id, sortOrder, locale));
-						} else {
-							episodeSet.addAll(fetchEpisodeSet(db, singleton(q), sortOrder, locale, false, 1)); // use --q option and pick first result
-						}
-					}
-					episodes = new ArrayList<Episode>(episodeSet);
-				}
+			Set<File> discFiles = discMatches.stream().map(Match::getValue).collect(toSet());
+			batchFiles = filter(batchFiles, f -> !discFiles.contains(f));
 
-				if (episodes.isEmpty()) {
-					continue;
-				}
-
-				// filter episodes and apply custom mappings
-				episodes = applyExpressionFilter(episodes, filter);
-				episodes = applyEpisodeExpressionMapper(episodes, mapper);
-
-				// disc rips (e.g. title_t01.mkv by MakeMKV) via the episode titles of TheDiscDB
-				List<File> batchFiles = filter(batch, VIDEO_FILES, SUBTITLE_FILES);
-				List<Match<File, ?>> discMatches = DiscTitles.matchEpisodes(batchFiles, episodes, locale);
-				discMatches.stream().map(this::unmap).forEach(matches::add);
-
-				Set<File> discFiles = discMatches.stream().map(Match::getValue).collect(toSet());
-				batchFiles = filter(batchFiles, f -> !discFiles.contains(f));
-
-				for (List<File> filesPerType : mapByMediaExtension(batchFiles).values()) {
-					matchEpisodes(filesPerType, episodes, strict).stream().map(this::unmap).forEach(matches::add);
-				}
+			for (List<File> filesPerType : mapByMediaExtension(batchFiles).values()) {
+				matchEpisodes(filesPerType, episodes, strict).stream().map(this::unmap).forEach(matches::add);
 			}
 		}
 
@@ -288,6 +261,59 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		// rename episodes
 		return renameAll(formatMatches(matches, format, outputDir), renameAction, conflictAction, matches, exec);
+	}
+
+	/**
+	 * Detect the series of each batch of files and fetch its episodes, on several threads. Lookups are limited by the request limit of each database.
+	 */
+	private List<Future<List<Episode>>> fetchEpisodeData(List<List<File>> batchSets, EpisodeListProvider db, String query, SortOrder sortOrder, Locale locale, boolean strict) throws InterruptedException {
+		List<Future<List<Episode>>> tasks = new ArrayList<Future<List<Episode>>>(batchSets.size());
+		ExecutorService threadPool = newWorkerThreadPool(Math.min(batchSets.size(), getPreferredThreadPoolSize()));
+		try {
+			for (List<File> batch : batchSets) {
+				tasks.add(threadPool.submit(() -> fetchEpisodes(batch, db, query, sortOrder, locale, strict)));
+			}
+			threadPool.shutdown();
+			threadPool.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+		} finally {
+			threadPool.shutdownNow();
+		}
+		return tasks;
+	}
+
+	/**
+	 * @return the episodes that the given files may be, or no episodes if there is nothing to look up
+	 */
+	private List<Episode> fetchEpisodes(List<File> batch, EpisodeListProvider db, String query, SortOrder sortOrder, Locale locale, boolean strict) throws Exception {
+		if (query == null) {
+			Collection<String> seriesNames = detectSeriesNames(batch, db == AniDB, locale); // detect series name by common word sequence
+			log.config("Auto-detected query: " + seriesNames);
+
+			if (seriesNames.size() == 0) {
+				log.warning("Failed to detect query for files: " + batch);
+				return emptyList();
+			}
+
+			if (strict && seriesNames.size() > 1) {
+				throw new CmdlineException("Multiple queries: Processing multiple shows at once requires -non-strict matching: " + seriesNames);
+			}
+
+			// a movie file can still be matched to some episode (e.g. -non-strict with the folder name as query), so point out a likely wrong --db
+			filter(batch, VIDEO_FILES).stream().filter(f -> isMovie(f, true)).forEach(f -> log.warning(format("[%s] looks like a movie, not an episode (check --db)", f)));
+
+			return fetchEpisodeSet(db, seriesNames, sortOrder, locale, strict, 5); // consider episodes of up to N search results for each query
+		}
+
+		Set<Episode> episodeSet = new LinkedHashSet<Episode>();
+		for (String q : splitQuery(query)) {
+			Integer id = getSeriesID(q);
+			if (id != null) {
+				episodeSet.addAll(db.getEpisodeList(id, sortOrder, locale));
+			} else {
+				episodeSet.addAll(fetchEpisodeSet(db, singleton(q), sortOrder, locale, false, 1)); // use --q option and pick first result
+			}
+		}
+		return new ArrayList<Episode>(episodeSet);
 	}
 
 	private Match<File, ?> unmap(Match<File, ?> match) {
