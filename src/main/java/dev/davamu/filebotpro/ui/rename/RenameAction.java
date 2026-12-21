@@ -11,6 +11,7 @@ import static dev.davamu.filebotpro.util.ExceptionUtilities.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
+import java.awt.Dimension;
 import java.awt.SecondaryLoop;
 import java.awt.Toolkit;
 import java.awt.Window;
@@ -34,6 +35,10 @@ import java.util.logging.Level;
 import java.util.stream.Stream;
 
 import javax.swing.AbstractAction;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableModel;
 
 import com.sun.jna.platform.win32.Ole32;
 import com.sun.jna.platform.win32.WinNT.HRESULT;
@@ -103,6 +108,12 @@ class RenameAction extends AbstractAction {
 			List<Match<Object, File>> matches = new ArrayList<Match<Object, File>>(model.matches());
 			StandardRenameAction action = (StandardRenameAction) getValue(RENAME_ACTION);
 
+			// dry run: show what would happen and leave the files and the lists as they are
+			if (action == StandardRenameAction.TEST) {
+				showTestResult(window, renameMap);
+				return;
+			}
+
 			// start processing
 			Map<File, File> renameLog = new LinkedHashMap<File, File>();
 
@@ -170,6 +181,36 @@ class RenameAction extends AbstractAction {
 				log.log(Level.WARNING, e, cause(getRootCause(e)));
 			}
 		});
+	}
+
+	private void showTestResult(Window window, Map<File, File> renameMap) {
+		List<String[]> rows = new ArrayList<String[]>();
+		renameMap.forEach((from, to) -> {
+			File destination = resolve(from, to);
+			if (!equalsCaseSensitive(from, destination)) {
+				rows.add(new String[] { from.getPath(), destination.getPath() });
+			}
+		});
+
+		if (rows.isEmpty()) {
+			log.info("Test: all files already have their new name.");
+			return;
+		}
+
+		JTable table = new JTable(new DefaultTableModel(rows.toArray(new String[0][]), new String[] { "Original File", "New Path" }) {
+
+			@Override
+			public boolean isCellEditable(int row, int column) {
+				return false;
+			}
+		});
+		table.setFillsViewportHeight(true);
+
+		JScrollPane scrollPane = new JScrollPane(table);
+		scrollPane.setPreferredSize(new Dimension(900, Math.min(420, 60 + rows.size() * table.getRowHeight())));
+
+		String message = String.format("%d of %d %s would be renamed. Nothing has been changed.", rows.size(), renameMap.size(), renameMap.size() == 1 ? "file" : "files");
+		JOptionPane.showMessageDialog(window, new Object[] { message, scrollPane }, "Test", JOptionPane.PLAIN_MESSAGE);
 	}
 
 	private static void storeMetaInfo(Map<File, File> renameMap, List<Match<Object, File>> matches, Consumer<String> message, BiConsumer<Long, Long> progress, Supplier<Boolean> cancelled) {

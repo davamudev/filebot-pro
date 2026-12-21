@@ -1096,6 +1096,9 @@ public class RenamePanel extends JComponent {
 			actionPopup.add(new SetRenameAction(action));
 		}
 
+		// dry run that only shows what would be renamed
+		actionPopup.add(new SetRenameAction(StandardRenameAction.TEST));
+
 		return actionPopup;
 	}
 

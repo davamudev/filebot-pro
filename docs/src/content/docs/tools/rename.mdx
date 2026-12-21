@@ -40,10 +40,12 @@ The same menu has **Edit Format** (the [format expression](/formats/syntax/) of 
 The gear button next to it holds the **Rename Options**:
 
 - **Extension**: *Preserve* keeps the original extension, *Override* lets the format decide.
-- **Action**: Rename (move), Copy, Keeplink, Symlink, Hardlink or Clone (macOS and Linux only).
+- **Action**: Rename (move), Copy, Keeplink, Symlink, Hardlink, Clone (macOS and Linux only) or Test.
   - *Copy* makes a full copy of each file.
   - *Clone* uses copy-on-write where the file system supports it (APFS, Btrfs or XFS), so it is instant and takes no
     extra space. Elsewhere it is a normal copy.
+  - *Test* changes nothing: the button lists each file with the full path it would get, after the same checks as a
+    real rename.
 
 When a series or movie can't be identified, FileBot Pro asks for its name. You can also type its id: `tt0133093`
 (IMDb) or the number of the series or movie in the selected source (e.g. `81189` for TheTVDB).
