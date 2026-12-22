@@ -12,6 +12,7 @@ import static java.util.Arrays.*;
 import static java.util.Comparator.*;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.net.URI;
 import java.net.URL;
 import java.nio.ByteBuffer;
@@ -656,8 +657,13 @@ public class PostProcess {
 			File cover = CoverArt.getCoverFile(file, metadata, "jpg");
 			for (URL url : CoverArt.findRemote(metadata)) {
 				log.info(String.format("[cover] Fetch [%s] to [%s]", url, cover));
-				ScriptShellMethods.saveAs(url, cover);
-				return;
+				try {
+					ScriptShellMethods.saveAs(url, cover);
+					return;
+				} catch (FileNotFoundException e) {
+					// try the next image
+					log.finest(String.format("[cover] Not found: %s", url));
+				}
 			}
 
 			log.warning(String.format("[cover] Cover not found: %s [%s]", metadata, file));

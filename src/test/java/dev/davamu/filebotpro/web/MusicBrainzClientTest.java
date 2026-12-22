@@ -11,6 +11,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.davamu.filebotpro.cli.CoverArt;
 import dev.davamu.filebotpro.web.MusicBrainzClient.Hint;
 
 /**
@@ -66,7 +67,7 @@ public class MusicBrainzClientTest {
 
 	private static final String RELEASES = "{\"releases\":[" + "{\"id\":\"live\",\"score\":100,\"title\":\"OK Computer\",\"status\":\"Bootleg\",\"date\":\"1998\",\"track-count\":12}," + "{\"id\":\"single\",\"score\":100,\"title\":\"OK Computer\",\"status\":\"Official\",\"date\":\"1997\",\"track-count\":2}," + "{\"id\":\"album\",\"score\":100,\"title\":\"OK Computer\",\"status\":\"Official\",\"date\":\"1997-06-16\",\"track-count\":12}," + "{\"id\":\"other\",\"score\":60,\"title\":\"OK\",\"status\":\"Official\",\"date\":\"1990\",\"track-count\":12}]}";
 
-	private static final String RELEASE = "{\"id\":\"album\",\"title\":\"OK Computer\",\"date\":\"1997-06-16\"," + ARTIST + ",\"genres\":[{\"name\":\"art rock\",\"count\":15},{\"name\":\"alternative rock\",\"count\":28}],\"release-group\":{\"primary-type\":\"Album\",\"genres\":[]},\"media\":[{\"position\":1,\"track-count\":3,\"tracks\":[" + "{\"position\":1,\"title\":\"Airbag\"," + ARTIST + ",\"recording\":{\"id\":\"rec-1\"}}," + "{\"position\":2,\"title\":\"Paranoid Android\"," + ARTIST + ",\"recording\":{\"id\":\"rec-2\"}},"
+	private static final String RELEASE = "{\"id\":\"album\",\"title\":\"OK Computer\",\"date\":\"1997-06-16\"," + ARTIST + ",\"genres\":[{\"name\":\"art rock\",\"count\":15},{\"name\":\"alternative rock\",\"count\":28}],\"release-group\":{\"id\":\"group\",\"primary-type\":\"Album\",\"genres\":[]},\"media\":[{\"position\":1,\"track-count\":3,\"tracks\":[" + "{\"position\":1,\"title\":\"Airbag\"," + ARTIST + ",\"recording\":{\"id\":\"rec-1\"}}," + "{\"position\":2,\"title\":\"Paranoid Android\"," + ARTIST + ",\"recording\":{\"id\":\"rec-2\"}},"
 			+ "{\"position\":6,\"title\":\"Karma Police\",\"artist-credit\":[{\"name\":\"Radiohead\",\"joinphrase\":\" feat. \"},{\"name\":\"Guest\",\"joinphrase\":\"\"}],\"recording\":{\"id\":\"rec-6\"}}]}]}";
 
 	private static final String RECORDINGS = "{\"recordings\":[{\"id\":\"rec-q\",\"score\":100,\"title\":\"Bohemian Rhapsody\",\"artist-credit\":[{\"name\":\"Queen\"}],\"releases\":[" + "{\"id\":\"hits\",\"title\":\"Greatest Hits\",\"status\":\"Official\",\"date\":\"1981\",\"release-group\":{\"primary-type\":\"Album\",\"secondary-types\":[\"Compilation\"]},\"media\":[{\"position\":1,\"track-offset\":0,\"track-count\":17}]},"
@@ -114,6 +115,10 @@ public class MusicBrainzClientTest {
 		assertEquals(1, karma.getMedium());
 		assertEquals("rec-6", karma.getMBID());
 		assertEquals("album", karma.getAlbumMBID());
+		assertEquals("group", karma.getAlbumGroupMBID());
+
+		// the cover of this edition, or else of another one
+		assertEquals(List.of("https://coverartarchive.org/release/album/front-500", "https://coverartarchive.org/release-group/group/front-500"), CoverArt.findRemote(karma).stream().map(String::valueOf).toList());
 		assertEquals("MusicBrainz", karma.getDatabase());
 
 		// a typing mistake in the title is fine, a different song with a number that the album does not have is not

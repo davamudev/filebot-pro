@@ -205,6 +205,7 @@ public class MusicBrainzClient implements MusicIdentificationService {
 
 			track.album = getString(release, "title");
 			track.albumMbid = getString(release, "id");
+			track.albumGroupMbid = getString(getMap(release, "release-group"), "id");
 			track.albumArtist = getArtist(release);
 			track.albumReleaseDate = parseDate(getString(release, "date"));
 			track.trackTitle = title;
@@ -227,6 +228,7 @@ public class MusicBrainzClient implements MusicIdentificationService {
 
 		AudioTrack audioTrack = new AudioTrack(artist != null ? artist : albumArtist, title, getString(release, "title"), albumArtist, title, genre, parseDate(getString(release, "date")), getInteger(medium, "position"), mediumCount, getInteger(track, "position"), getInteger(medium, "track-count"), getString(recording, "id"), getIdentifier());
 		audioTrack.albumMbid = getString(release, "id");
+		audioTrack.albumGroupMbid = getString(getMap(release, "release-group"), "id");
 		return audioTrack;
 	}
 

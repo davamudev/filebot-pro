@@ -82,9 +82,16 @@ public class CoverArt {
 		List<Artwork> artwork = new ArrayList<Artwork>();
 
 		if (metadata instanceof AudioTrack) {
-			// front cover of the album from the Cover Art Archive
-			String album = ((AudioTrack) metadata).getAlbumMBID();
-			return album == null ? emptyList() : singletonList(new URL("https://coverartarchive.org/release/" + album + "/front-500"));
+			// front cover of the album from the Cover Art Archive, or of another edition if nobody has added one to this edition
+			AudioTrack track = (AudioTrack) metadata;
+			List<URL> covers = new ArrayList<URL>();
+			if (track.getAlbumMBID() != null) {
+				covers.add(new URL("https://coverartarchive.org/release/" + track.getAlbumMBID() + "/front-500"));
+			}
+			if (track.getAlbumGroupMBID() != null) {
+				covers.add(new URL("https://coverartarchive.org/release-group/" + track.getAlbumGroupMBID() + "/front-500"));
+			}
+			return covers;
 		}
 
 		if (metadata instanceof Movie) {
