@@ -49,7 +49,7 @@ public class PreferencesModel {
 				Option.folder("dev.davamu.filebotpro.xattr.store", "Keep that data in a folder", "For disks that cannot store data on files. Empty: on the files themselves."), //
 				Option.on("useMediaParser", OFF, "Read the media properties of files", "Resolution, codecs and duration, for formats and for telling movies and episodes apart."), //
 				Option.on("useLocalIndex", OFF, "Use the bundled lists of movies and series", "Recognizes titles in file names without going online."), //
-				Option.choice("dev.davamu.filebotpro.media.parser", "Media parser", "MediaInfo is included; ffprobe needs FFmpeg to be installed.", "", "MediaInfo", "ffprobe", "ffprobe"), //
+				Option.choice("dev.davamu.filebotpro.media.parser", "Media parser", "MediaInfo is included. ffprobe needs FFmpeg to be installed.", "", "MediaInfo", "ffprobe", "ffprobe"), //
 				Option.number("Threads for formatting new names", "Empty: one per processor, at most four.", "parallelism"), //
 				Option.number("Threads for checksums and lookups", "Empty: one per processor.", "threadPool"));
 

@@ -6,7 +6,7 @@ All notable changes to FileBot Pro.
 
 ### Added
 
-- `--apply trakt` adds renamed movies and episodes to your Trakt collection; sign in with `fn:trakt` or under **Preferences**.
+- `--apply trakt` adds renamed movies and episodes to your Trakt collection. Sign in with `fn:trakt` or under **Preferences**.
 - `--apply thumbnail` takes a picture from the video when there is no poster, if FFmpeg is installed.
 - The interface is available in Spanish: it follows the language of the system, and **Preferences** › **Appearance** changes it.
 - `-serve` takes rename jobs over HTTP with a token, also from the webhooks of Sonarr and Radarr.
