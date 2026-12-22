@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.cli;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.*;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.io.TempDir;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.media.LocalDatasource;
+import dev.davamu.filebotpro.media.XattrMetaInfo;
+import dev.davamu.filebotpro.web.Movie;
 import groovy.json.JsonSlurper;
 
 /**
@@ -62,6 +65,31 @@ public class JsonReportTest {
 
 		// nothing has been renamed by the test action
 		assertTrue(file.exists());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void storedMatch(@TempDir Path folder) throws Exception {
+		File file = Files.createFile(folder.resolve("a.mkv")).toFile();
+		XattrMetaInfo xattr = XattrMetaInfo.xattr;
+		xattr.setMetaInfo(file, new Movie("Inception", 2010), "a.mkv");
+		assumeTrue(xattr.getMetaInfo(file) != null);
+
+		CmdlineOperations cli = new CmdlineOperations();
+		cli.rename(List.of(file), LocalDatasource.XATTR, null, null, Locale.ENGLISH, null, null, true, new ExpressionFileFormat("{n}"), null, StandardRenameAction.TEST, ConflictAction.SKIP, null);
+
+		Map<String, Object> json = parse(JsonReport.toJson(rename(), cli, null, 0, null));
+		Map<String, Object> match = (Map<String, Object>) ((List<Map<String, Object>>) json.get("files")).get(0).get("match");
+		assertEquals("Movie", match.get("@type"));
+		assertEquals("Inception", match.get("name"));
+	}
+
+	@Test
+	public void missingFiles(@TempDir Path folder) throws Exception {
+		ArgumentBean args = new ArgumentBean();
+		args.arguments.add(folder.toString());
+		args.arguments.add(folder.resolve("missing").toString());
+		assertEquals(List.of(folder.resolve("missing").toFile()), args.getMissingFiles());
 	}
 
 	@Test

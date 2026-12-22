@@ -50,6 +50,11 @@ public class ArgumentProcessor {
 				String error = null;
 				try {
 					code = runCommand(cli, args);
+
+					// files that do not exist only leave the result empty
+					if (code == ERROR) {
+						error = args.getMissingFiles().stream().findFirst().map(f -> "File not found: " + f).orElse(null);
+					}
 				} catch (Throwable e) {
 					code = getExitCode(e);
 					error = getRootCauseMessage(e);

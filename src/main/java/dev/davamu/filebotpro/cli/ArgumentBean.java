@@ -238,6 +238,19 @@ public class ArgumentBean {
 		return clearHistory;
 	}
 
+	/**
+	 * Files and folders of the command line that do not exist
+	 */
+	public List<File> getMissingFiles() {
+		List<File> missing = new ArrayList<File>();
+		for (String it : arguments == null ? new ArrayList<String>() : arguments) {
+			if (!it.isBlank() && !new File(it).exists()) {
+				missing.add(new File(it));
+			}
+		}
+		return missing;
+	}
+
 	public List<File> getFiles(boolean resolveFolders) throws Exception {
 		if (arguments == null || arguments.isEmpty()) {
 			return emptyList();

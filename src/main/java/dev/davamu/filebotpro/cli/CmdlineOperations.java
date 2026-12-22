@@ -903,6 +903,17 @@ public class CmdlineOperations implements CmdlineInterface {
 			}
 		}
 
+		// matched info of each file for the report: without a lookup (e.g. --db xattr) it is the match that is stored on the file
+		Map<File, Object> matchInfo = new HashMap<File, Object>(metaInfo);
+		if (matches == null) {
+			for (File file : renameMap.keySet()) {
+				Object stored = xattr.getMetaInfo(file);
+				if (stored != null) {
+					matchInfo.put(file, stored);
+				}
+			}
+		}
+
 		// history entry of this batch, written after each renamed file so that nothing is lost if the process is killed (e.g. long running fn:watcher)
 		History.Sequence historySequence = null;
 
@@ -938,21 +949,21 @@ public class CmdlineOperations implements CmdlineInterface {
 
 					if (!destination.equals(source) && existsNoFollowLinks(destination)) {
 						if (action == ConflictAction.FAIL) {
-							report(source, destination, renameAction, FAILED, "destination already exists", metaInfo.get(source));
+							report(source, destination, renameAction, FAILED, "destination already exists", matchInfo.get(source));
 							throw new CmdlineException(String.format("Failed to process [%s] because [%s] already exists", source, destination));
 						}
 
 						// do not allow abuse of online databases by repeatedly processing the same files
 						if (matches != null && renameAction.canRevert() && source.length() > 0 && equalsLastModified(source, destination, 2000) && equalsFileContent(source, destination)) {
 							log.info(format("Skipped [%s] because [%s] is an exact copy and already exists [Last-Modified: %tc]", source, destination, destination.lastModified()));
-							report(source, destination, renameAction, SKIPPED, "exact copy already exists", metaInfo.get(source));
+							report(source, destination, renameAction, SKIPPED, "exact copy already exists", matchInfo.get(source));
 							continue;
 						}
 
 						// destination is already a link to the source file (e.g. hardlink action applied twice) so there is nothing to override or index
 						if (isSameFile(source, destination)) {
 							log.info(format("Skipped [%s] because [%s] is a link to the same file", source, destination));
-							report(source, destination, renameAction, SKIPPED, "link to the same file", metaInfo.get(source));
+							report(source, destination, renameAction, SKIPPED, "link to the same file", matchInfo.get(source));
 							continue;
 						}
 
@@ -993,7 +1004,7 @@ public class CmdlineOperations implements CmdlineInterface {
 						}
 						if (renamed == null) {
 							restoreOverridden(overridden, original);
-							report(source, destination, renameAction, SKIPPED, "file no longer exists", metaInfo.get(source));
+							report(source, destination, renameAction, SKIPPED, "file no longer exists", matchInfo.get(source));
 							continue;
 						}
 						destination = renamed;
@@ -1010,18 +1021,18 @@ public class CmdlineOperations implements CmdlineInterface {
 
 						// remember successfully renamed matches for history entry and possible revert
 						renameLog.put(source, destination);
-						report(source, destination, renameAction, PROCESSED, null, metaInfo.get(source));
+						report(source, destination, renameAction, PROCESSED, null, matchInfo.get(source));
 
 						// update history and xattr metadata right away
 						historySequence = writeHistory(renameAction, source, destination, metaInfo.get(source), historySequence);
 					} else {
 						restoreOverridden(overridden, original);
 						log.info(format("Skipped [%s] because [%s] already exists", source, destination));
-						report(source, destination, renameAction, SKIPPED, destination.equals(source) ? "already has its new name" : "destination already exists", metaInfo.get(source));
+						report(source, destination, renameAction, SKIPPED, destination.equals(source) ? "already has its new name" : "destination already exists", matchInfo.get(source));
 					}
 				} catch (IOException e) {
 					log.warning(format("[%s] Failure: %s", renameAction, e));
-					report(it.getKey(), it.getValue(), renameAction, FAILED, e.getMessage(), metaInfo.get(it.getKey()));
+					report(it.getKey(), it.getValue(), renameAction, FAILED, e.getMessage(), matchInfo.get(it.getKey()));
 					throw e;
 				}
 			}

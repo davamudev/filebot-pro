@@ -37,6 +37,7 @@ import com.sun.net.httpserver.HttpServer;
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.ExitCode;
 import groovy.json.JsonOutput;
+import groovy.json.JsonSlurper;
 
 /**
  * A small HTTP API for other programs on this computer or network: they send rename jobs, ask how the jobs went, and Sonarr and Radarr can call it when they have
@@ -111,7 +112,8 @@ public class ApiServer implements Closeable {
 					map.put("log", new ArrayList<String>(log));
 				}
 				if (result != null) {
-					map.put("result", readJson(result));
+					// as it is, with the type of each match
+					map.put("result", new JsonSlurper().parseText(result));
 				}
 			}
 			return map;
