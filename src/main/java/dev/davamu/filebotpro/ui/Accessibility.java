@@ -45,6 +45,11 @@ public final class Accessibility {
 		if (context != null) {
 			context.setAccessibleName(name);
 		}
+
+		// the focus goes to the text field inside of a spinner, so that is what a screen reader reads
+		if (component instanceof JSpinner && ((JSpinner) component).getEditor() instanceof JSpinner.DefaultEditor) {
+			((JSpinner.DefaultEditor) ((JSpinner) component).getEditor()).getTextField().getAccessibleContext().setAccessibleName(name);
+		}
 		return component;
 	}
 

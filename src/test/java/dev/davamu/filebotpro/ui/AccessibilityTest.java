@@ -8,6 +8,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -38,6 +39,19 @@ public class AccessibilityTest {
 		assertSame(field, label.getLabelFor());
 		assertEquals("Language", combo.getAccessibleContext().getAccessibleName());
 		assertTrue(Accessibility.getUnnamedControls(panel).isEmpty());
+	}
+
+	@Test
+	public void theFieldOfASpinnerHasItsName() {
+		JPanel panel = new JPanel();
+		JSpinner spinner = new JSpinner();
+		panel.add(new JLabel("From:"));
+		panel.add(spinner);
+
+		Accessibility.nameControls(panel, "Dialog");
+
+		assertEquals("From", spinner.getAccessibleContext().getAccessibleName());
+		assertEquals("From", ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().getAccessibleContext().getAccessibleName());
 	}
 
 	@Test

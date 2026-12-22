@@ -115,12 +115,12 @@ public class ListPanel extends JComponent {
 
 		JSpinner fromSpinner = new JSpinner(fromSpinnerModel);
 		JSpinner toSpinner = new JSpinner(toSpinnerModel);
-		Accessibility.name(fromSpinner, "From");
-		Accessibility.name(toSpinner, "To");
 		Accessibility.name(editor, "Pattern");
 
 		fromSpinner.setEditor(new NumberEditor(fromSpinner, "#"));
 		toSpinner.setEditor(new NumberEditor(toSpinner, "#"));
+		Accessibility.name(fromSpinner, "From");
+		Accessibility.name(toSpinner, "To");
 
 		RTextScrollPane editorScrollPane = new RTextScrollPane(editor, false);
 		editorScrollPane.setLineNumbersEnabled(false);
