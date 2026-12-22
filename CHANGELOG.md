@@ -56,6 +56,7 @@ All notable changes to FileBot Pro.
 - Windows that are too small for their content grow when they open, e.g. with the longer Spanish texts.
 - Filter panel: the features of the Attributes tab wrap, so the **Apply** button is always in the window.
 - Filter panel: the thumbnails in the Attributes tab have their own name instead of a second "Date".
+- Rename panel: anime matched by absolute episode number is no longer shaded in red.
 
 ## [1.5.0] - 2026-11-26
 

@@ -92,6 +92,33 @@ public class EpisodeMetrics {
 		}
 	};
 
+	// Match absolute episode numbers (e.g. Naruto - 105): a file name with a single number cannot say more, so it is a perfect match if the number is the same. This
+	// is too little to find a match, but enough to tell if a match is plausible
+	public final SimilarityMetric AbsoluteEpisode = new SimilarityMetric() {
+
+		private final SeasonEpisodeMatcher matcher = new SmartSeasonEpisodeMatcher(null, false);
+
+		@Override
+		public float getSimilarity(Object o1, Object o2) {
+			if (o1 instanceof Episode && o2 instanceof File) {
+				Episode episode = (Episode) o1;
+				Integer number = episode.getSeason() == null ? episode.getEpisode() : episode.getAbsolute();
+				if (number != null) {
+					Collection<SxE> sxe = matcher.match((File) o2);
+					if (sxe != null && sxe.contains(new SxE(null, number))) {
+						return 1;
+					}
+				}
+			}
+			return 0;
+		}
+
+		@Override
+		public String toString() {
+			return "AbsoluteEpisode";
+		}
+	};
+
 	// Match episode airdate
 	public final SimilarityMetric AirDate = new DateMetric(getDateMatcher()) {
 
@@ -887,7 +914,7 @@ public class EpisodeMetrics {
 	}
 
 	public SimilarityMetric verification() {
-		return new MetricCascade(FileName, SeasonEpisode, AirDate, Title, Name);
+		return new MetricCascade(FileName, SeasonEpisode, AbsoluteEpisode, AirDate, Title, Name);
 	}
 
 	public SimilarityMetric sanity() {
