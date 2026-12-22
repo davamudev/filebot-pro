@@ -7,6 +7,7 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 import static dev.davamu.filebotpro.web.EpisodeUtilities.*;
 
 import java.awt.Dimension;
+import java.awt.FontMetrics;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -42,6 +43,7 @@ import dev.davamu.filebotpro.ui.LanguageComboBox;
 import dev.davamu.filebotpro.ui.PanelBuilder;
 import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.ui.TargetTransferable;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.transfer.SaveAction;
 import dev.davamu.filebotpro.util.ui.LabelProvider;
 import dev.davamu.filebotpro.util.ui.SelectButton;
@@ -67,9 +69,10 @@ public class EpisodeListPanel extends AbstractSearchPanel<EpisodeListProvider, E
 		JSpinner seasonSpinner = new JSpinner(seasonSpinnerModel);
 		seasonSpinner.setEditor(new SeasonSpinnerEditor(seasonSpinner));
 
-		// set minimum size to "All Seasons" preferred size
+		// set minimum size to the preferred size of the longest text ("All Seasons" in English, "Temporada 99" in Spanish)
 		Dimension d = seasonSpinner.getPreferredSize();
-		d.width += 12;
+		FontMetrics metrics = seasonSpinner.getFontMetrics(seasonSpinner.getFont());
+		d.width += 12 + Math.max(0, metrics.stringWidth(Messages.tr("Season 99")) - metrics.stringWidth(Messages.tr("All Seasons")));
 		seasonSpinner.setMinimumSize(d);
 
 		// add after text field

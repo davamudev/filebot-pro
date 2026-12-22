@@ -64,7 +64,8 @@ public abstract class AbstractSearchPanel<S, E> extends JComponent {
 		JScrollPane historyScrollPane = new JScrollPane(historyPanel, VERTICAL_SCROLLBAR_AS_NEEDED, HORIZONTAL_SCROLLBAR_NEVER);
 		historyScrollPane.setBorder(createEmptyBorder());
 
-		tabbedPane.addTab("History", ResourceManager.getIcon("action.find"), historyScrollPane);
+		// the titles of the other tabs are what the user has searched for, so the panel is not translated as a whole
+		tabbedPane.addTab(dev.davamu.filebotpro.ui.i18n.Messages.tr("History"), ResourceManager.getIcon("action.find"), historyScrollPane);
 
 		tabbedPaneGroup.setBorder(createTitledBorder("Search Results"));
 		tabbedPaneGroup.add(tabbedPane, "grow, wrap");

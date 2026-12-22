@@ -13,6 +13,8 @@ import javax.swing.SwingConstants;
 import javax.swing.text.DefaultFormatter;
 import javax.swing.text.DefaultFormatterFactory;
 
+import dev.davamu.filebotpro.ui.i18n.Messages;
+
 class SeasonSpinnerEditor extends DefaultEditor {
 
 	public SeasonSpinnerEditor(JSpinner spinner) {
@@ -22,11 +24,11 @@ class SeasonSpinnerEditor extends DefaultEditor {
 
 			@Override
 			public Object stringToValue(String string) throws ParseException {
-				if ("All Seasons".equals(string)) {
+				if (Messages.tr("All Seasons").equals(string)) {
 					return ALL_SEASONS;
 				}
 
-				Matcher matcher = Pattern.compile("Season (\\d+)").matcher(string);
+				Matcher matcher = Pattern.compile("(?:\\D+ )?(\\d+)").matcher(string.trim());
 
 				if (matcher.matches()) {
 					return Integer.valueOf(matcher.group(1));
@@ -41,9 +43,9 @@ class SeasonSpinnerEditor extends DefaultEditor {
 				int season = ((Number) value).intValue();
 
 				if (season == ALL_SEASONS)
-					return "All Seasons";
+					return Messages.tr("All Seasons");
 				else if (season >= 1)
-					return String.format("Season %d", season);
+					return Messages.tr(String.format("Season %d", season));
 
 				// negative season number
 				throw new ParseException("Illegal season number", 0);
