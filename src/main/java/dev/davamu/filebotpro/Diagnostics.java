@@ -41,6 +41,9 @@ public final class Diagnostics {
 		List<String> entries = new ArrayList<String>();
 		File data = ApplicationFolder.AppData.get();
 
+		// find the included tools first, or else the report says that they are missing
+		NativeLibraries.configure();
+
 		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip.toPath()))) {
 			// versions, native tools and folders
 			StringBuilder system = new StringBuilder();
