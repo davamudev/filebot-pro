@@ -449,6 +449,12 @@ Abrir la documentación
 Go to %s
 Ir a %s
 
+Appearance: %s
+Apariencia: %s
+
+Accent Color: %s
+Color de acento: %s
+
 Update available
 Actualización disponible
 

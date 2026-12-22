@@ -125,6 +125,8 @@ public class MessagesTest {
 		assertEquals("Carpeta de entrada:", m.translate("Input Folder:"));
 		assertEquals("Ir a Renombrar", m.translate("Go to Rename"));
 		assertEquals("Hilos para sumas de verificación y búsquedas: abc no es un número", m.translate("Threads for checksums and lookups: abc is not a number"));
+		assertEquals("Apariencia: Oscuro", m.translate("Appearance: Dark"));
+		assertEquals("Color de acento: Azul", m.translate("Accent Color: Blue"));
 		assertEquals("Temporada 3", m.translate("Season 3"));
 	}
 

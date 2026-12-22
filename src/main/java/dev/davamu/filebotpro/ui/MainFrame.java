@@ -33,6 +33,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.cli.GroovyPad;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.theme.Accent;
 import dev.davamu.filebotpro.ui.theme.Theme;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
@@ -230,7 +231,7 @@ public class MainFrame extends JFrame {
 			commands.add(new CommandPalette.Command("Accent Color: " + accent.name(), "", newAction(accent.name(), evt -> ThemeManager.setAccent(accent)), this));
 		}
 
-		commands.sort(Comparator.comparing(c -> c.name, String.CASE_INSENSITIVE_ORDER));
+		commands.sort(Comparator.comparing(c -> Messages.tr(c.name), String.CASE_INSENSITIVE_ORDER));
 		CommandPalette.show(this, commands);
 	}
 
