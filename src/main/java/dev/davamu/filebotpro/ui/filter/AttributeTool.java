@@ -39,6 +39,7 @@ import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.util.ui.LoadingOverlayPane;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor;
+import dev.davamu.filebotpro.util.ui.WrapLayout;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.SeriesInfo;
@@ -67,9 +68,13 @@ class AttributeTool extends Tool<TableModel> {
 		scrollPane.setBorder(createEmptyBorder());
 
 		// post-processing features for the selected files (or all files)
-		JPanel toolbar = new JPanel(new MigLayout("insets 12px 8px 12px 8px, nogrid, aligny center"));
+		JPanel toolbar = new JPanel(new MigLayout("insets 8px 8px 8px 8px, fill", "[pref!]0px[grow, fill]4px[pref!]", "[center]"));
 		toolbar.setOpaque(false);
 		toolbar.add(new JLabel("Apply:"));
+
+		// in as many rows as the window needs
+		JPanel options = WrapLayout.createPanel(12, 6);
+		options.setOpaque(false);
 		for (Feature feature : Feature.values()) {
 			// extras and prune only make sense right after moving files
 			if (feature == Feature.extras || feature == Feature.prune) {
@@ -90,9 +95,10 @@ class AttributeTool extends Tool<TableModel> {
 			JCheckBox checkbox = new JCheckBox(getFeatureLabel(feature), feature == Feature.artwork || feature == Feature.nfo);
 			checkbox.setToolTipText(getFeatureDescription(feature));
 			features.put(feature, checkbox);
-			toolbar.add(checkbox, "gap 12px");
+			options.add(checkbox);
 		}
-		toolbar.add(applyButton, "gap 16px");
+		toolbar.add(options);
+		toolbar.add(applyButton);
 
 		setLayout(new MigLayout("insets 0, gap 0, fill, flowy", "[grow, fill]", "[pref!][grow, fill]"));
 		add(toolbar);
