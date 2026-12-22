@@ -126,7 +126,7 @@ public final class SystemInfo {
 		Map<String, Callable<String>> tools = new LinkedHashMap<String, Callable<String>>();
 		tools.put("fpcalc", () -> WebServices.AcoustID.version());
 		tools.put("mkvpropedit", () -> EmbeddedTags.version(EmbeddedTags.getMkvPropEdit(), "--version"));
-		tools.put("ffmpeg", () -> VideoFrame.isAvailable() ? EmbeddedTags.version(VideoFrame.getFFmpeg(), "-version") : "not installed (optional: thumbnails of videos without a poster)");
+		tools.put("ffmpeg", () -> EmbeddedTags.version(VideoFrame.getFFmpeg(), "-version"));
 		tools.put("mkvextract", () -> EmbeddedTags.version(MatroskaSubtitles.getMkvExtract(), "--version"));
 		tools.put("AtomicParsley", () -> EmbeddedTags.version(EmbeddedTags.getAtomicParsley(), "--version"));
 
