@@ -17,6 +17,7 @@ import javax.swing.border.TitledBorder;
 import ca.odell.glazedlists.BasicEventList;
 import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.swing.DefaultEventListModel;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.transfer.DefaultTransferHandler;
 import dev.davamu.filebotpro.ui.transfer.TextFileExportHandler;
 import dev.davamu.filebotpro.ui.transfer.TransferablePolicy;
@@ -132,7 +133,7 @@ public class TitledList<E> extends JComponent {
 
 	public void setTitle(String title) {
 		putClientProperty("title", title);
-		list.getAccessibleContext().setAccessibleName(title);
+		list.getAccessibleContext().setAccessibleName(Messages.tr(title));
 
 		if (getBorder() instanceof TitledBorder) {
 			TitledBorder border = (TitledBorder) getBorder();

@@ -25,6 +25,7 @@ import dev.davamu.filebotpro.Diagnostics;
 import dev.davamu.filebotpro.UserData;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.platform.mac.CommandLineTool;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
@@ -149,7 +150,7 @@ public final class AppMenus {
 	private static JButton createRailButton(String symbol, String tooltip) {
 		JButton button = new JButton(createRailIcon(symbol));
 		button.setToolTipText(tooltip);
-		button.getAccessibleContext().setAccessibleName(tooltip);
+		button.getAccessibleContext().setAccessibleName(Messages.tr(tooltip));
 		button.putClientProperty(FlatClientProperties.STYLE_CLASS, "ghost");
 		button.putClientProperty(FlatClientProperties.STYLE, "arc: 12; margin: 8,8,8,8");
 		button.setFocusable(false);

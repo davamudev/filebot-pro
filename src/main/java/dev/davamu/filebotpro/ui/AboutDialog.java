@@ -1,11 +1,13 @@
 package dev.davamu.filebotpro.ui;
 
+import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Dialog.ModalityType;
 import java.awt.Window;
 import java.net.URI;
+import java.util.stream.Stream;
 
 import javax.swing.Icon;
 import javax.swing.JButton;
@@ -17,6 +19,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 
 import dev.davamu.filebotpro.ResourceManager;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
 import dev.davamu.filebotpro.util.ui.LinkButton;
 import com.formdev.flatlaf.FlatClientProperties;
@@ -76,7 +79,7 @@ public class AboutDialog extends JDialog {
 		content.add(createSourcesCard());
 
 		JLabel terms = new JLabel("<html><div style='text-align:center'>" + String.join("<br>", NOTICE) + "</div></html>", SwingConstants.CENTER);
-		terms.getAccessibleContext().setAccessibleName(String.join(" ", NOTICE));
+		terms.getAccessibleContext().setAccessibleName(Stream.of(NOTICE).map(Messages::tr).collect(joining(" ")));
 		terms.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
 		content.add(terms, "gaptop 8");
 

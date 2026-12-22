@@ -11,6 +11,15 @@
 Close
 Cerrar
 
+Iconify
+Minimizar
+
+Maximize
+Maximizar
+
+Restore
+Restaurar
+
 Cancel
 Cancelar
 
@@ -1514,6 +1523,9 @@ Registros
 
 Browse…
 Examinar…
+
+Browse for %s
+Examinar: %s
 
 Included key
 Clave incluida

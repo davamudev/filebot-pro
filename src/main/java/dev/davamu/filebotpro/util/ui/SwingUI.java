@@ -170,7 +170,7 @@ public final class SwingUI {
 		button.setHideActionText(true);
 		button.setToolTipText(String.valueOf(action.getValue(Action.NAME)));
 		// the text is hidden, so the button needs its name for screen readers
-		button.getAccessibleContext().setAccessibleName(String.valueOf(action.getValue(Action.NAME)));
+		button.getAccessibleContext().setAccessibleName(dev.davamu.filebotpro.ui.i18n.Messages.tr(String.valueOf(action.getValue(Action.NAME))));
 		button.setVerticalTextPosition(SwingConstants.BOTTOM);
 		button.setOpaque(false);
 

@@ -35,6 +35,7 @@ import javax.swing.Timer;
 import javax.swing.UIManager;
 
 import dev.davamu.filebotpro.ResourceManager;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import com.sun.jna.Platform;
 import com.formdev.flatlaf.util.Animator;
 import com.formdev.flatlaf.util.CubicBezierEasing;
@@ -212,7 +213,7 @@ public class NavigationRail extends JPanel {
 			setOpaque(false);
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			setToolTipText(String.format("<html><b>%s</b> &nbsp;<span style='color:gray'>%s+%d</span><br>%s</html>", builder.getName(), Platform.isMac() ? "⌘" : "Ctrl", index + 1, builder.getDescription()));
-			getAccessibleContext().setAccessibleName(builder.getName());
+			getAccessibleContext().setAccessibleName(Messages.tr(builder.getName()));
 
 			Icon icon = ResourceManager.getSvgIcon(builder.getSymbol(), 22, this::getItemForeground);
 			label.setIcon(icon);

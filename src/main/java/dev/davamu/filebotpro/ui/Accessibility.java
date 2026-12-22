@@ -31,6 +31,8 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.JTableHeader;
 import javax.swing.text.JTextComponent;
 
+import dev.davamu.filebotpro.ui.i18n.Messages;
+
 /**
  * Names for screen readers. A control with a visible text or a label gets its name from it; lists, tables, trees and controls that only show an icon need one of
  * their own.
@@ -38,9 +40,13 @@ import javax.swing.text.JTextComponent;
 public final class Accessibility {
 
 	/**
+	 * @param name
+	 *            what the control is for, which is said in the language of the interface
 	 * @return the component, so that it can be named where it is created
 	 */
 	public static <T extends Component> T name(T component, String name) {
+		name = Messages.tr(name);
+
 		AccessibleContext context = component.getAccessibleContext();
 		if (context != null) {
 			context.setAccessibleName(name);
@@ -63,10 +69,16 @@ public final class Accessibility {
 
 			if (context != null && tooltip != null && !tooltip.isBlank() && (context.getAccessibleName() == null || context.getAccessibleName().isBlank())) {
 				// tooltips may be HTML
-				context.setAccessibleName(tooltip.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim());
+				context.setAccessibleName(Messages.tr(tooltip.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim()));
 			} else if (context != null && root.getParent() instanceof JTextComponent && (context.getAccessibleName() == null || context.getAccessibleName().isBlank())) {
 				// the button that a text field shows to empty it
-				context.setAccessibleName("Clear");
+				context.setAccessibleName(Messages.tr("Clear"));
+			} else if (context != null && context.getAccessibleName() != null && (((AbstractButton) root).getText() == null || ((AbstractButton) root).getText().isEmpty())) {
+				// names that the look and feel sets itself (e.g. the buttons of the title bar)
+				String name = Messages.tr(context.getAccessibleName());
+				if (!name.equals(context.getAccessibleName())) {
+					context.setAccessibleName(name);
+				}
 			}
 		}
 
