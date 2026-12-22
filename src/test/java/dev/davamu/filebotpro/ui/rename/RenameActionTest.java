@@ -64,6 +64,15 @@ public class RenameActionTest {
 		assertEquals("movie", Files.readString(original.toPath()));
 	}
 
+	@Test
+	public void longPathsKeepTheFileName() {
+		String path = String.join(File.separator, "C:", "Media", "TV Shows", "Firefly", "Firefly - S01E01.mkv");
+
+		assertEquals(path, RenameAction.PathRenderer.shorten(path, 200, String::length));
+		assertEquals("…" + File.separator + "Firefly" + File.separator + "Firefly - S01E01.mkv", RenameAction.PathRenderer.shorten(path, 35, String::length));
+		assertEquals("…" + File.separator + "Firefly - S01E01.mkv", RenameAction.PathRenderer.shorten(path, 5, String::length));
+	}
+
 	private static File write(Path path, String content) throws IOException {
 		Files.createDirectories(path.getParent());
 		return Files.writeString(path, content).toFile();

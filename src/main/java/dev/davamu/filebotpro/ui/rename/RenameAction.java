@@ -11,7 +11,10 @@ import static dev.davamu.filebotpro.util.ExceptionUtilities.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
+import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Insets;
 import java.awt.SecondaryLoop;
 import java.awt.Toolkit;
 import java.awt.Window;
@@ -35,14 +38,19 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import java.util.function.ToLongFunction;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
 import javax.swing.AbstractAction;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import com.sun.jna.platform.win32.Ole32;
@@ -230,12 +238,54 @@ class RenameAction extends AbstractAction {
 			}
 		});
 		table.setFillsViewportHeight(true);
+		table.setDefaultRenderer(Object.class, new PathRenderer());
 
 		JScrollPane scrollPane = new JScrollPane(table);
 		scrollPane.setPreferredSize(new Dimension(900, Math.min(420, 60 + rows.size() * table.getRowHeight())));
 
 		String message = String.format("%d of %d %s would be renamed. Nothing has been changed.", rows.size(), renameMap.size(), renameMap.size() == 1 ? "file" : "files");
-		JOptionPane.showMessageDialog(window, new Object[] { message, scrollPane }, "Test", JOptionPane.PLAIN_MESSAGE);
+		// the table takes the space if the window is made larger
+		JPanel content = new JPanel(new BorderLayout(0, 8));
+		content.add(new JLabel(message), BorderLayout.NORTH);
+		content.add(scrollPane, BorderLayout.CENTER);
+
+		JDialog dialog = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE).createDialog(window, "Test");
+		dialog.setResizable(true);
+		dialog.setVisible(true);
+		dialog.dispose();
+	}
+
+	/**
+	 * Paths that are too long for their column leave out the first folders and not the file name, and the tooltip has the whole path
+	 */
+	static class PathRenderer extends DefaultTableCellRenderer {
+
+		@Override
+		public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+			super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+			String path = String.valueOf(value);
+			Insets insets = getInsets();
+			int width = table.getColumnModel().getColumn(column).getWidth() - table.getColumnModel().getColumnMargin() - insets.left - insets.right;
+
+			setText(shorten(path, width, getFontMetrics(getFont())::stringWidth));
+			setToolTipText(path);
+			return this;
+		}
+
+		static String shorten(String path, int width, ToIntFunction<String> measure) {
+			String text = path;
+			int start = 0;
+			while (measure.applyAsInt(text) > width) {
+				int next = path.indexOf(File.separatorChar, start + 1);
+				if (next < 0) {
+					break; // the file name alone does not fit either
+				}
+				start = next;
+				text = "…" + path.substring(start);
+			}
+			return text;
+		}
 	}
 
 	/**
