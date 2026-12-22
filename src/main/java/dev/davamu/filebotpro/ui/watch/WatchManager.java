@@ -5,6 +5,7 @@ import static dev.davamu.filebotpro.Logging.*;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
+import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
 import dev.davamu.filebotpro.cli.ConflictAction;
@@ -56,7 +58,7 @@ public class WatchManager {
 
 	public static synchronized WatchManager getInstance() {
 		if (instance == null) {
-			instance = new WatchManager(RenamePanel::getStoredPresets, Settings.forPackage(WatchManager.class).node("watched").asMap(), WatchManager::rename, Long.getLong(SETTLE_DELAY, 10_000));
+			instance = new WatchManager(RenamePanel::getStoredPresets, Settings.forPackage(WatchManager.class).node("watched").asMap(), WatchManager::rename, WatchManager::getRenamedFiles, Long.getLong(SETTLE_DELAY, 10_000));
 
 			// what a job logs goes into the job
 			log.addHandler(new JobLogHandler());
@@ -67,6 +69,7 @@ public class WatchManager {
 	private final Supplier<Map<String, Preset>> presets;
 	private final Map<String, String> watched;
 	private final Processor processor;
+	private final Supplier<Set<File>> renamed;
 	private final long settleDelay;
 
 	private final Map<String, FolderWatchService> services = new ConcurrentHashMap<String, FolderWatchService>();
@@ -75,6 +78,9 @@ public class WatchManager {
 
 	// files that jobs have written into watched folders are not input
 	private final Set<File> produced = ConcurrentHashMap.newKeySet();
+
+	// everything that jobs have written in this session, also without a rename history
+	private final Set<File> written = ConcurrentHashMap.newKeySet();
 
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread thread = new Thread(r, "WatchManager");
@@ -85,11 +91,14 @@ public class WatchManager {
 	/**
 	 * @param watched
 	 *            names of the watched presets (kept between sessions)
+	 * @param renamed
+	 *            files that have been renamed before, also in earlier sessions
 	 */
-	public WatchManager(Supplier<Map<String, Preset>> presets, Map<String, String> watched, Processor processor, long settleDelay) {
+	public WatchManager(Supplier<Map<String, Preset>> presets, Map<String, String> watched, Processor processor, Supplier<Set<File>> renamed, long settleDelay) {
 		this.presets = presets;
 		this.watched = watched;
 		this.processor = processor;
+		this.renamed = renamed;
 		this.settleDelay = settleDelay;
 	}
 
@@ -205,14 +214,28 @@ public class WatchManager {
 	}
 
 	/**
-	 * Process the files that are in the folder of the preset now
+	 * Process the files that are in the folder of the preset now, except for the ones that have been renamed already: with a format that is relative to the
+	 * folder of the file, they would end up in one more folder each time
 	 */
 	public WatchJob runNow(String name) {
 		Preset preset = presets.get().get(name);
 		if (preset == null || preset.getInputFolder() == null) {
 			return null;
 		}
-		return submit(preset, preset.selectFiles());
+
+		List<File> files = new ArrayList<File>(preset.selectFiles());
+		files.removeAll(written);
+		files.removeAll(renamed.get());
+		return submit(preset, files);
+	}
+
+	private static Set<File> getRenamedFiles() {
+		try {
+			return new HashSet<File>(HistorySpooler.getInstance().getCompleteHistory().getRenameMap().values());
+		} catch (Exception e) {
+			debug.log(Level.WARNING, e, e::toString);
+			return Set.of();
+		}
 	}
 
 	/**
@@ -255,6 +278,7 @@ public class WatchManager {
 			// jobs run in the background: no message windows
 			List<File> results = NotificationHandler.muted(() -> processor.process(preset, job.getFiles()));
 			produced.addAll(results);
+			written.addAll(results);
 			job.done(results.size());
 		} catch (Throwable e) {
 			job.failed(e.getMessage() != null ? e.getMessage() : e.toString());

@@ -6,9 +6,11 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -36,6 +38,9 @@ public class WatchManagerTest {
 	private final Map<String, String> watched = new ConcurrentHashMap<String, String>();
 	private final List<List<File>> batches = new CopyOnWriteArrayList<List<File>>();
 
+	// files that were renamed in earlier sessions
+	private final Set<File> renamed = new HashSet<File>();
+
 	private WatchManager manager;
 
 	private Preset preset(String name, File input, String includes, String format) throws Exception {
@@ -45,7 +50,7 @@ public class WatchManagerTest {
 	}
 
 	private WatchManager manager(WatchManager.Processor processor) {
-		manager = new WatchManager(() -> presets, watched, processor, 300);
+		manager = new WatchManager(() -> presets, watched, processor, () -> renamed, 300);
 		return manager;
 	}
 
@@ -161,6 +166,40 @@ public class WatchManagerTest {
 		assertEquals(1, m.getJobs().size());
 		assertEquals(1, batches.size());
 		assertTrue(Files.exists(folder.resolve("Sorted/a.mkv")));
+	}
+
+	@Test
+	public void runNowLeavesRenamedFilesAlone() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}");
+
+		// a format like {n}/{n}, relative to the folder of the file
+		WatchManager m = manager((p, files) -> {
+			List<File> results = new ArrayList<File>();
+			for (File f : files) {
+				File target = new File(new File(f.getParentFile(), "Series"), f.getName());
+				target.getParentFile().mkdirs();
+				Files.move(f.toPath(), target.toPath());
+				results.add(target);
+			}
+			return results;
+		});
+
+		Files.writeString(folder.resolve("a.mkv"), "a");
+		await(m.runNow("Videos"));
+		assertTrue(Files.exists(folder.resolve("Series/a.mkv")));
+		assertNull(m.runNow("Videos"), "nothing new");
+
+		// only the new file, and not the one that was renamed before the application was started again
+		Files.writeString(folder.resolve("b.mkv"), "b");
+		Files.writeString(folder.resolve("old.mkv"), "old");
+		renamed.add(folder.resolve("old.mkv").toFile());
+
+		WatchJob job = m.runNow("Videos");
+		await(job);
+		assertEquals("1 file done", job.getResult());
+		assertTrue(Files.exists(folder.resolve("Series/a.mkv")));
+		assertTrue(Files.exists(folder.resolve("Series/b.mkv")));
+		assertTrue(Files.exists(folder.resolve("old.mkv")));
 	}
 
 	@Test
