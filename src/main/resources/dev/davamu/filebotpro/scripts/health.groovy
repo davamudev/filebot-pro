@@ -36,6 +36,11 @@ def hasFile = { folder, names ->
 	return names.any{ name -> folder.resolve(name).exists() }
 }
 
+// e.g. Season 01, S01, 01, Specials, Temporada 1, Staffel 1
+def isSeasonFolder = { folder ->
+	return folder.name ==~ /(?i)(.*\b(season|series|temporada|staffel|saison|stagione|seizoen|sezon|specials?|especiales|extras)\b.*|s?\d{1,2})/ && !(folder.name ==~ /(?i).*\b(19|20)\d{2}\b.*/)
+}
+
 def hasSubtitles = { f ->
 	def names = subtitleLanguage.equalsIgnoreCase('any') ? null : languageNames(subtitleLanguage)
 
@@ -84,8 +89,8 @@ videos.each{ f ->
 	}
 
 	if (m instanceof Episode) {
-		// Series/Season 01/Episode.mkv, or Series/Episode.mkv
-		def seriesFolders = [f.dir.dir, f.dir].findAll{ it != null }
+		// Series/Season 01/Episode.mkv, or Series/Episode.mkv: the first one is the folder of the series
+		def seriesFolders = (isSeasonFolder(f.dir) ? [f.dir.dir, f.dir] : [f.dir, f.dir.dir]).findAll{ it != null }
 		if ('artwork' in checks && !seriesFolders.any{ hasFile(it, ['poster.jpg', 'folder.jpg', 'cover.jpg']) }) {
 			issues['Series folders without a poster (--apply artwork)'] << seriesFolders[0]
 		}
