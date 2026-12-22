@@ -77,6 +77,9 @@ Tamaño
 Date
 Fecha
 
+Thumbnail
+Miniatura
+
 Language
 Idioma
 
@@ -1282,6 +1285,9 @@ Etiquetas de Finder
 
 Download posters, backdrops and episode thumbnails
 Descarga pósteres, fondos y miniaturas de episodio
+
+Make the thumbnails that Synology and QNAP NAS show for videos
+Crea las miniaturas que muestran los NAS Synology y QNAP para los vídeos
 
 Write cover.jpg for each folder, reusing local posters before downloading one
 Escribe cover.jpg en cada carpeta, reutilizando los pósteres locales antes de descargar uno

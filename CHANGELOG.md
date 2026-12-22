@@ -55,6 +55,7 @@ All notable changes to FileBot Pro.
 - Rename panel: the shortcuts in the menu of a file show their modifier key, e.g. Ctrl+O instead of O.
 - Windows that are too small for their content grow when they open, e.g. with the longer Spanish texts.
 - Filter panel: the features of the Attributes tab wrap, so the **Apply** button is always in the window.
+- Filter panel: the thumbnails in the Attributes tab have their own name instead of a second "Date".
 
 ## [1.5.0] - 2026-11-26
 

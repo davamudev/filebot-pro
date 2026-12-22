@@ -144,6 +144,8 @@ class AttributeTool extends Tool<TableModel> {
 			return "Artwork";
 		case cover:
 			return "Cover";
+		case thumbnail:
+			return "Thumbnail";
 		case nfo:
 			return "NFO";
 		case url:
@@ -173,6 +175,8 @@ class AttributeTool extends Tool<TableModel> {
 			return "Download posters, backdrops and episode thumbnails";
 		case cover:
 			return "Write cover.jpg for each folder, reusing local posters before downloading one";
+		case thumbnail:
+			return "Make the thumbnails that Synology and QNAP NAS show for videos";
 		case nfo:
 			return "Write .nfo files for Kodi, Plex, Emby and Jellyfin";
 		case url:
