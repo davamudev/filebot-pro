@@ -50,6 +50,10 @@ public class NavigationRail extends JPanel {
 
 	private static final int ITEM_HEIGHT = 62;
 	private static final int PILL_ARC = 14;
+
+	// room for the accent indicator (4 + 3) and a gap next to it, on both sides so that the label stays centered
+	private static final int LABEL_PADDING = 12;
+
 	private static final int DRAG_OVER_SELECT_DELAY = 300;
 
 	private final List<PanelBuilder> items;
@@ -247,6 +251,24 @@ public class NavigationRail extends JPanel {
 			updateState();
 		}
 
+		/**
+		 * Wide enough for the label in the font of the selected item, so that the navigation keeps its width when the selection changes
+		 */
+		@Override
+		public Dimension getPreferredSize() {
+			Dimension d = super.getPreferredSize();
+			int text = label.getFontMetrics(getLabelFont(true)).stringWidth(label.getText());
+			return new Dimension(Math.max(d.width, text + 2 * UIScale.scale(LABEL_PADDING)), d.height);
+		}
+
+		private Font getLabelFont(boolean selected) {
+			Font font = UIManager.getFont(selected ? "semibold.font" : "defaultFont");
+			if (font == null) {
+				font = UIManager.getFont("Label.font");
+			}
+			return font.deriveFont(font.getSize2D() - 1);
+		}
+
 		private boolean isSelected() {
 			return index == selectedIndex;
 		}
@@ -256,11 +278,7 @@ public class NavigationRail extends JPanel {
 		}
 
 		void updateState() {
-			Font font = UIManager.getFont(isSelected() ? "semibold.font" : "defaultFont");
-			if (font == null) {
-				font = UIManager.getFont("Label.font");
-			}
-			label.setFont(font.deriveFont(font.getSize2D() - 1));
+			label.setFont(getLabelFont(isSelected()));
 			label.setForeground(getItemForeground());
 			repaint();
 		}
