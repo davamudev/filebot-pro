@@ -99,8 +99,7 @@ stored on renamed files, the [file name assistant](#file-name-assistant), the Op
 [API keys](#api-keys), the proxy, the paths of the [native tools](#native-tools) and the logs. It also holds what used
 to be in the Help menu: the documentation, the command palette, watch folders and **About FileBot Pro**.
 
-The interface is in English and Spanish. It follows the language of your system, and **Appearance** › **Language**
-sets it to one of them; the names of formats, bindings and media properties, and the messages of the command line,
+The interface is in English by default, and also in Spanish: change it with **Appearance** › **Language**. The names of formats, bindings and media properties, and the messages of the command line,
 stay in English.
 
 Theme, accent color and the login apply at once. Everything else is a [start option](#start-options): **Save** writes
@@ -172,7 +171,7 @@ JVM options such as `-Xmx4g` only take effect in the `.cfg` file or in the `JAVA
 | --- | --- |
 | `-Ddev.davamu.filebotpro.theme=dark` | Start with `light`, `dark` or `system` |
 | `-Ddev.davamu.filebotpro.accent=blue` | Start with another accent color: `orange`, `blue`, `green`, `teal`, `violet`, `pink`, `red` or any color as `#RRGGBB` |
-| `-Ddev.davamu.filebotpro.language=es` | Language of the interface: `en` or `es` (default: the language of the system, English for other languages) |
+| `-Ddev.davamu.filebotpro.language=es` | Language of the interface: `en` or `es` (default: `en`) |
 | `-Dflatlaf.animation=false` | Turn off the animations of buttons, navigation and notifications |
 | `-Ddev.davamu.filebotpro.UserFiles.fileChooser=Swing` | File dialogs: `Windows` (Explorer dialog, default on Windows), `COCOA` (default on macOS), `Linux` (the dialog of your desktop via zenity or kdialog, default on Linux; Swing if neither is installed), `AWT` or `Swing`. The Windows dialog selects either files or folders: dialogs that accept both select folders, hold Shift or Alt to select files |
 | `-Dflatlaf.animatedLafChange=false` | Turn off the cross-fade when the theme changes |

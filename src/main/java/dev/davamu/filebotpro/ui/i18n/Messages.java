@@ -30,7 +30,7 @@ public final class Messages {
 
 	public static final String LANGUAGE = "dev.davamu.filebotpro.language";
 
-	// languages that have a catalog
+	// in the order of the preferences
 	public static final List<String> LANGUAGES = List.of("en", "es");
 
 	// before the catalog, which is read with them
@@ -46,38 +46,31 @@ public final class Messages {
 	}
 
 	/**
-	 * Language of the interface: the -D option, or the choice in the preferences, or else the language of the system
+	 * Language of the interface: the -D option, or the choice in the preferences (English by default)
 	 */
 	public static String getLanguage() {
 		String language = System.getProperty(LANGUAGE);
 		if (language == null || language.isBlank()) {
 			language = getPreference();
 		}
-		if (language == null || language.isBlank()) {
-			language = Locale.getDefault().getLanguage();
-		}
 		language = language.trim().toLowerCase(Locale.ROOT);
 		return LANGUAGES.contains(language) ? language : "en";
 	}
 
 	/**
-	 * @return en, es, or an empty text for the language of the system
+	 * @return en or es
 	 */
 	public static String getPreference() {
 		try {
-			String value = Settings.forPackage(Messages.class).get("language", "");
-			return value == null ? "" : value;
+			String value = Settings.forPackage(Messages.class).get("language", "en");
+			return LANGUAGES.contains(value) ? value : "en";
 		} catch (Exception e) {
-			return "";
+			return "en";
 		}
 	}
 
 	public static void setPreference(String language) {
-		if (language == null || language.isBlank()) {
-			Settings.forPackage(Messages.class).remove("language");
-		} else {
-			Settings.forPackage(Messages.class).put("language", language);
-		}
+		Settings.forPackage(Messages.class).put("language", language);
 	}
 
 	/**

@@ -387,9 +387,8 @@ public class PreferencesDialog extends JDialog {
 		page.add(new AccentPicker(), "span 2, growx 0, gaptop 4, gapbottom 8");
 
 		// the language of the interface is read when the application starts
-		String[] codes = { "", "en", "es" };
-		language.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[] { Messages.tr("System"), "English", "Español" }));
-		language.setSelectedIndex(Math.max(0, List.of(codes).indexOf(Messages.getPreference())));
+		language.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[] { "English", "Español" }));
+		language.setSelectedIndex(Math.max(0, Messages.LANGUAGES.indexOf(Messages.getPreference())));
 
 		JLabel languageLabel = new JLabel("Language:");
 		languageLabel.setLabelFor(language);
@@ -605,7 +604,7 @@ public class PreferencesDialog extends JDialog {
 			syncSwitch("application.update", UpdateCheck::setEnabled);
 			syncSwitch("application.data.update", DataUpdate::setEnabled);
 
-			String code = new String[] { "", "en", "es" }[Math.max(0, language.getSelectedIndex())];
+			String code = Messages.LANGUAGES.get(Math.max(0, language.getSelectedIndex()));
 			if (!code.equals(Messages.getPreference())) {
 				Messages.setPreference(code);
 				changed = true;

@@ -9,7 +9,7 @@ All notable changes to FileBot Pro.
 - **Rename Options** › **After renaming**: download artwork and subtitles, write NFO files and more for every file you rename.
 - `--apply trakt` adds renamed movies and episodes to your Trakt collection. Sign in with `fn:trakt` or under **Preferences**.
 - `--apply thumbnail` takes a picture from the video when there is no poster, if FFmpeg is installed.
-- The interface is available in Spanish: it follows the language of the system, and **Preferences** › **Appearance** changes it.
+- The interface is available in Spanish: choose it under **Preferences** › **Appearance**.
 - `-serve` takes rename jobs over HTTP with a token, also from the webhooks of Sonarr and Radarr.
 - **Preferences** (gear button at the bottom of the navigation, `Ctrl`+`,`): the usual settings by section, instead of editing properties by hand.
 - **Preferences** › **Help** › **Watch folders…**: presets with an input folder rename the files that arrive in it while the application is open.
