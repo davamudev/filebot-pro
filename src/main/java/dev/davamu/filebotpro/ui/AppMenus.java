@@ -4,18 +4,13 @@ import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
-import java.awt.Color;
 import java.awt.Component;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.UIManager;
@@ -42,37 +37,6 @@ public final class AppMenus {
 		JButton button = createRailButton("icons/gear", "Preferences");
 		button.addActionListener(evt -> dev.davamu.filebotpro.ui.prefs.PreferencesDialog.showDialog(getWindow(button)));
 		return button;
-	}
-
-	/**
-	 * Dot in the accent color
-	 */
-	public static class AccentIcon implements Icon {
-
-		private final Color color;
-
-		public AccentIcon(Color color) {
-			this.color = color;
-		}
-
-		@Override
-		public void paintIcon(Component c, Graphics g, int x, int y) {
-			Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			g2.setColor(color);
-			g2.fillOval(x + 2, y + 2, 12, 12);
-			g2.dispose();
-		}
-
-		@Override
-		public int getIconWidth() {
-			return 16;
-		}
-
-		@Override
-		public int getIconHeight() {
-			return 16;
-		}
 	}
 
 	public static void saveDiagnostics(ActionEvent evt) {
