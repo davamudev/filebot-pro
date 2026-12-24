@@ -279,7 +279,7 @@ trabajos se ejecutan uno detrás de otro. No pueden ejecutar scripts ni comandos
 funciones, y `--conflict` solo nombres.
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink"}' http://127.0.0.1:8642/api/v1/jobs
+curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink", "apply": ["artwork", "nfo"]}' http://127.0.0.1:8642/api/v1/jobs
 ```
 
 | Campo | Valor |
@@ -295,6 +295,12 @@ contraseña (con cualquier usuario). Las opciones del trabajo van en la direcci�
 
 ```text
 http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink
+```
+
+`apply` lleva los nombres separados por comas:
+
+```text
+http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink&apply=artwork,nfo
 ```
 
 ## Música con MusicBrainz

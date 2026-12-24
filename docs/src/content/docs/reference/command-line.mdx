@@ -274,7 +274,7 @@ A job is a JSON object with the fields below, which mean the same as the options
 other. They cannot run scripts or commands: `--apply` only takes the names of features, and `--conflict` only names.
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink"}' http://127.0.0.1:8642/api/v1/jobs
+curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink", "apply": ["artwork", "nfo"]}' http://127.0.0.1:8642/api/v1/jobs
 ```
 
 | Field | Value |
@@ -290,6 +290,12 @@ In Sonarr and Radarr, add a **Webhook** connection for **On Import** with the ad
 
 ```text
 http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink
+```
+
+`apply` takes the names separated by commas:
+
+```text
+http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink&apply=artwork,nfo
 ```
 
 ## Music with MusicBrainz
