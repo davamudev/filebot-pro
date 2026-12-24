@@ -48,6 +48,7 @@ All notable changes to FileBot Pro.
 - The focus highlight of buttons, check boxes and lists only shows while you move with the keyboard.
 - The mouse pointer turns into a hand over buttons, check boxes and drop-down lists.
 - The panels are prepared after the window opens, so the first visit of each one no longer stutters.
+- The publisher of the installers and packages is now davamudev.
 
 ### Fixed
 
