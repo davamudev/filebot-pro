@@ -6,14 +6,14 @@ description: Analiza un árbol de carpetas, lee propiedades multimedia, extrae a
 Suelta carpetas sobre **Árbol de archivos** a la izquierda (o usa **Cargar**). Las pestañas de la derecha trabajan con
 todo lo que haya en el árbol.
 
-![El panel de filtros: una carpeta en File Tree y sus archivos agrupados en Types](/img/filter-light.png)
+![El panel de filtros: una carpeta en el árbol de archivos y sus archivos agrupados por tipos](/img/filter-light.png)
 
 | Pestaña | Qué muestra o hace |
 | --- | --- |
 | **Archivos comprimidos** | Cada archivo comprimido (zip, rar, 7z, …) y su contenido; **Extraer todo** los extrae con 7-Zip |
 | **Tipos** | Archivos agrupados por tipo: episodio, película, carpeta de película, subtítulos, audio, imágenes, comprimidos, … |
-| **Partes** | Reparte los archivos en volúmenes del tamaño que elijas (**Split every … MB**), por ejemplo para discos |
-| **Atributos** | Los datos que FileBot Pro guardó en cada archivo al renombrarlo. **Aplicar** ejecuta las acciones marcadas en las filas seleccionadas (o en todas): carátulas, cover, NFO, URL, Tags, SRT, Finder Tags, Touch, Chmod o Date (ver abajo) |
+| **Partes** | Reparte los archivos en volúmenes del tamaño que elijas (**Dividir cada … MB**), por ejemplo para discos |
+| **Atributos** | Los datos que FileBot Pro guardó en cada archivo al renombrarlo. **Aplicar** ejecuta las acciones marcadas en las filas seleccionadas (o en todas): imágenes, portada, miniaturas, NFO, etiquetas, subtítulos, Trakt y más ([ver abajo](#attributes)) |
 | **MediaInfo** | Propiedades de vídeo, audio y subtítulos de cada archivo multimedia |
 
 Haz clic derecho en un archivo o carpeta del árbol para enviarlo a otro panel (**Enviar a**), mostrarlo en tu
@@ -32,6 +32,7 @@ Marca las acciones que quieras y pulsa **Aplicar**:
 | --- | --- |
 | Imágenes | Descarga pósteres, fondos y miniaturas de episodio |
 | Portada | Escribe `cover.jpg` en cada carpeta, reutilizando los pósteres locales antes de descargar uno |
+| Miniatura | Crea las miniaturas que los NAS Synology y QNAP muestran de los vídeos, a partir del póster o, si no hay, de una imagen del vídeo (necesita [FFmpeg](/es/reference/configuration/#herramientas-nativas)). Solo en el NAS o en carpetas que ya tienen `@eaDir` o `.@__thumb` |
 | NFO | Escribe archivos `.nfo` para Kodi, Plex, Emby y Jellyfin |
 | URL | Escribe un acceso `.url` a la página de la película o la serie |
 | Etiquetas | Escribe título, serie, temporada, episodio y fecha dentro de los mkv (mkvpropedit) y mp4 (AtomicParsley), y adjunta la carátula |

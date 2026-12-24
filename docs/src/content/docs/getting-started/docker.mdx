@@ -14,7 +14,7 @@ next to your download client.
 | **Image** | `ghcr.io/davamudev/filebot-pro`, also on Docker Hub as `davamudev/filebot-pro` (same tags) |
 | **Tags** | `latest` or `1.0.0` for the command line, `gui` or `1.0.0-gui` for the desktop app in the browser |
 | **Architectures** | `linux/amd64` and `linux/arm64` (x86-64 and 64-bit ARM NAS devices and single-board computers) |
-| **Included** | Java, MediaInfo, fpcalc, mkvpropedit, AtomicParsley and 7-Zip |
+| **Included** | Java, MediaInfo, fpcalc, mkvpropedit, mkvextract, AtomicParsley and 7-Zip. Not ffmpeg, so `--apply thumbnail` only uses posters |
 
 The examples use GHCR, which has no pull limits. To pull from Docker Hub instead, write `davamudev/filebot-pro` where
 they say `ghcr.io/davamudev/filebot-pro`; some NAS apps (Synology Container Manager, Unraid) search Docker Hub by
@@ -102,6 +102,37 @@ scheme, artwork, NFO files and deleting the download folders that are left empty
 The watcher reacts to file system events. Folders that the NAS or the host mounts from another machine (SMB or
 NFS) do not send them: add `"--def", "poll=60"` to scan the folder every 60 seconds instead.
 :::
+
+## REST API
+
+With `-serve` the container takes rename jobs over HTTP instead of watching a folder, e.g. from Sonarr, Radarr or a
+script. Put `FILEBOT_PRO_API_TOKEN=<at least 16 characters>` in a `.env` file next to `compose.yaml`:
+
+```yaml
+services:
+  filebot-pro-api:
+    image: ghcr.io/davamudev/filebot-pro:latest
+    container_name: filebot-pro-api
+    restart: unless-stopped
+    command: ["-serve", "--def", "port=8642", "bind=0.0.0.0", "allow=/input,/output"]
+    ports:
+      - "127.0.0.1:8642:8642"   # this machine only, see below
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - FILEBOT_PRO_API_TOKEN=${FILEBOT_PRO_API_TOKEN:?set FILEBOT_PRO_API_TOKEN in .env}
+    volumes:
+      - ./data-api:/data
+      - /volume1/downloads/complete:/input
+      - /volume1/media:/output
+```
+
+`bind=0.0.0.0` is needed for requests from outside the container, and `allow` limits jobs to these folders. The
+connection is not encrypted: publish `"8642:8642"` only on a trusted network. Containers on the same Docker network,
+such as Sonarr, reach it at `http://filebot-pro-api:8642` without a published port.
+
+Jobs and webhooks use the paths of this container, so mount the media folders at the same paths in Sonarr and Radarr,
+and use those paths in `allow`. The requests and the webhook settings are in [REST API](/reference/command-line/#rest-api).
 
 ## Desktop app in the browser
 

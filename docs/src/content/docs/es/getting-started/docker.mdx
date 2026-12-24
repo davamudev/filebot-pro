@@ -14,7 +14,7 @@ doméstico junto al cliente de descargas.
 | **Imagen** | `ghcr.io/davamudev/filebot-pro`, también en Docker Hub como `davamudev/filebot-pro` (mismas etiquetas) |
 | **Etiquetas** | `latest` o `1.0.0` para la línea de comandos, `gui` o `1.0.0-gui` para la aplicación de escritorio en el navegador |
 | **Arquitecturas** | `linux/amd64` y `linux/arm64` (NAS x86-64 y ARM de 64 bits, y placas de un solo chip) |
-| **Incluye** | Java, MediaInfo, fpcalc, mkvpropedit, AtomicParsley y 7-Zip |
+| **Incluye** | Java, MediaInfo, fpcalc, mkvpropedit, mkvextract, AtomicParsley y 7-Zip. No incluye ffmpeg, así que `--apply thumbnail` solo usa pósteres |
 
 Los ejemplos usan GHCR, que no limita las descargas. Para descargar de Docker Hub, escribe `davamudev/filebot-pro`
 donde pone `ghcr.io/davamudev/filebot-pro`; algunas aplicaciones de NAS (Container Manager de Synology, Unraid) buscan
@@ -103,6 +103,38 @@ Kodi, carátulas, archivos NFO y borrado de las carpetas de descarga que se qued
 El vigilante reacciona a los eventos del sistema de archivos. Las carpetas que el NAS o el host montan desde otra
 máquina (SMB o NFS) no los envían: añade `"--def", "poll=60"` para revisar la carpeta cada 60 segundos.
 :::
+
+## API REST
+
+Con `-serve` el contenedor recibe trabajos de renombrado por HTTP en lugar de vigilar una carpeta, p. ej. de Sonarr,
+Radarr o un script. Pon `FILEBOT_PRO_API_TOKEN=<16 caracteres como mínimo>` en un archivo `.env` junto a `compose.yaml`:
+
+```yaml
+services:
+  filebot-pro-api:
+    image: ghcr.io/davamudev/filebot-pro:latest
+    container_name: filebot-pro-api
+    restart: unless-stopped
+    command: ["-serve", "--def", "port=8642", "bind=0.0.0.0", "allow=/input,/output"]
+    ports:
+      - "127.0.0.1:8642:8642"   # solo esta máquina, ver más abajo
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - FILEBOT_PRO_API_TOKEN=${FILEBOT_PRO_API_TOKEN:?pon FILEBOT_PRO_API_TOKEN en .env}
+    volumes:
+      - ./data-api:/data
+      - /volume1/downloads/complete:/input
+      - /volume1/media:/output
+```
+
+`bind=0.0.0.0` hace falta para recibir peticiones de fuera del contenedor, y `allow` limita los trabajos a esas
+carpetas. La conexión no va cifrada: publica `"8642:8642"` solo en una red de confianza. Los contenedores de la misma
+red de Docker, como Sonarr, llegan a él en `http://filebot-pro-api:8642` sin publicar el puerto.
+
+Los trabajos y los webhooks usan las rutas de este contenedor, así que monta las carpetas multimedia en las mismas
+rutas en Sonarr y Radarr, y usa esas rutas en `allow`. Las peticiones y los ajustes del webhook están en
+[API REST](/es/reference/command-line/#api-rest).
 
 ## Aplicación de escritorio en el navegador
 

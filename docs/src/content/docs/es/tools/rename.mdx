@@ -31,20 +31,21 @@ la izquierda se renombra con la fila que tiene al lado.
 El mismo menú tiene **Editar formato** (la [expresión de formato](/es/formats/syntax/) de los nombres nuevos) y
 **Preferencias**:
 
-- **Modo de emparejado**: *Opportunistic* se esfuerza más y adivina más, *Strict* solo acepta coincidencias fiables.
+- **Modo de emparejado**: *Flexible* se esfuerza más y adivina más, *Estricto* solo acepta coincidencias fiables.
 - **Idioma**: idioma de títulos y nombres.
 - **Orden de episodios**: Airdate, Official, DVD, Absolute, AbsoluteAirdate, Digital, StoryArc o Production (con TheTVDB, Official es el Aired Order, Digital el Alternate Order, StoryArc el Alternate DVD Order y Production el Regional Order, y Airdate sigue el orden por defecto de la serie; con TheMovieDB, Digital, StoryArc y Production son grupos de episodios. Las series sin ese orden usan el orden por defecto).
 
-![El diálogo Preferences: Match Mode, Language y Episode Order](/img/preferences-dark.png#small)
+![El diálogo Preferencias: modo de emparejado, idioma y orden de episodios](/img/preferences-dark.png#small)
 
 El botón del engranaje de al lado guarda las **Opciones de renombrado**:
 
-- **Extensión**: *Preserve* conserva la extensión original, *Override* deja que decida el formato.
-- **Acción**: Rename (mover), Copy, Keeplink, Symlink, Hardlink, Clone (solo macOS y Linux) o Test.
-  - *Copy* hace una copia completa de cada archivo.
-  - *Clone* usa copy-on-write cuando el sistema de archivos lo admite (APFS, Btrfs o XFS), así que es inmediato y no
+- **Extensión**: *Conservar* mantiene la extensión original, *Sobrescribir* deja que decida el formato.
+- **Acción**: Renombrar (mover), Copiar, Mover y dejar enlace, Enlace simbólico, Enlace duro, Clonar (solo macOS y Linux) o
+  Probar.
+  - *Copiar* hace una copia completa de cada archivo.
+  - *Clonar* usa copy-on-write cuando el sistema de archivos lo admite (APFS, Btrfs o XFS), así que es inmediato y no
     ocupa espacio extra. En los demás casos es una copia normal.
-  - *Test* no cambia nada: el botón lista cada archivo con la ruta completa que tendría, tras las mismas
+  - *Probar* no cambia nada: el botón lista cada archivo con la ruta completa que tendría, tras las mismas
     comprobaciones que un renombrado real.
 - **Deshacer el último renombrado** (`Ctrl`+`Z`): devuelve a su sitio los archivos del último renombrado de esta sesión y los
   vuelve a poner en la lista. Púlsalo otra vez para el renombrado anterior. Un archivo cuya ruta original ha ocupado
@@ -59,7 +60,7 @@ recordar. Sirve cuando varias series o películas se llaman igual, p. ej. *Alfre
 1985: escribe el id de la que quieres.
 
 Si algunos vídeos se quedan sin coincidencia, FileBot Pro ofrece volver a intentarlo solo con esos archivos: en modo
-*Opportunistic* si se usó *Strict*, en orden *Absolute* si se usó *Airdate*, y eligiendo la serie o la película a mano
+*Flexible* si se usó *Estricto*, en orden *Absoluto* si se usó *Emisión*, y eligiendo la serie o la película a mano
 si se detectó automáticamente.
 
 Los ripeos de discos con nombres de MakeMKV como `title_t01.mkv` o `Disc_1_t01.mkv` no dicen qué contienen. En las
@@ -109,8 +110,8 @@ negrita: normalmente el título que añade la base de datos, pero también una s
 el archivo no tiene, y así destaca una coincidencia equivocada. Las filas cuya coincidencia no encaja con el archivo
 se sombrean en rojo.
 
-La línea de debajo de las listas cuenta los archivos y los nombres nuevos. **Rows without match** (filas sin
-coincidencia) y **matches to check** (coincidencias por revisar) aparecen ahí cuando las hay: haz clic en una para
+La línea de debajo de las listas cuenta los archivos y los nombres nuevos. Las **filas sin
+coincidencia** y las **coincidencias por revisar** aparecen ahí cuando las hay: haz clic en una para
 seleccionar esas filas, p. ej. para quitarlas o volver a emparejarlas. **Buscar** (`Ctrl`+`F`) selecciona las filas cuyo
 nombre original o nuevo contiene el texto; `Intro` vuelve a la lista con ellas seleccionadas y `Esc` borra la
 búsqueda.
@@ -146,7 +147,7 @@ nuevo.
 FileBot Pro añade estos presets para las bibliotecas habituales la primera vez que abres el panel Renombrar, salvo que
 ya tengas presets propios. **Editar presets** › **Añadir los presets por defecto** recupera los que hayas borrado.
 
-| Nombre | Datasource | Episode Order | Expression | Rename Action |
+| Nombre | Fuente de datos | Orden de episodios | Expresión | Acción de renombrado |
 | --- | --- | --- | --- | --- |
 | Plex · TV Shows | TheTVDB | Airdate | `{plex.id}` | Move |
 | Plex · Movies | TheMovieDB | | `{plex.id}` | Move |

@@ -14,8 +14,8 @@ subtitles and artwork. Free and open source (GPL-3.0).
 | `latest`, `<version>` (e.g. `1.1.0`) | Command line. By default it watches `/input` and moves every new file into `/output` with the Plex naming scheme |
 | `gui`, `<version>-gui` | The full desktop app in the browser at `http://<host>:5800` |
 
-Architectures: `linux/amd64` and `linux/arm64`. Java, MediaInfo, fpcalc, mkvpropedit, AtomicParsley and 7-Zip are
-included. The same images are published to `ghcr.io/davamudev/filebot-pro`.
+Architectures: `linux/amd64` and `linux/arm64`. Java, MediaInfo, fpcalc, mkvpropedit, mkvextract, AtomicParsley and
+7-Zip are included. The same images are published to `ghcr.io/davamudev/filebot-pro`.
 
 ## Quick start
 
@@ -56,6 +56,9 @@ docker run --rm -v ./data:/data davamudev/filebot-pro -script fn:sysinfo
 docker run --rm -e PUID=1000 -e PGID=1000 -v ./data:/data -v /volume1/downloads:/input -v /volume1/media:/output \
   davamudev/filebot-pro -script fn:amc /input --output /output --action move -non-strict
 ```
+
+With `-serve` the container takes rename jobs over HTTP instead, e.g. from Sonarr and Radarr: see
+[REST API](https://filebotpro.davamu.dev/getting-started/docker/#rest-api).
 
 ## Desktop app in the browser
 
