@@ -3,7 +3,8 @@
 # api-keys.properties, embedded at build time and never committed), publishes the Docker images to GHCR (and to Docker
 # Hub when the repository variable DOCKERHUB_USERNAME and the secret DOCKERHUB_TOKEN are set) and attaches all packages
 # and their SHA-256 checksums to the GitHub release, plus the update.xml that installed versions check for new releases
-# (app.updateUrl points to releases/latest/download/update.xml), then adds the .deb to the APT repository (apt.yml).
+# (app.updateUrl points to releases/latest/download/update.xml), then adds the .deb to the APT repository (apt.yml) and
+# submits the .msi to winget (winget.yml).
 # The builds are not code signed, but every package has a build provenance attestation (gh attestation verify).
 #
 #   git checkout master && git tag v1.2.3 && git push origin v1.2.3
@@ -428,4 +429,10 @@ jobs:
   apt:
     needs: release
     uses: ./.github/workflows/apt.yml
+    secrets: inherit
+
+  # submits the .msi to the winget repository (skipped until the repository variable WINGET_ENABLED is true)
+  winget:
+    needs: release
+    uses: ./.github/workflows/winget.yml
     secrets: inherit

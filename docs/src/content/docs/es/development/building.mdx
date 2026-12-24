@@ -122,6 +122,29 @@ dentro), la clave sola como `filebot-pro.asc` y el script de instalación `insta
 El paquete `.deb` instala también `packaging/linux/apt/filebot-pro.sources`, así que si cambias la clave de firma
 actualiza antes ese archivo: el workflow se detiene si su clave no es la de firma.
 
+### winget
+
+Después de publicar, el workflow `winget` (`.github/workflows/winget.yml`) rellena los manifiestos de `packaging/winget`
+con los datos del `.msi` de la versión (`manifest.ps1`) y abre un pull request en
+[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) con `wingetcreate`. Microsoft lo valida y, cuando se
+fusiona, la versión queda disponible como `davamudev.FileBotPro`. Para volver a enviar una versión, ejecuta el workflow desde
+**Actions → winget → Run workflow**.
+
+El workflow se omite hasta que estén configurados en los ajustes del repositorio:
+
+| Nombre | Tipo | Valor |
+| --- | --- | --- |
+| `WINGET_ENABLED` | Variable | `true` |
+| `WINGET_TOKEN` | Secreto | Token clásico de GitHub con el permiso `public_repo` (`wingetcreate` no admite los tokens detallados). En su cuenta se crea el fork del que salen los pull requests |
+
+El dueño del token tiene que firmar una vez el acuerdo de colaboración de Microsoft: un bot lo pide en el primer pull
+request. Para comprobar los manifiestos de una compilación local en Windows:
+
+```powershell
+powershell -File packaging/winget/manifest.ps1 -Msi "build/jpackage/installer/FileBot Pro-1.0.0.msi" -Output build/winget
+winget validate --manifest build/winget
+```
+
 ## Otras tareas
 
 | Tarea | Qué hace |

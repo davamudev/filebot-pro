@@ -52,7 +52,8 @@
 
 | Status | Item | Details |
 |:---:|---|---|
-| 📋 | **More package managers** | winget, Scoop, Homebrew, Flatpak (Flathub), Snap, AUR |
+| 🚧 | **winget** | `winget install davamudev.FileBotPro`: the manifests and the workflow that submits each release to the winget repository are ready, the first submission comes with the next release |
+| 📋 | **More package managers** | Scoop, Homebrew, Flatpak (Flathub), Snap, AUR |
 
 ## 💡 Ideas
 

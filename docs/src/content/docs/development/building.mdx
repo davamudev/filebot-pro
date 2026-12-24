@@ -118,6 +118,29 @@ inside), the key on its own as `filebot-pro.asc` and the setup script `install.s
 `packaging/linux/apt/filebot-pro.sources` is also installed by the `.deb` package, so after changing the signing key
 update that file first: the workflow stops if its key is not the signing key.
 
+### winget
+
+After publishing, the `winget` workflow (`.github/workflows/winget.yml`) fills in the manifests of `packaging/winget` from
+the `.msi` of the release (`manifest.ps1`) and opens a pull request at
+[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) with `wingetcreate`. Microsoft validates it and, once it
+is merged, the version is available as `davamudev.FileBotPro`. To submit a release again, run the workflow from
+**Actions → winget → Run workflow**.
+
+The workflow is skipped until these are set in the repository settings:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `WINGET_ENABLED` | Variable | `true` |
+| `WINGET_TOKEN` | Secret | Classic GitHub token with the `public_repo` scope (`wingetcreate` does not support fine-grained tokens). Its account gets the fork that the pull requests come from |
+
+The owner of the token has to sign the Microsoft contributor license agreement once: a bot asks for it in the first pull
+request. To check the manifests of a local build on Windows:
+
+```powershell
+powershell -File packaging/winget/manifest.ps1 -Msi "build/jpackage/installer/FileBot Pro-1.0.0.msi" -Output build/winget
+winget validate --manifest build/winget
+```
+
 ## Other tasks
 
 | Task | What it does |
