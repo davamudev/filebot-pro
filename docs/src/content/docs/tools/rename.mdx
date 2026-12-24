@@ -46,6 +46,15 @@ The gear button next to it holds the **Rename Options**:
     extra space. Elsewhere it is a normal copy.
   - *Test* changes nothing: the button lists each file with the full path it would get, after the same checks as a
     real rename.
+- **After renaming**: tick what to do with the renamed files, e.g. **Artwork**, **Cover** or **NFO**. Nothing is ticked
+  at first, and your choice is remembered for every rename in this panel (watch folders do not use it).
+  - The actions are the same as in the [Attributes tool](/tools/filter/#attributes), which applies them to files you
+    renamed before. **Subtitles** saves the ones inside mkv files.
+  - **Download subtitles** looks for missing subtitles by file hash and then by name, and saves them next to the video.
+    Pick one or more languages with **Subtitle Languages …** (the language of the names by default) and hover the option
+    to see them all. Each language is a download of its own, and without an
+    [OpenSubtitles account](/tools/subtitles/) you can download five a day.
+  - **Undo Last Rename** does not delete the files that were created.
 - **Undo Last Rename** (`Ctrl`+`Z`): move the files of the last rename of this session back and put them in the list
   again. Press it again for the rename before that one. A file whose original path has been taken by another file
   since is left where it is.

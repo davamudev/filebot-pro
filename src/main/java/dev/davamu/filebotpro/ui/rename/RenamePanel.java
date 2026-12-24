@@ -33,10 +33,12 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.PrimitiveIterator;
 import java.util.Set;
@@ -45,7 +47,9 @@ import java.util.concurrent.CancellationException;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -53,8 +57,10 @@ import javax.swing.KeyStroke;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -84,12 +90,14 @@ import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.WebServices;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.LocalDatasource;
 import dev.davamu.filebotpro.media.MetaAttributes;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.similarity.Match;
+import dev.davamu.filebotpro.ui.PostProcessFeatures;
 import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
@@ -144,6 +152,10 @@ public class RenamePanel extends JComponent {
 	private static final PreferencesEntry<String> persistentPreferredMatchMode = Settings.forPackage(RenamePanel.class).entry("rename.match.mode").defaultValue(MATCH_MODE_OPPORTUNISTIC);
 	private static final PreferencesEntry<String> persistentPreferredLanguage = Settings.forPackage(RenamePanel.class).entry("rename.language").defaultValue("en");
 	private static final PreferencesEntry<String> persistentPreferredEpisodeOrder = Settings.forPackage(RenamePanel.class).entry("rename.episode.order").defaultValue("Airdate");
+
+	private static final PreferencesEntry<String> persistentPostProcess = Settings.forPackage(RenamePanel.class).entry("rename.apply").defaultValue("");
+	private static final PreferencesEntry<String> persistentDownloadSubtitles = Settings.forPackage(RenamePanel.class).entry("rename.subtitles").defaultValue("false");
+	private static final PreferencesEntry<String> persistentSubtitleLanguages = Settings.forPackage(RenamePanel.class).entry("rename.subtitles.languages").defaultValue("");
 
 	private static final Map<String, Preset> persistentPresets = Settings.forPackage(RenamePanel.class).node("presets").asMap(Preset.class);
 	private static final PreferencesEntry<String> persistentDefaultPresets = Settings.forPackage(RenamePanel.class).entry("presets.defaults");
@@ -1146,9 +1158,95 @@ public class RenamePanel extends JComponent {
 		actionPopup.add(new SetRenameAction(StandardRenameAction.TEST));
 
 		actionPopup.addSeparator();
+
+		actionPopup.addDescription("After renaming:");
+		actionPopup.addOptions(createPostProcessOptions());
+
+		JCheckBox subtitles = new JCheckBox();
+		subtitles.setSelected(Boolean.parseBoolean(persistentDownloadSubtitles.getValue()));
+		subtitles.addActionListener(evt -> {
+			persistentDownloadSubtitles.setValue(Boolean.toString(subtitles.isSelected()));
+			updateSubtitleOption(subtitles);
+		});
+		updateSubtitleOption(subtitles);
+		actionPopup.addOptions(List.of(subtitles));
+		actionPopup.add(newAction("Subtitle Languages …", ResourceManager.getIcon("file.subtitle"), evt -> selectSubtitleLanguages(subtitles)));
+
+		actionPopup.addSeparator();
 		actionPopup.add(undoAction);
 
 		return actionPopup;
+	}
+
+	private static List<Language> getSubtitleLanguages() {
+		String codes = persistentSubtitleLanguages.getValue();
+		List<Language> languages = Stream.of(codes == null ? new String[0] : codes.trim().split("\\s+")).map(Language::getLanguage).filter(Objects::nonNull).toList();
+		if (languages.size() > 0) {
+			return languages;
+		}
+
+		// same language as the names, unless others have been selected
+		Language language = Language.getLanguage(persistentPreferredLanguage.getValue());
+		return List.of(language == null ? Language.getLanguage("en") : language);
+	}
+
+	private void updateSubtitleOption(JCheckBox option) {
+		List<Language> languages = getSubtitleLanguages();
+		String names = languages.stream().map(dev.davamu.filebotpro.ui.i18n.Messages::languageName).collect(Collectors.joining(", "));
+
+		// the popup has no space for many names, the tooltip lists them all
+		option.setText(languages.size() > 2 ? String.format("Download subtitles: %d languages", languages.size()) : String.format("Download subtitles: %s", names));
+		String description = dev.davamu.filebotpro.ui.i18n.Messages.tr("Download missing subtitles from OpenSubtitles, by file hash first and then by name (five a day without an account)");
+		option.setToolTipText(String.format("<html><div style='width: 260px'><b>%s</b><br>%s</div></html>", names, description));
+		renameAction.setSubtitleLanguages(option.isSelected() ? languages : List.of());
+	}
+
+	private void selectSubtitleLanguages(JCheckBox option) {
+		// selected languages first, then preferred languages, then all others
+		List<Language> selected = getSubtitleLanguages();
+		Map<String, Language> languages = new LinkedHashMap<String, Language>();
+		Stream.of(selected, Language.preferredLanguages(), dev.davamu.filebotpro.ui.i18n.Messages.sortLanguages(Language.availableLanguages())).flatMap(List::stream).forEach(it -> languages.putIfAbsent(it.getCode(), it));
+
+		JPanel panel = new JPanel(new MigLayout("insets 4, wrap 2, gapy 4", "[pref!][grow]"));
+		Map<String, JCheckBox> options = new LinkedHashMap<String, JCheckBox>();
+		languages.forEach((code, language) -> {
+			JCheckBox checkbox = new JCheckBox(dev.davamu.filebotpro.ui.i18n.Messages.languageName(language), selected.stream().anyMatch(it -> it.getCode().equals(code)));
+			options.put(code, checkbox);
+			panel.add(new JLabel(ResourceManager.getFlagIcon(code)));
+			panel.add(checkbox);
+		});
+
+		JScrollPane scrollPane = new JScrollPane(panel);
+		scrollPane.setPreferredSize(new Dimension(300, 360));
+		scrollPane.getVerticalScrollBar().setUnitIncrement(24);
+
+		if (JOptionPane.showConfirmDialog(getWindowAncestor(this), scrollPane, "Subtitle Languages", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+			// no selection is the default language again
+			persistentSubtitleLanguages.setValue(options.entrySet().stream().filter(it -> it.getValue().isSelected()).map(Map.Entry::getKey).collect(Collectors.joining(" ")));
+			updateSubtitleOption(option);
+		}
+	}
+
+	private List<JCheckBox> createPostProcessOptions() {
+		Set<Feature> selection = PostProcessFeatures.parse(persistentPostProcess.getValue());
+		renameAction.setPostProcessFeatures(selection);
+
+		List<JCheckBox> options = new ArrayList<JCheckBox>();
+		for (Feature feature : PostProcessFeatures.getFeatures()) {
+			JCheckBox option = new JCheckBox(PostProcessFeatures.getFeatureLabel(feature), selection.contains(feature));
+			option.setToolTipText(PostProcessFeatures.getFeatureDescription(feature));
+			option.addActionListener(evt -> {
+				if (option.isSelected()) {
+					selection.add(feature);
+				} else {
+					selection.remove(feature);
+				}
+				renameAction.setPostProcessFeatures(selection);
+				persistentPostProcess.setValue(PostProcessFeatures.format(selection));
+			});
+			options.add(option);
+		}
+		return options;
 	}
 
 	private Mode getFormatEditorMode(MediaBindingBean binding) {

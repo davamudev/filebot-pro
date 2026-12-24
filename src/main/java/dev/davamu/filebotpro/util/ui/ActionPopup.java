@@ -8,10 +8,12 @@ import java.awt.Component;
 import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.util.List;
 import java.util.logging.Level;
 
 import javax.swing.Action;
 import javax.swing.Icon;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
@@ -109,6 +111,20 @@ public class ActionPopup extends JPopupMenu {
 			actionPanel.add(link, "gapx 12px 12px, growx, wrap");
 		}
 		return null;
+	}
+
+	/**
+	 * Add options that can be ticked without closing the popup, in two columns
+	 */
+	public void addOptions(List<? extends JCheckBox> options) {
+		JPanel panel = new JPanel(new MigLayout("insets 0, wrap 2, gapx 12px, gapy 2px"));
+		panel.setOpaque(false);
+		for (JCheckBox option : options) {
+			option.setOpaque(false);
+			option.setForeground(getForeground());
+			panel.add(option);
+		}
+		actionPanel.add(panel, "gapx 12px 12px, growx, wrap 3px");
 	}
 
 	@Override

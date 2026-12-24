@@ -4,6 +4,7 @@ import static java.util.Arrays.*;
 import static java.util.Collections.*;
 import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.media.MediaDetection.*;
 import static dev.davamu.filebotpro.media.XattrMetaInfo.*;
@@ -27,6 +28,7 @@ import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,15 +61,21 @@ import com.sun.jna.platform.win32.WinNT.HRESULT;
 import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
+import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.NativeRenameAction;
 import dev.davamu.filebotpro.RenameService;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.UserFiles;
+import dev.davamu.filebotpro.cli.CmdlineOperations;
+import dev.davamu.filebotpro.cli.PostProcess;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.platform.SystemNotification;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.platform.windows.SessionEndHandler;
 import dev.davamu.filebotpro.similarity.Match;
+import dev.davamu.filebotpro.subtitle.SubtitleFormat;
+import dev.davamu.filebotpro.subtitle.SubtitleNaming;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor.ProgressWorker;
 
@@ -83,9 +91,29 @@ class RenameAction extends AbstractAction {
 	// batches renamed in this window (original file and its new path), most recent first
 	private final Deque<Entry<StandardRenameAction, Map<File, File>>> undoStack = new ArrayDeque<Entry<StandardRenameAction, Map<File, File>>>();
 
+	private Set<Feature> postProcessFeatures = EnumSet.noneOf(Feature.class);
+
+	private List<Language> subtitleLanguages = emptyList();
+
 	public RenameAction(RenameModel model) {
 		this.model = model;
 		resetValues();
+	}
+
+	/**
+	 * @param features
+	 *            post-processing features that are applied to the renamed files
+	 */
+	public void setPostProcessFeatures(Set<Feature> features) {
+		postProcessFeatures = features.isEmpty() ? EnumSet.noneOf(Feature.class) : EnumSet.copyOf(features);
+	}
+
+	/**
+	 * @param languages
+	 *            languages of the subtitles that are downloaded for the renamed videos, or empty for none
+	 */
+	public void setSubtitleLanguages(List<Language> languages) {
+		subtitleLanguages = List.copyOf(languages);
 	}
 
 	public void resetValues() {
@@ -205,6 +233,12 @@ class RenameAction extends AbstractAction {
 
 			try {
 				ProgressMonitor.runTask(action.getDisplayName(), "Saving history and metadata", postProcess).get();
+
+				// artwork, NFO files, ... (need the metadata that has just been stored)
+				applyPostProcessFeatures(renameLog);
+
+				// after subtitles inside mkv files have been saved, so that only missing ones are downloaded
+				downloadSubtitles(renameLog);
 			} catch (CancellationException e) {
 				debug.finest(e::toString);
 			} catch (Throwable e) {
@@ -214,6 +248,61 @@ class RenameAction extends AbstractAction {
 			// a long batch is done: tell the user if they are working in another application by now
 			SystemNotification.taskFinished(window, String.format("%d %s renamed.", renameLog.size(), renameLog.size() == 1 ? "file" : "files"), startTime);
 		});
+	}
+
+	private void applyPostProcessFeatures(Map<File, File> renameLog) throws Exception {
+		Set<Feature> features = EnumSet.copyOf(postProcessFeatures);
+		if (features.isEmpty()) {
+			return;
+		}
+
+		// artwork and NFO files are made from the match that is stored on each file
+		if (!useExtendedFileAttributes() && features.stream().anyMatch(Feature::needsMetadata)) {
+			log.warning("Matches are not stored on files (-DuseExtendedFileAttributes=false), so some actions after renaming do nothing.");
+		}
+
+		List<File> files = renameLog.entrySet().stream().map(it -> resolve(it.getKey(), it.getValue())).collect(toList());
+		ProgressMonitor.runTask("Apply", String.format("Apply %s to %d files", features, files.size()), (message, progress, cancelled) -> {
+			PostProcess.apply(files, features, message, progress, cancelled);
+			return null;
+		}).get();
+		log.info(String.format("Applied %s to %d files", features, files.size()));
+	}
+
+	private void downloadSubtitles(Map<File, File> renameLog) throws Exception {
+		List<Language> languages = subtitleLanguages;
+		if (languages.isEmpty()) {
+			return;
+		}
+
+		// as plain File objects, since FastFile objects remember the state before the rename
+		List<File> videos = renameLog.entrySet().stream().map(it -> new File(resolve(it.getKey(), it.getValue()).getPath())).filter(VIDEO_FILES::accept).collect(toList());
+		if (videos.isEmpty()) {
+			return;
+		}
+
+		SubtitleFormat format = postProcessFeatures.contains(Feature.srt) ? SubtitleFormat.SubRip : null;
+		int count = ProgressMonitor.runTask("Download", String.format("Download subtitles for %d videos", videos.size()), (message, progress, cancelled) -> {
+			CmdlineOperations operations = new CmdlineOperations();
+			int downloads = 0;
+			for (int i = 0; i < videos.size() && !cancelled.get(); i++) {
+				File video = videos.get(i);
+				message.accept(String.format("%d of %d · %s", i + 1, videos.size(), video.getName()));
+				progress.accept((long) i, (long) videos.size());
+				for (Language language : languages) {
+					if (cancelled.get()) {
+						break;
+					}
+					try {
+						downloads += operations.getMissingSubtitles(List.of(video), null, language, format, null, SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG, false).size();
+					} catch (Exception e) {
+						log.log(Level.WARNING, e, cause(getRootCause(e)));
+					}
+				}
+			}
+			return downloads;
+		}).get();
+		log.info(String.format("Subtitles downloaded: %d", count));
 	}
 
 	private void showTestResult(Window window, Map<File, File> renameMap) {

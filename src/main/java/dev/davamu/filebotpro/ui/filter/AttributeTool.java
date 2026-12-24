@@ -5,12 +5,12 @@ import static javax.swing.BorderFactory.*;
 import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.media.XattrMetaInfo.*;
+import static dev.davamu.filebotpro.ui.PostProcessFeatures.*;
 import static dev.davamu.filebotpro.ui.ThemeSupport.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.io.File;
-import java.nio.file.FileSystems;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -30,8 +30,6 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableModel;
-
-import com.sun.jna.Platform;
 
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.cli.PostProcess;
@@ -75,23 +73,7 @@ class AttributeTool extends Tool<TableModel> {
 		// in as many rows as the window needs
 		JPanel options = WrapLayout.createPanel(12, 6);
 		options.setOpaque(false);
-		for (Feature feature : Feature.values()) {
-			// extras and prune only make sense right after moving files
-			if (feature == Feature.extras || feature == Feature.prune) {
-				continue;
-			}
-			// media servers, notification services and track languages are set up with --def on the command line
-			if (feature.isRemote() || feature == Feature.tracks) {
-				continue;
-			}
-			// Finder tags only exist on macOS
-			if (feature == Feature.finder && !Platform.isMac()) {
-				continue;
-			}
-			// POSIX permissions do not exist on Windows
-			if (feature == Feature.chmod && !FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
-				continue;
-			}
+		for (Feature feature : getFeatures()) {
 			JCheckBox checkbox = new JCheckBox(getFeatureLabel(feature), feature == Feature.artwork || feature == Feature.nfo);
 			checkbox.setToolTipText(getFeatureDescription(feature));
 			features.put(feature, checkbox);
@@ -136,68 +118,6 @@ class AttributeTool extends Tool<TableModel> {
 		TableModel model = table.getModel();
 		int[] rows = table.getSelectedRows().length > 0 ? table.getSelectedRows() : IntStream.range(0, table.getRowCount()).toArray();
 		return IntStream.of(rows).map(table::convertRowIndexToModel).mapToObj(i -> (File) model.getValueAt(i, 3)).collect(toList());
-	}
-
-	private static String getFeatureLabel(Feature feature) {
-		switch (feature) {
-		case artwork:
-			return "Artwork";
-		case cover:
-			return "Cover";
-		case thumbnail:
-			return "Thumbnail";
-		case nfo:
-			return "NFO";
-		case url:
-			return "URL";
-		case metadata:
-			return "Tags";
-		case subtitles:
-			return "Subtitles";
-		case trakt:
-			return "Trakt";
-		case srt:
-			return "SRT";
-		case finder:
-			return "Finder Tags";
-		case touch:
-			return "Touch";
-		case chmod:
-			return "Chmod";
-		default:
-			return "Date";
-		}
-	}
-
-	private static String getFeatureDescription(Feature feature) {
-		switch (feature) {
-		case artwork:
-			return "Download posters, backdrops and episode thumbnails";
-		case cover:
-			return "Write cover.jpg for each folder, reusing local posters before downloading one";
-		case thumbnail:
-			return "Make the thumbnails that Synology and QNAP NAS show for videos";
-		case nfo:
-			return "Write .nfo files for Kodi, Plex, Emby and Jellyfin";
-		case url:
-			return "Write a .url shortcut to the movie or series page";
-		case metadata:
-			return "Write title, series, season, episode and date into mkv (mkvpropedit) and mp4 (AtomicParsley) files, and attach the cover";
-		case trakt:
-			return "Add the movies and episodes to your collection at Trakt (sign in under Preferences first)";
-		case subtitles:
-			return "Save the text subtitles inside mkv files as files next to the video (mkvextract)";
-		case srt:
-			return "Convert subtitle files to SubRip (.srt) with UTF-8 encoding";
-		case finder:
-			return "Add Finder tags for the media type, video format and HDR";
-		case touch:
-			return "Set the last modified date to now";
-		case chmod:
-			return "Set file permissions to " + PostProcess.Options.DEFAULT_PERMISSIONS;
-		default:
-			return "Set the last modified date to the release or air date";
-		}
 	}
 
 	@Override

@@ -621,6 +621,30 @@ Escribe el nombre:
 Exclude Selected Items
 Excluir los elementos seleccionados
 
+After renaming:
+Después de renombrar:
+
+Download subtitles: %d languages
+Descargar subtítulos: %d idiomas
+
+Download subtitles: %s
+Descargar subtítulos: %s
+
+Subtitle Languages …
+Idiomas de los subtítulos…
+
+Subtitle Languages
+Idiomas de los subtítulos
+
+Download missing subtitles from OpenSubtitles, by file hash first and then by name (five a day without an account)
+Descarga de OpenSubtitles los subtítulos que falten, primero por el hash del archivo y luego por el nombre (cinco al día sin cuenta)
+
+Download subtitles for %d videos
+Descargar subtítulos para %d vídeos
+
+Subtitles downloaded: %d
+Subtítulos descargados: %d
+
 Undo Last Rename
 Deshacer el último renombrado
 
@@ -1279,6 +1303,9 @@ Atributos guardados
 
 Select the features to apply and load files that have been renamed before
 Selecciona qué aplicar y carga archivos que ya se hayan renombrado
+
+Matches are not stored on files (-DuseExtendedFileAttributes=false), so some actions after renaming do nothing.
+Los emparejados no se guardan en los archivos (-DuseExtendedFileAttributes=false), así que algunas acciones de después de renombrar no hacen nada.
 
 Applied %s to %d files
 Se ha aplicado %s a %d archivos
