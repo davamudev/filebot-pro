@@ -32,6 +32,7 @@ import com.formdev.flatlaf.util.CubicBezierEasing;
 import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.ui.i18n.Messages;
+import dev.davamu.filebotpro.ui.theme.FocusVisibility;
 import net.miginfocom.swing.MigLayout;
 
 /**
@@ -167,7 +168,7 @@ class SectionList extends JPanel {
 				g2.fill(new RoundRectangle2D.Float(target.x + UIScale.scale(4f), pillY + (target.height - indicatorHeight) / 2, indicatorWidth, indicatorHeight, indicatorWidth, indicatorWidth));
 
 				// keyboard focus
-				if (isFocusOwner()) {
+				if (FocusVisibility.isFocusVisible(this)) {
 					g2.setColor(UIManager.getColor("Component.focusColor"));
 					g2.setStroke(new java.awt.BasicStroke(UIScale.scale(1.5f)));
 					g2.draw(new RoundRectangle2D.Float(target.x + 1, pillY + 1, target.width - 2, target.height - 2, arc, arc));

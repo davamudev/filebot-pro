@@ -47,6 +47,7 @@ import dev.davamu.filebotpro.ui.WelcomeDialog;
 import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.list.ListPanel;
 import dev.davamu.filebotpro.ui.i18n.Translator;
+import dev.davamu.filebotpro.ui.theme.FocusVisibility;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
 import dev.davamu.filebotpro.ui.watch.WatchManager;
 import dev.davamu.filebotpro.ui.watch.WatchTray;
@@ -316,6 +317,9 @@ public class Main {
 
 		// clicking on the window background takes the focus away from text fields
 		ClickAwayFocusHandler.install();
+
+		// the focus is only highlighted while moving with the keyboard
+		FocusVisibility.install();
 
 		// names for screen readers in every window and dialog
 		Accessibility.install();

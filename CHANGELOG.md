@@ -45,6 +45,7 @@ All notable changes to FileBot Pro.
 - Subtitles for several videos are looked up by file hash at the same time.
 - Log files start over at 10 MB and keep the three previous files.
 - Buttons show more clearly when the mouse is over them and when they are pressed.
+- The focus highlight of buttons, check boxes and lists only shows while you move with the keyboard.
 - The mouse pointer turns into a hand over buttons, check boxes and drop-down lists.
 - The panels are prepared after the window opens, so the first visit of each one no longer stutters.
 
