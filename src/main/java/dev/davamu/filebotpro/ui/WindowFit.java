@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.ui;
 
 import java.awt.AWTEvent;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsEnvironment;
@@ -85,8 +86,8 @@ public final class WindowFit {
 	 * The minimum size of the content (lists and text areas can shrink, fixed texts and buttons cannot), with the frame of the window around it
 	 */
 	static Dimension getNeededSize(Window window) {
-		java.awt.Container content = ((RootPaneContainer) window).getContentPane();
-		Dimension minimum = content.getMinimumSize();
+		Container content = ((RootPaneContainer) window).getContentPane();
+		Dimension minimum = measure(content);
 		Insets frame = window.getInsets();
 
 		// the content pane is not all of the window: title bar of the look and feel, menu bar
@@ -96,6 +97,16 @@ public final class WindowFit {
 		int extraHeight = inner.height > 0 ? outer.height - inner.height : frame.top + frame.bottom;
 
 		return new Dimension(minimum.width + extraWidth, minimum.height + extraHeight);
+	}
+
+	static Dimension measure(Container content) {
+		// from the start, because what MigLayout remembers depends on the current size
+		content.invalidate();
+		Dimension minimum = content.getMinimumSize();
+
+		// it moves the components to measure them, and nothing else may put them back
+		content.validate();
+		return minimum;
 	}
 
 	private static Rectangle getScreenBounds(Window window) {
