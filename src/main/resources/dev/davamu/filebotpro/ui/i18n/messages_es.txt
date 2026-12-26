@@ -1211,6 +1211,21 @@ Atajo
 Number key that applies this preset in the Rename panel
 Tecla numérica que aplica este preset en el panel Renombrar
 
+Name:
+Nombre:
+
+Duplicate
+Duplicar
+
+The preset needs a name
+El preset necesita un nombre
+
+The name of a preset has %d characters at most
+El nombre de un preset tiene %d caracteres como máximo
+
+There is another preset with this name: %s
+Hay otro preset con este nombre: %s
+
 Output Folder:
 Carpeta de destino:
 

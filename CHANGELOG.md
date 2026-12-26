@@ -24,6 +24,7 @@ All notable changes to FileBot Pro.
 - **Preferences** › **Appearance** › **Size of the interface** makes everything smaller or larger, from 90 % to 200 %.
 - Files that are replaced while renaming can be kept in a folder: **Preferences** › **General**, or `--def trash=folder`.
 - Presets have an **Output Folder**, also for watched folders. The title of **New Names** shows it.
+- Presets can be renamed and duplicated in their editor.
 
 ### Changed
 

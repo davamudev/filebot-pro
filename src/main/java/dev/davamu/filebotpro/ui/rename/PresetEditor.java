@@ -9,6 +9,7 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 import java.awt.Window;
 import java.io.File;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Level;
 
 import javax.swing.Action;
@@ -43,6 +44,7 @@ import dev.davamu.filebotpro.ui.HeaderPanel;
 import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
+import dev.davamu.filebotpro.util.ui.LazyDocumentListener;
 import dev.davamu.filebotpro.web.Datasource;
 import dev.davamu.filebotpro.web.EpisodeListProvider;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
@@ -52,12 +54,17 @@ import net.miginfocom.swing.MigLayout;
 public class PresetEditor extends JDialog {
 
 	enum Result {
-		SET, DELETE, CANCEL;
+		SET, DELETE, DUPLICATE, CANCEL;
 	}
 
 	private Result result = Result.CANCEL;
 
 	private HeaderPanel presetNameHeader;
+	private JTextField nameInput;
+
+	// names of the other presets
+	private Set<String> otherNames = Set.of();
+
 	private JTextField pathInput;
 	private RSyntaxTextArea filterEditor;
 	private RSyntaxTextArea formatEditor;
@@ -88,6 +95,8 @@ public class PresetEditor extends JDialog {
 		JComponent c = (JComponent) getContentPane();
 
 		presetNameHeader = new HeaderPanel();
+		nameInput = new JTextField(40);
+		nameInput.getDocument().addDocumentListener(new LazyDocumentListener(0, evt -> presetNameHeader.getTitleLabel().setText(nameInput.getText().trim())));
 
 		inheritRadio = new JRadioButton("<html><nobr>Use <b>Original Files</b> selection</nobr></html>");
 		selectRadio = new JRadioButton("<html><nobr>Do <b>Select</b> files</nobr></html>");
@@ -152,11 +161,14 @@ public class PresetEditor extends JDialog {
 
 		c.setLayout(new MigLayout("insets dialog, hidemode 3, nogrid, fill"));
 		c.add(presetNameHeader, "wmin 150, hmin 75, growx, dock north");
+		c.add(new JLabel("Name:"), "gap indent");
+		c.add(nameInput, "growx, gap rel, gapright indent, wrap unrel");
 		c.add(inputGroup, "growx, wrap");
 		c.add(formatGroup, "growx, wrap");
 		c.add(searchGroup, "growx, wrap push");
 		c.add(accent(new JButton(ok)), "tag apply");
 		c.add(new JButton(delete), "tag cancel");
+		c.add(new JButton(duplicate), "tag left");
 
 		ButtonGroup inputButtonGroup = new ButtonGroup();
 		inputButtonGroup.add(inheritRadio);
@@ -166,7 +178,7 @@ public class PresetEditor extends JDialog {
 		providerCombo.addItemListener((evt) -> updateComponentStates());
 		updateComponentStates();
 
-		setSize(WindowFit.scale(730, 640));
+		setSize(WindowFit.scale(730, 670));
 
 		// add helpful tooltips
 		filterEditor.setToolTipText(FILE_FILTER_TOOLTIP);
@@ -182,8 +194,14 @@ public class PresetEditor extends JDialog {
 		matchModeCombo.setEnabled(ds instanceof EpisodeListProvider || ds instanceof MovieIdentificationService);
 	}
 
-	public void setPreset(Preset p) {
+	/**
+	 * @param otherNames
+	 *            names of the other presets, which cannot be used again
+	 */
+	public void setPreset(Preset p, Set<String> otherNames) {
+		this.otherNames = otherNames;
 		presetNameHeader.getTitleLabel().setText(p.getName());
+		nameInput.setText(p.getName());
 		pathInput.setText(p.getInputFolder() == null ? "" : p.getInputFolder().getPath());
 		filterEditor.setText(p.getIncludeFilter() == null ? "" : p.getIncludeFilter().getExpressionFilter().getExpression());
 		formatEditor.setText(p.getFormat() == null ? "" : p.getFormat().getExpression());
@@ -210,7 +228,7 @@ public class PresetEditor extends JDialog {
 	}
 
 	public Preset getPreset() throws Exception {
-		String name = presetNameHeader.getTitleLabel().getText();
+		String name = checkName(nameInput.getText(), otherNames);
 		File path = inheritRadio.isSelected() ? null : new File(pathInput.getText());
 		ExpressionFilter includes = inheritRadio.isSelected() ? null : new ExpressionFilter(filterEditor.getText());
 		ExpressionFileFormat format = formatEditor.getText().trim().isEmpty() ? null : new ExpressionFileFormat(formatEditor.getText());
@@ -235,6 +253,23 @@ public class PresetEditor extends JDialog {
 		}
 
 		return new Preset(name, path, includes, format, database, sortOrder, matchMode, language, action).withShortcut(shortcut).withFileOrder(fileOrder).withOutputFolder(outputFolder);
+	}
+
+	/**
+	 * Presets are found by their name, also in the command line, where upper and lower case make no difference
+	 */
+	static String checkName(String name, Set<String> otherNames) {
+		name = name.trim();
+		if (name.isEmpty()) {
+			throw new IllegalArgumentException("The preset needs a name");
+		}
+		if (name.length() > Preset.MAX_NAME_LENGTH) {
+			throw new IllegalArgumentException(String.format("The name of a preset has %d characters at most", Preset.MAX_NAME_LENGTH));
+		}
+		if (otherNames.stream().anyMatch(name::equalsIgnoreCase)) {
+			throw new IllegalArgumentException(String.format("There is another preset with this name: %s", name));
+		}
+		return name;
 	}
 
 	private JPanel createGroupPanel(String title) {
@@ -398,6 +433,17 @@ public class PresetEditor extends JDialog {
 				result = Result.SET;
 				setVisible(false);
 			}
+		} catch (Exception e) {
+			log.log(Level.WARNING, "Invalid preset settings: " + e.getMessage(), e);
+		}
+	});
+
+	private final Action duplicate = newAction("Duplicate", ResourceManager.getIcon("script.add"), evt -> {
+		try {
+			// with the changes that have been made so far
+			getPreset();
+			result = Result.DUPLICATE;
+			setVisible(false);
 		} catch (Exception e) {
 			log.log(Level.WARNING, "Invalid preset settings: " + e.getMessage(), e);
 		}

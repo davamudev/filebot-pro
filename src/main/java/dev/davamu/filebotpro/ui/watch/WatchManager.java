@@ -200,6 +200,23 @@ public class WatchManager {
 	}
 
 	/**
+	 * A preset that has been edited: its folder may be another one, and it is still watched if it has another name
+	 */
+	public synchronized void update(String from, String to) {
+		boolean enabled = isWatched(from);
+		String mode = modes.get(from);
+		if (!from.equals(to)) {
+			forget(from);
+			if (mode != null) {
+				modes.put(to, mode);
+			}
+		}
+		if (enabled) {
+			setWatched(to, true);
+		}
+	}
+
+	/**
 	 * A preset that has been deleted: another one with the same name is not watched because of it
 	 */
 	public synchronized void forget(String name) {

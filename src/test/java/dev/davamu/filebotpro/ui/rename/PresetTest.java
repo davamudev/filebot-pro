@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,32 @@ public class PresetTest {
 			presets.remove("Test");
 		}
 		assertNull(new Preset("Test", null, null, null, null, null, null, null, null).withOutputFolder(" ").getOutputFolder());
+	}
+
+	@Test
+	public void copies() {
+		Preset preset = new Preset("Movies", new File("/media"), null, null, null, null, null, null, StandardRenameAction.COPY).withShortcut("1").withFileOrder("size").withOutputFolder("/library");
+		Preset copy = preset.duplicate(Set.of("Movies", "movies (2)"));
+		assertEquals("Movies (3)", copy.getName());
+		assertEquals("Movies (4)", copy.duplicate(Set.of("Movies", "Movies (2)", "Movies (3)")).getName());
+		assertEquals(preset.getInputFolder(), copy.getInputFolder());
+		assertEquals(StandardRenameAction.COPY, copy.getRenameAction());
+		assertEquals("size", copy.getFileOrderValue());
+		assertEquals("/library", copy.outputFolder);
+
+		// a number key only has one preset
+		assertEquals(0, copy.getShortcut());
+
+		String name = "x".repeat(Preset.MAX_NAME_LENGTH);
+		assertEquals(name.length(), new Preset(name, null, null, null, null, null, null, null, null).duplicate(Set.of(name)).getName().length());
+	}
+
+	@Test
+	public void names() {
+		assertEquals("My Movies", PresetEditor.checkName(" My Movies ", Set.of("Movies")));
+		for (String name : List.of("", " ", "movies", "x".repeat(81))) {
+			assertThrows(IllegalArgumentException.class, () -> PresetEditor.checkName(name, Set.of("Movies")));
+		}
 	}
 
 	@Test

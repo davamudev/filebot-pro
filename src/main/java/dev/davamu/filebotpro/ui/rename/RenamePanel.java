@@ -1547,19 +1547,32 @@ public class RenamePanel extends JComponent {
 
 	private void showPresetEditor(Preset preset, Window owner) {
 		try {
+			String name = preset.getName();
+			Set<String> otherNames = new HashSet<String>(persistentPresets.keySet());
+			otherNames.remove(name);
+
 			PresetEditor presetEditor = new PresetEditor(owner);
-			presetEditor.setPreset(preset);
+			presetEditor.setPreset(preset, otherNames);
 
 			setOffsetLocation(presetEditor);
 			presetEditor.setVisible(true);
 
 			switch (presetEditor.getResult()) {
 			case SET:
-				persistentPresets.put(preset.getName(), presetEditor.getPreset());
+				Preset changed = presetEditor.getPreset();
+				persistentPresets.put(changed.getName(), changed);
+				if (!changed.getName().equals(name) && persistentPresets.containsKey(name)) {
+					persistentPresets.remove(name);
+				}
+				WatchManager.getInstance().update(name, changed.getName());
+				break;
+			case DUPLICATE:
+				// it is stored when it is saved
+				showPresetEditor(presetEditor.getPreset().duplicate(persistentPresets.keySet()), owner);
 				break;
 			case DELETE:
-				persistentPresets.remove(preset.getName());
-				WatchManager.getInstance().forget(preset.getName());
+				persistentPresets.remove(name);
+				WatchManager.getInstance().forget(name);
 				break;
 			case CANCEL:
 				break;

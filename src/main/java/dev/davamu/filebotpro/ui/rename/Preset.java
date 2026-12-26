@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.prefs.Preferences;
 import java.util.stream.Stream;
@@ -112,6 +113,30 @@ public class Preset {
 
 	public String getName() {
 		return name;
+	}
+
+	/**
+	 * @return a copy with a name of its own, e.g. Movies (2), and without the number key of this one
+	 */
+	Preset duplicate(Set<String> names) {
+		String title = name.replaceFirst(" \\(\\d+\\)$", "");
+		Preset copy = new Preset(null, null, null, null, null, null, null, null, null);
+		for (int i = 2; copy.name == null || names.stream().anyMatch(copy.name::equalsIgnoreCase); i++) {
+			String number = " (" + i + ")";
+			copy.name = title.substring(0, Math.min(title.length(), MAX_NAME_LENGTH - number.length())) + number;
+		}
+		copy.path = path;
+		copy.includes = includes;
+		copy.format = format;
+		copy.database = database;
+		copy.sortOrder = sortOrder;
+		copy.matchMode = matchMode;
+		copy.language = language;
+		copy.action = action;
+		copy.shortcut = getShortcut() > 0 ? null : shortcut;
+		copy.fileOrder = fileOrder;
+		copy.outputFolder = outputFolder;
+		return copy;
 	}
 
 	public File getInputFolder() {
