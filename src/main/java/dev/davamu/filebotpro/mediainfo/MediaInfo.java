@@ -9,15 +9,20 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.lang.ref.Cleaner;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import com.sun.jna.Platform;
@@ -206,12 +211,24 @@ public class MediaInfo implements MediaCharacteristics {
 
 	@Override
 	public Instant getCreationTime() {
-		String d = get(StreamKind.General, 0, "Encoded_Date");
-		if (d.isEmpty()) {
+		return parseDate(get(StreamKind.General, 0, "Encoded_Date"));
+	}
+
+	// e.g. 2008-01-08 19:54:39 UTC, or UTC 2008-01-08 19:54:39 in older versions of MediaInfo
+	private static final Pattern DATE = Pattern.compile("(?:UTC )?(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2}:\\d{2})");
+
+	static Instant parseDate(String value) {
+		Matcher m = DATE.matcher(value);
+		if (!m.lookingAt()) {
 			return null;
 		}
-		// e.g. UTC 2008-01-08 19:54:39
-		return ZonedDateTime.parse(d, DateTimeFormatter.ofPattern("zzz uuuu-MM-dd HH:mm:ss")).toInstant();
+		try {
+			Instant time = LocalDateTime.parse(m.group(1) + "T" + m.group(2)).atZone(value.contains("UTC") ? ZoneOffset.UTC : ZoneId.systemDefault()).toInstant();
+			// a file without a date says 1904 or 1970
+			return time.isAfter(Instant.EPOCH.plus(365, ChronoUnit.DAYS)) ? time : null;
+		} catch (DateTimeException e) {
+			return null;
+		}
 	}
 
 	public Map<StreamKind, List<Map<String, String>>> snapshot() {

@@ -1457,7 +1457,8 @@ public class MediaBindingBean {
 
 	@Define("encodedDate")
 	public SimpleDate getEncodedDate() {
-		return new SimpleDate(getMediaInfo().getCreationTime().toEpochMilli());
+		Instant time = getMediaInfo().getCreationTime();
+		return time == null ? null : new SimpleDate(time.toEpochMilli());
 	}
 
 	@Define("today")
