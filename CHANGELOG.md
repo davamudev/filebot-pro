@@ -61,6 +61,7 @@ All notable changes to FileBot Pro.
 - Filter panel: the thumbnails in the Attributes tab have their own name instead of a second "Date".
 - Rename panel: anime matched by absolute episode number is no longer shaded in red.
 - Rename panel: the action (e.g. Copy or Hardlink) and the extension mode are kept when the application starts again.
+- `fn:miss` lists missing episodes again instead of stopping with an error.
 
 ## [1.5.0] - 2026-11-26
 
