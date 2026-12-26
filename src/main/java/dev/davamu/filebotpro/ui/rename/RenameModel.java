@@ -9,11 +9,9 @@ import static dev.davamu.filebotpro.util.FileUtilities.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.util.AbstractMap;
-import java.util.AbstractSet;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +21,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
 import javax.swing.SwingWorker;
@@ -31,6 +30,7 @@ import javax.swing.SwingWorker.StateValue;
 import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.TransformedList;
 import ca.odell.glazedlists.event.ListEvent;
+import dev.davamu.filebotpro.format.MatchContext;
 import dev.davamu.filebotpro.format.SubtitleNames;
 import dev.davamu.filebotpro.media.MovieNameCheck;
 import dev.davamu.filebotpro.media.SubtitleFolders;
@@ -167,6 +167,7 @@ public class RenameModel extends MatchModel<Object, File> {
 
 	public Map<File, File> getRenameMap() {
 		Map<File, File> map = new LinkedHashMap<File, File>();
+		Map<File, Object> matches = new HashMap<File, Object>();
 
 		for (int i = 0; i < names.size(); i++) {
 			if (hasComplement(i)) {
@@ -198,17 +199,19 @@ public class RenameModel extends MatchModel<Object, File> {
 				// next to the video, and not in the Subs folder
 				File target = new File(destination.toString());
 				File video = SubtitleFolders.getVideo(source, task.getMatch().getValue());
-				if (video != null && !target.isAbsolute()) {
-					target = new File(video.getParentFile(), target.getPath());
+				if (video != null) {
+					target = resolve(video, target);
 				}
 
 				// insert mapping
 				if (map.put(source, target) != null) {
 					throw new IllegalStateException("Duplicate source file: " + source.getName());
 				}
+				matches.put(source, task.getMatch().getValue());
 			}
 		}
 
+		SubtitleNames.setNumbers(map, matches::get);
 		return map;
 	}
 
@@ -239,32 +242,37 @@ public class RenameModel extends MatchModel<Object, File> {
 			return emptyMap();
 		}
 
-		// provide matches context on demand
-		return new AbstractMap<File, Object>() {
+		// the matches at the time when the name is formatted
+		return MatchContext.of(this::getContext);
+	}
 
-			@Override
-			public Set<Entry<File, Object>> entrySet() {
-				// many formats look at all files for each file, so this has to be fast
-				List<Entry<File, Object>> context = new ArrayList<Entry<File, Object>>();
-				for (Match<Object, File> it : matches()) {
-					if (it.getValue() != null && it.getCandidate() != null) {
-						context.add(new SimpleImmutableEntry<File, Object>(it.getCandidate(), it.getValue()));
-					}
+	// goes up when a file or a match changes
+	private final AtomicInteger revision = new AtomicInteger();
+
+	private record Context(int revision, MatchContext matches) {
+	}
+
+	private volatile Context currentContext;
+
+	{
+		values().addListEventListener(evt -> revision.incrementAndGet());
+		candidates().addListEventListener(evt -> revision.incrementAndGet());
+	}
+
+	private MatchContext getContext() {
+		int current = revision.get();
+		Context context = currentContext;
+		if (context == null || context.revision != current) {
+			Map<File, Object> map = new LinkedHashMap<File, Object>();
+			for (Match<Object, File> it : matches()) {
+				if (it.getValue() != null && it.getCandidate() != null) {
+					map.putIfAbsent(it.getCandidate(), it.getValue());
 				}
-				return new AbstractSet<Entry<File, Object>>() {
-
-					@Override
-					public Iterator<Entry<File, Object>> iterator() {
-						return context.iterator();
-					}
-
-					@Override
-					public int size() {
-						return context.size();
-					}
-				};
 			}
-		};
+			context = new Context(current, new MatchContext(map));
+			currentContext = context;
+		}
+		return context.matches;
 	}
 
 	private class FormattedFutureEventList extends TransformedList<Object, FormattedFuture> {
@@ -318,6 +326,7 @@ public class RenameModel extends MatchModel<Object, File> {
 
 		@Override
 		public void listChanged(ListEvent<Object> listChanges) {
+			revision.incrementAndGet();
 			updates.beginEvent(true);
 
 			while (listChanges.next()) {
@@ -454,7 +463,9 @@ public class RenameModel extends MatchModel<Object, File> {
 		protected String doInBackground() throws Exception {
 			probability = getMatchProbability(match);
 			String name = formatter.format(match, extension, context).trim();
-			return SubtitleNames.addTags(match.getCandidate(), match.getValue(), name, context, other -> formatter.format(new Match<Object, File>(match.getValue(), other), extension, context).trim());
+			return SubtitleNames.addTags(match.getCandidate(), match.getValue(), name, context, null, other -> {
+				return MatchContext.getName(context, other, List.of(formatter, extension), it -> formatter.format(new Match<Object, File>(match.getValue(), it), extension, context).trim());
+			});
 		}
 
 		@Override

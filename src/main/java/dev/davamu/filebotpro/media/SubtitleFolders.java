@@ -12,6 +12,7 @@ import static dev.davamu.filebotpro.util.FileUtilities.*;
 
 import java.io.File;
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -68,16 +69,79 @@ public final class SubtitleFolders {
 		}
 
 		// all videos that are there, also those that are not going to be renamed
-		List<File> videos = getChildren(folder, f -> VIDEO_FILES.accept(f) && f.isFile() && !f.isHidden() && !getClutterFileFilter().accept(f));
+		Content content = getContent(folder);
 
 		// Subs/Firefly.S01E01/2_English.srt
 		File parent = subtitle.getParentFile();
 		if (!isSubtitleFolder(parent)) {
-			return videos.stream().filter(f -> getName(f).equalsIgnoreCase(parent.getName())).findFirst().orElse(null);
+			return content.videos.get(parent.getName().toLowerCase());
 		}
 
-		// Subs/Firefly.S01E01.eng.srt or else Subs/2_English.srt
-		return videos.stream().filter(f -> isDerived(subtitle, f)).max(comparingInt(f -> getName(f).length())).orElseGet(() -> videos.size() == 1 && isTrack(subtitle) ? videos.get(0) : null);
+		// Subs/Firefly.S01E01.eng.srt
+		String name = getBaseName(subtitle).toLowerCase();
+		for (int i = name.length(); i > 0; i--) {
+			if (i == name.length() || !Character.isLetterOrDigit(name.charAt(i))) {
+				File video = content.videos.get(name.substring(0, i));
+				if (video != null) {
+					return video;
+				}
+			}
+		}
+
+		// Subs/2_English.srt
+		return content.videoCount == 1 && isTrack(subtitle) ? content.videos.values().iterator().next() : null;
+	}
+
+	/**
+	 * What matters in a folder
+	 *
+	 * @param videos
+	 *            by name, in lower case
+	 * @param folders
+	 *            Subs folders, and the folders in a Subs folder
+	 */
+	private record Content(Map<String, File> videos, int videoCount, List<File> subtitles, List<File> folders) {
+	}
+
+	// a few folders are looked up many times for each subtitle, which takes minutes on a network drive if they are read every time
+	private static final Cache<List<Object>, Content> contents = Caffeine.newBuilder().expireAfterWrite(20, TimeUnit.SECONDS).maximumSize(1000).build();
+
+	private static Content getContent(File folder) {
+		long lastModified = folder.lastModified();
+
+		if (isRecent(lastModified)) {
+			return readContent(folder);
+		}
+		return contents.get(List.of(folder, lastModified), k -> readContent(folder));
+	}
+
+	/**
+	 * A folder that has just changed may change again without another time
+	 */
+	private static boolean isRecent(long lastModified) {
+		return Math.abs(System.currentTimeMillis() - lastModified) < 2000;
+	}
+
+	private static Content readContent(File folder) {
+		Map<String, File> videos = new LinkedHashMap<String, File>();
+		List<File> subtitles = new ArrayList<File>(), folders = new ArrayList<File>();
+		int videoCount = 0;
+
+		// the name first, because each question about a file takes a while on a network drive
+		boolean tracks = isSubtitleFolder(folder);
+		for (File f : getChildren(folder, null, HUMAN_NAME_ORDER)) {
+			if (SUBTITLE_FILES.accept(f)) {
+				subtitles.add(f);
+			} else if (VIDEO_FILES.accept(f)) {
+				if (f.isFile() && !f.isHidden() && !getClutterFileFilter().accept(f)) {
+					videos.putIfAbsent(getBaseName(f).toLowerCase(), f);
+					videoCount++;
+				}
+			} else if ((tracks || isSubtitleFolder(f)) && f.isDirectory()) {
+				folders.add(f);
+			}
+		}
+		return new Content(videos, videoCount, subtitles, folders);
 	}
 
 	/**
@@ -92,8 +156,16 @@ public final class SubtitleFolders {
 	 * @return true for a file in a subtitle folder if its name only tells what kind of subtitle it is (e.g. 2_English), so that it is neither an episode nor a movie
 	 */
 	public static boolean isTrack(File subtitle) {
-		return SUBTITLE_FILES.accept(subtitle) && getVideoFolder(subtitle) != null && parse(getName(subtitle)) != null;
+		File folder = SUBTITLE_FILES.accept(subtitle) ? getVideoFolder(subtitle) : null;
+		if (folder == null || parse(getBaseName(subtitle)) == null) {
+			return false;
+		}
+
+		// Subs/01.ass is the subtitle of an episode if there are several
+		return !EPISODE_NUMBER.matcher(getBaseName(subtitle)).matches() || !isSubtitleFolder(subtitle.getParentFile()) || getContent(folder).videoCount < 2;
 	}
+
+	private static final Pattern EPISODE_NUMBER = compile("\\d{1,3}");
 
 	/**
 	 * Subtitles of the given files that are in a subtitle folder, with the video that they belong to, or null if they have to stay where they are because their video is not known
@@ -119,39 +191,89 @@ public final class SubtitleFolders {
 		if (!Settings.useSubtitleFolders() || video.getParentFile() == null) {
 			return emptyList();
 		}
-		return getChildren(video.getParentFile(), f -> f.isDirectory() && isSubtitleFolder(f)).stream().flatMap(folder -> {
-			return Stream.concat(Stream.of(folder), getChildren(folder, f -> f.isDirectory() && f.getName().equalsIgnoreCase(getName(video))).stream());
-		}).flatMap(folder -> getChildren(folder, SUBTITLE_FILES, HUMAN_NAME_ORDER).stream()).filter(f -> video.equals(getVideo(f))).collect(toList());
+		return getFolders(video).stream().flatMap(f -> getContent(f).subtitles.stream()).filter(f -> video.equals(getVideo(f))).collect(toList());
+	}
+
+	/**
+	 * The subtitle folders next to the video, and the folders in there that have the name of the video
+	 */
+	private static List<File> getFolders(File video) {
+		String name = getBaseName(video);
+		return getContent(video.getParentFile()).folders.stream().flatMap(folder -> {
+			return Stream.concat(Stream.of(folder), getContent(folder).folders.stream().filter(f -> f.getName().equalsIgnoreCase(name)));
+		}).collect(toList());
 	}
 
 	/**
 	 * What is added to the name of the video, e.g. .eng, .eng.2, .eng.forced or .eng.SDH. It is different for each subtitle of a video, whether the others are renamed as well or not.
 	 */
 	public static String getTags(File subtitle, File video) {
-		String tag = getTag(subtitle), extension = getExtension(subtitle);
+		// as long as nothing changes in these folders
+		List<Object> key = new ArrayList<Object>(List.of(video, video.getParentFile().lastModified(), String.valueOf(System.getProperty(SubtitleNaming.SDH_TAG))));
+		getFolders(video).forEach(f -> key.add(f.lastModified()));
 
-		// names of the subtitles that are next to the video
-		Set<String> taken = getChildren(video.getParentFile(), SUBTITLE_FILES).stream().filter(f -> isDerived(f, video) && extension.equalsIgnoreCase(getExtension(f))).map(f -> getTag(f).toLowerCase()).collect(toSet());
+		Map<File, String> tags = key.stream().anyMatch(it -> it instanceof Long && isRecent((Long) it)) ? findTags(video) : videoTags.get(key, k -> findTags(video));
+		return tags.getOrDefault(subtitle, getTag(subtitle));
+	}
 
-		List<File> tracks = getSubtitles(video).stream().filter(f -> extension.equalsIgnoreCase(getExtension(f)) && tag.equalsIgnoreCase(getTag(f))).collect(toList());
+	private static final Cache<List<Object>, Map<File, String>> videoTags = Caffeine.newBuilder().expireAfterWrite(20, TimeUnit.SECONDS).maximumSize(1000).build();
 
-		// the first one is the one that is shown: not a much shorter one, which is likely to be a forced subtitle that does not say so
-		long longest = tracks.stream().mapToLong(SubtitleFolders::getLength).max().orElse(0);
-		tracks.sort(comparing(f -> getLength(f) * 4 < longest));
-
-		int number = taken.contains(tag.toLowerCase()) ? 2 : 1;
-		for (File track : tracks) {
-			if (track.equals(subtitle)) {
-				break;
+	private static Map<File, String> findTags(File video) {
+		// the subtitles that are next to the video, by what their name has as well, e.g. .eng.2
+		Map<String, File> names = new HashMap<String, File>();
+		String videoName = getBaseName(video).toLowerCase();
+		for (File f : getContent(video.getParentFile()).subtitles) {
+			String name = getBaseName(f).toLowerCase();
+			if (name.startsWith(videoName) && (name.length() == videoName.length() || !Character.isLetterOrDigit(name.charAt(videoName.length())))) {
+				names.putIfAbsent(getKey(f, name.substring(videoName.length())), f);
+				names.putIfAbsent(getKey(f, getTag(f)), f);
 			}
-			number++;
 		}
-		return number == 1 ? tag : tag + '.' + number;
+
+		// the subtitles in the subtitle folders that would have the same name
+		Map<String, List<File>> tracks = new LinkedHashMap<String, List<File>>();
+		for (File f : getSubtitles(video)) {
+			tracks.computeIfAbsent(getKey(f, getTag(f)), k -> new ArrayList<File>(1)).add(f);
+		}
+
+		Map<File, String> tags = new HashMap<File, String>();
+		tracks.forEach((key, files) -> {
+			// the first one is the one that is shown: not a much shorter one, which is likely to be a forced subtitle that does not say so
+			if (files.size() > 1) {
+				Map<File, Long> length = files.stream().collect(toMap(f -> f, SubtitleFolders::getLength));
+				long longest = max(length.values());
+				files.sort(comparing(f -> length.get(f) * 4 < longest));
+			}
+
+			for (File file : files) {
+				String tag = getTag(file), name = tag;
+				for (int i = 2; names.containsKey(getKey(file, name)); i++) {
+					// it has been copied to the video before
+					File other = names.get(getKey(file, name));
+					if (!tags.containsKey(other) && equalsFileContent(other, file)) {
+						break;
+					}
+					name = tag + '.' + i;
+				}
+				names.putIfAbsent(getKey(file, name), file);
+				tags.put(file, name);
+			}
+		});
+		return tags;
+	}
+
+	private static String getKey(File file, String tag) {
+		return tag.toLowerCase() + '/' + String.valueOf(getExtension(file.getName())).toLowerCase();
+	}
+
+	private static String getBaseName(File file) {
+		// does not have to ask the file system whether it is a folder
+		return getNameWithoutExtension(file.getName());
 	}
 
 	// an .idx file is small, and the subtitles are in the .sub file with the same name
 	private static long getLength(File file) {
-		return "idx".equalsIgnoreCase(getExtension(file)) ? new File(file.getParentFile(), getName(file) + ".sub").length() : file.length();
+		return "idx".equalsIgnoreCase(getExtension(file.getName())) ? new File(file.getParentFile(), getBaseName(file) + ".sub").length() : file.length();
 	}
 
 	private static String getTag(File file) {
@@ -182,7 +304,7 @@ public final class SubtitleFolders {
 	 * What the name of a subtitle tells, or else its text
 	 */
 	public static Track getTrack(File file) {
-		String name = getName(file);
+		String name = getBaseName(file);
 		Track track = parse(name);
 		if (track == null) {
 			// Subs/Firefly.S01E01.eng.forced.srt

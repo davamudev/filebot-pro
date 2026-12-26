@@ -110,6 +110,23 @@ public class RenameModelTest {
 	}
 
 	@Test
+	public void subtitlesInTheSameLanguage(@TempDir Path folder) throws Exception {
+		Files.createDirectories(folder.resolve("Subs"));
+		File video = Files.createFile(folder.resolve("The.Matrix.1999.mkv")).toFile(), first = Files.createFile(folder.resolve("Subs/2_English.srt")).toFile(), second = Files.createFile(folder.resolve("Subs/3_English.srt")).toFile();
+		model.useFormatter(Movie.class, new ExpressionFormatter("{ny}{'.'+lang.ISO2}", null, Movie.class));
+		Movie matrix = new Movie("The Matrix", 1999);
+		add(matrix, video);
+		add(matrix.clone(), first);
+		add(matrix.clone(), second);
+		for (int i = 0; i < 3; i++) {
+			model.names().get(i).get(10, TimeUnit.SECONDS);
+		}
+
+		// as in the command line, none of them is left behind
+		assertEquals(Map.of(video, new File("The Matrix (1999).mkv"), first, new File(folder.toFile(), "The Matrix (1999).en.srt"), second, new File(folder.toFile(), "The Matrix (1999).en.2.srt")), model.getRenameMap());
+	}
+
+	@Test
 	public void episodesThatTheUserHasPicked() throws Exception {
 		File one = new File("/media/TV/Firefly S01E01.mkv"), wrong = new File("/media/TV/Firefly S01E30.mkv"), first = new File("/media/TV/first.mkv"), second = new File("/media/TV/second.mkv");
 		add(new Episode("Firefly", 1, 1, "Serenity"), one);

@@ -65,6 +65,7 @@ import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.format.ExpressionFilter;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.format.ExpressionMapper;
+import dev.davamu.filebotpro.format.MatchContext;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.format.SubtitleNames;
 import dev.davamu.filebotpro.hash.HashType;
@@ -734,7 +735,7 @@ public class CmdlineOperations implements CmdlineInterface {
 	}
 
 	private Map<File, Object> getContext(List<Match<File, ?>> matches) {
-		return unmodifiableMap(matches.stream().collect(toMap(it -> it.getValue(), it -> (Object) it.getCandidate(), (a, b) -> a, LinkedHashMap::new)));
+		return new MatchContext(matches.stream().collect(toMap(it -> it.getValue(), it -> (Object) it.getCandidate(), (a, b) -> a, LinkedHashMap::new)));
 	}
 
 	private static String getDefaultName(Object object, File file, Map<File, Object> context) {
@@ -784,43 +785,22 @@ public class CmdlineOperations implements CmdlineInterface {
 		Map<File, File> renameMap = new LinkedHashMap<File, File>();
 		Map<File, Object> context = getContext(matches);
 
-		// subtitles that would replace each other if they had the same name
-		Set<File> subtitles = new LinkedHashSet<File>();
-
 		for (Match<File, ?> match : matches) {
 			File file = match.getValue();
 			Object object = match.getCandidate();
-			String newName = getNewName(object, file, context, format), destinationPath = SubtitleNames.addTags(file, object, newName, context, other -> getNewName(object, other, context, format));
+			SubtitleNames.NameFormat names = other -> MatchContext.getName(context, other, "", it -> getNewName(object, it, context, format));
+			String destinationPath = SubtitleNames.addTags(file, object, names.format(file), context, outputDir, names);
 
 			File destination = getDestinationFile(file, destinationPath, outputDir);
 			File video = SubtitleFolders.getVideo(file, object);
 			if (video != null) {
 				// next to the video, and not in the Subs folder
-				if (!destination.isAbsolute()) {
-					destination = new File(video.getParentFile(), destination.getPath());
-				}
-			}
-			if (video != null || !destinationPath.equals(newName)) {
-				subtitles.add(file);
+				destination = resolve(video, destination);
 			}
 			renameMap.put(file, destination);
 		}
 
-		// formats that only tell the language, e.g. {n}.{lang.ISO2}, give two English subtitles the same name
-		Set<File> destinations = new TreeSet<File>(CASE_INSENSITIVE_PATH_ORDER);
-		renameMap.forEach((file, destination) -> {
-			if (!subtitles.contains(file)) {
-				destinations.add(destination);
-			}
-		});
-		for (File file : subtitles) {
-			File destination = renameMap.get(file), unique = destination;
-			for (int i = 2; !destinations.add(unique); i++) {
-				unique = new File(destination.getParentFile(), getName(destination) + '.' + i + '.' + getExtension(destination));
-			}
-			renameMap.put(file, unique);
-		}
-
+		SubtitleNames.setNumbers(renameMap, context::get);
 		return renameMap;
 	}
 

@@ -83,6 +83,19 @@ public class RenameSeriesTest {
 	}
 
 	@Test
+	public void namesAreOnlyTheSameInTheSameFolder() throws Exception {
+		// two copies of an episode that have their name already
+		String[] files = { "A/Firefly - 1x01 - Title 1.eng.srt", "A/Firefly - 1x01 - Title 1.mkv", "B/Firefly - 1x01 - Title 1.eng.srt", "B/Firefly - 1x01 - Title 1.mkv" };
+		assertEquals(Stream.of(files).map(it -> it + " = " + it).collect(toList()), rename(true, "{n} - {sxe} - {t}{subt}", files));
+		assertEquals(Stream.of(files).map(it -> it.replace(".eng", "") + " = " + it).sorted().collect(toList()), rename(true, null, files).stream().sorted().collect(toList()));
+	}
+
+	@Test
+	public void subtitlesByEpisodeNumber() throws Exception {
+		assertEquals(List.of("Firefly - 1x01 - Title 1.mkv = Firefly - 01.mkv", "Firefly - 1x02 - Title 2.mkv = Firefly - 02.mkv", "Subs/Firefly - 1x01 - Title 1.ass = Subs/01.ass", "Subs/Firefly - 1x02 - Title 2.ass = Subs/02.ass"), rename(false, null, "Firefly - 01.mkv", "Firefly - 02.mkv", "Subs/01.ass", "Subs/02.ass"));
+	}
+
+	@Test
 	public void subtitlesWithTheirOwnEpisodeNumber() throws Exception {
 		assertEquals(List.of( //
 				"Firefly - 1x02 - Title 2.eng.srt = Subs/Firefly.S01E02.eng.srt", //
