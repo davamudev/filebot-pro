@@ -100,6 +100,26 @@ public class RenameMovieTest {
 		}
 	}
 
+	@Test
+	public void twoLibrariesWithTheSameMovie() throws Exception {
+		// both have the name of the movie already
+		String hd = "hd/Avatar (2009) 1080p/Avatar (2009)", uhd = "uhd/Avatar (2009) 2160p/Avatar (2009)";
+		for (ConflictAction action : List.of(ConflictAction.AUTO, ConflictAction.OVERRIDE)) {
+			assertEquals(List.of( //
+					action + "/Movies/Avatar (2009)/Avatar (2009) - 2160p.eng.srt = " + uhd + ".eng.srt", //
+					action + "/Movies/Avatar (2009)/Avatar (2009) - 2160p.mkv = " + uhd + ".mkv", //
+					action + "/Movies/Avatar (2009)/Avatar (2009).mkv = " + hd + ".mkv" //
+			), rename(folder.resolve(action.name()).toFile(), "{plex}", action, hd + ".mkv", uhd + ".mkv", uhd + ".eng.srt").stream().filter(it -> it.startsWith(action.name())).collect(toList()));
+		}
+	}
+
+	@Test
+	public void librariesKeepTheirNames() throws Exception {
+		// in place, so that they do not replace each other
+		String hd = "hd/Avatar (2009) 1080p/Avatar (2009).mkv", uhd = "uhd/Avatar (2009) 2160p/Avatar (2009).mkv";
+		assertEquals(List.of(hd + " = " + hd, uhd + " = " + uhd), rename(null, "{ny}", ConflictAction.AUTO, hd, uhd));
+	}
+
 	private static final String[] ALIEN = { "Alien/Alien.1979.mkv", "Alien/Subs/2_English.srt", "Alien/Subs/3_English(SDH).srt", "Alien/Subs/4_Latin American.spa.srt", "Alien/Subs/5_English.srt" };
 
 	@Test

@@ -18,6 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.davamu.filebotpro.Corpus;
 import dev.davamu.filebotpro.format.ExpressionFormat;
@@ -50,6 +51,50 @@ public class MovieVersionsTest {
 
 		Files.createFile(movies.resolve("avatar.extended.mkv"));
 		assertNull(MovieVersions.getEdition(new Movie("Avatar", 2009), avatar));
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "-", value = { //
+			// file | name of the movie | edition | resolution
+			"Avatar (2009) - 2160p | Avatar (2009) | - | 2160p", //
+			"Avatar (2009) - Extended | Avatar (2009) | Extended | -", //
+			"Avatar (2009) - Extended 2160p | Avatar (2009) | Extended | 2160p", //
+			"Avatar (2009) - Criterion | Avatar (2009) | Criterion | -", //
+			"Avatar (2009) - Fan Edit 1080p | Avatar (2009) | Fan Edit | 1080p", //
+			"Avatar (2009) - 4K Remaster | Avatar (2009) | 4K Remaster | -", //
+			"Avatar (2009) - 3D | Avatar (2009) | 3D | -", //
+			"Avatar (2009) - Castellano 1080p | Avatar (2009) | Castellano | 1080p", //
+			"Avatar (2009) - Criterion [CD1] | Avatar (2009) | Criterion | -", //
+			"Avatar (2009) [tmdbid-19995] - Criterion | Avatar (2009) [tmdbid-19995] | Criterion | -", //
+			"Avatar (2009) {tmdb-19995} - 1080p | Avatar (2009) {tmdb-19995} | - | 1080p" //
+	})
+	public void labels(String file, String name, String edition, String resolution) {
+		assertEquals(new MovieVersions.Label(name, edition, resolution), MovieVersions.getLabel(new Movie("Avatar", 2009), new File(file + ".mkv")));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "Avatar (2009)", "Avatar (2009) - Bluray-1080p", "Avatar (2009) - WEBDL-2160p Proper", "Avatar (2009) - 1080p BluRay x264", "Avatar (2009) - HDTV-720p", "Avatar (2009) - CD1", "Avatar (2009) - Part 2", "Avatar (2009) - Theatrical", "Avatar (2010) - Criterion", "Avatar - Criterion", "Avatar (2009)-trailer" })
+	public void notALabel(String file) {
+		assertNull(MovieVersions.getLabel(new Movie("Avatar", 2009), new File(file + ".mkv")));
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { //
+			// format | the only file that is renamed | other file in the folder | new name
+			"{plex} | Avatar (2009) - 2160p | Avatar (2009) | Avatar (2009)/Avatar (2009) - 2160p", //
+			"{plex} | Avatar (2009) - 2160p | Avatar (2009) - 1080p | Avatar (2009)/Avatar (2009) - 2160p", //
+			"{jellyfin} | Avatar (2009) - Extended 2160p | Avatar (2009) | Avatar (2009)/Avatar (2009) - Extended 2160p", //
+			"{jellyfin} | Avatar (2009) - Criterion | Avatar (2009) | Avatar (2009)/Avatar (2009) - Criterion", //
+			"{jellyfin.id} | Avatar (2009) [tmdbid-19995] - Criterion | Avatar (2009) [tmdbid-19995] | Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] - Criterion", //
+			// there is no other version
+			"{plex} | Avatar (2009) - 2160p | Titanic (1997) | Avatar (2009)/Avatar (2009)", //
+			"{jellyfin} | Avatar (2009) - Criterion | Avatar (2009)-trailer | Avatar (2009)/Avatar (2009)", //
+			"{plex} | Avatar (2009) - Bluray-1080p | Avatar (2009) | Avatar (2009)/Avatar (2009)" //
+	})
+	public void onlyOneVersionIsRenamed(String format, String file, String other, String name) throws Exception {
+		Files.createFile(folder.resolve(other + ".mkv"));
+		Files.createFile(folder.resolve(file + ".mkv"));
+		assertEquals(name, getNewNames(format, file + ".mkv"));
 	}
 
 	static Stream<Arguments> names() {
@@ -85,6 +130,7 @@ public class MovieVersionsTest {
 		System.setProperty(MovieVersion.EDITIONS, "versions");
 		try {
 			assertEquals("Avatar (2009)/Avatar (2009)", getNewNames("{plex}", "Avatar.2009.Extended.mkv"));
+			assertEquals("Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}", getNewNames("{plex}", "Avatar (2009) {edition-Extended}.mkv"));
 			assertEquals("Avatar (2009)/Avatar (2009) | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}", getNewNames("{plex}", "Avatar.2009.mkv | Avatar.2009.Extended.mkv"));
 			assertEquals("Avatar (2009)/Avatar (2009) - 1080p | Avatar (2009)/Avatar (2009) - 2160p", getNewNames("{plex}", "Avatar.2009.Extended.1080p.mkv | Avatar.2009.Extended.2160p.mkv"));
 		} finally {

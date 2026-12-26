@@ -34,8 +34,20 @@ public class MatchContext extends AbstractMap<File, Object> {
 	private record Item(int position, Entry<File, Object> entry) {
 	}
 
+	// files that do not keep the name of the movie, because another version gets it
+	private final Set<File> otherVersions;
+
 	public MatchContext(Map<File, Object> matches) {
+		this(matches, emptySet());
+	}
+
+	public MatchContext(Map<File, Object> matches, Set<File> otherVersions) {
 		this.matches = unmodifiableMap(new LinkedHashMap<File, Object>(matches));
+		this.otherVersions = otherVersions;
+	}
+
+	public static boolean isOtherVersion(Map<File, ?> context, File file) {
+		return context instanceof MatchContext && ((MatchContext) context).otherVersions.contains(file);
 	}
 
 	@Override

@@ -112,6 +112,10 @@ Several files of the same movie are told apart by their names:
 | Two parts | `Avatar (2009)/Avatar (2009) CD1` | `Avatar (2009)/Avatar (2009) CD1` |
 
 - The resolution is only added if two files would get the same name, and a file that has its new name already keeps it.
+- A version that you rename on its own keeps what tells it apart if another one is in the same folder, e.g.
+  `Avatar (2009) - 2160p` or a name of your own such as `Avatar (2009) - Criterion`.
+- Jellyfin only groups the versions whose names begin with the name of their folder. With `{jellyfin.id}`, rename all
+  versions of a movie together when you add another one.
 - **Preferences** › **Matching** › **Editions of movies in new names** leaves the edition out unless there are several
   versions of the movie among the files.
 - Plex shows editions with a Plex Pass. Kodi reads them since version 22.

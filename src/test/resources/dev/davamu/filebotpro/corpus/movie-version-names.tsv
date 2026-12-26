@@ -38,6 +38,10 @@
 {plex}	Avatar (2009) {edition-Director's Cut}.mkv	Avatar (2009) {edition-Director's Cut}/Avatar (2009) {edition-Director's Cut}
 {plex}	Avatar (2009) {edition-Fan Edit} CD1.mkv | Avatar (2009) {edition-Fan Edit} CD2.mkv	Avatar (2009) {edition-Fan Edit}/Avatar (2009) {edition-Fan Edit} CD1 | Avatar (2009) {edition-Fan Edit}/Avatar (2009) {edition-Fan Edit} CD2
 {jellyfin.id}	Avatar (2009) [tmdbid-19995].mkv | Avatar (2009) [tmdbid-19995] - Extended.mkv	Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] | Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] - Extended
+{jellyfin}	Avatar (2009) - Criterion.mkv | Avatar (2009).mkv	Avatar (2009)/Avatar (2009) - Criterion | Avatar (2009)/Avatar (2009)
+{jellyfin}	Avatar (2009) - Criterion CD1.mkv | Avatar (2009) - Criterion CD2.mkv | Avatar (2009).mkv	Avatar (2009)/Avatar (2009) - Criterion CD1 | Avatar (2009)/Avatar (2009) - Criterion CD2 | Avatar (2009)/Avatar (2009)
+{plex}	Avatar (2009) - Criterion.mkv | Avatar (2009).mkv	Avatar (2009) {edition-Criterion}/Avatar (2009) {edition-Criterion} | Avatar (2009)/Avatar (2009)
+{plex}	Avatar (2009) - Criterion.mkv	Avatar (2009)/Avatar (2009)
 
 # formats of your own
 {n} ({y}){' - '+edition}	Avatar.2009.mkv | Avatar.2009.Extended.mkv	Avatar (2009) | Avatar (2009) - Extended

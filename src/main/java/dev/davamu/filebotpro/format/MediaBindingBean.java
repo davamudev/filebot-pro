@@ -1649,7 +1649,7 @@ public class MediaBindingBean {
 
 		Movie movie = new Movie(getMovie()); // the parts are the same movie
 		File file = getMovieFile();
-		String edition = MovieVersions.getEdition(movie, file);
+		String edition = MovieVersions.getEdition(movie, file), version = MovieVersions.getVersionName(movie, file);
 		String resolution = null;
 		boolean otherEdition = false, otherResolution = false;
 
@@ -1659,7 +1659,7 @@ public class MediaBindingBean {
 				continue;
 			}
 
-			if (!String.valueOf(edition).equalsIgnoreCase(String.valueOf(MovieVersions.getEdition(movie, other)))) {
+			if (!String.valueOf(version).equalsIgnoreCase(String.valueOf(MovieVersions.getVersionName(movie, other)))) {
 				otherEdition = true;
 			} else if (!otherResolution && getPartIndex(infoObject) == getPartIndex(it.getValue()) && String.valueOf(FileUtilities.getExtension(file)).equalsIgnoreCase(String.valueOf(FileUtilities.getExtension(other)))) {
 				if (resolution == null) {
@@ -1669,7 +1669,18 @@ public class MediaBindingBean {
 			}
 		}
 
-		return new MovieVersion(always || otherEdition ? edition : null, otherResolution ? resolution : null, otherEdition || otherResolution, file.isDirectory() ? file.getName() : FileUtilities.getName(file));
+		// only this version is renamed, and the others are still there
+		if (!otherEdition && !otherResolution) {
+			MovieVersions.Label label = MovieVersions.getLabel(movie, file);
+			if (label != null && MovieVersions.hasOtherVersion(file, label)) {
+				otherEdition = label.edition() != null;
+				otherResolution = label.resolution() != null;
+				resolution = label.resolution();
+			}
+		}
+
+		String name = file.isDirectory() ? file.getName() : FileUtilities.getName(file);
+		return new MovieVersion(otherEdition ? version : always || MovieVersions.hasEditionTag(file) ? edition : null, otherResolution ? resolution : null, otherEdition || otherResolution, MatchContext.isOtherVersion(context, file) ? null : name);
 	}
 
 	/**

@@ -781,9 +781,22 @@ public class CmdlineOperations implements CmdlineInterface {
 	}
 
 	private Map<File, File> formatMatches(List<Match<File, ?>> matches, ExpressionFileFormat format, File outputDir) throws Exception {
+		Map<File, Object> context = getContext(matches);
+		Map<File, File> renameMap = formatMatches(matches, context, format, outputDir);
+
+		// two libraries may have the same movie in another resolution, and only one of the files can keep the name of the movie
+		Set<File> destinations = new TreeSet<File>(CASE_INSENSITIVE_PATH_ORDER), others = new LinkedHashSet<File>();
+		renameMap.forEach((file, destination) -> {
+			if (context.get(file) instanceof Movie && VIDEO_FILES.accept(file) && !destinations.add(resolve(file, destination))) {
+				others.add(file);
+			}
+		});
+		return others.isEmpty() ? renameMap : formatMatches(matches, new MatchContext(context, others), format, outputDir);
+	}
+
+	private Map<File, File> formatMatches(List<Match<File, ?>> matches, Map<File, Object> context, ExpressionFileFormat format, File outputDir) throws Exception {
 		// map old files to new paths by applying formatting and validating filenames
 		Map<File, File> renameMap = new LinkedHashMap<File, File>();
-		Map<File, Object> context = getContext(matches);
 
 		for (Match<File, ?> match : matches) {
 			File file = match.getValue();
@@ -1102,7 +1115,7 @@ public class CmdlineOperations implements CmdlineInterface {
 			return false;
 		}
 		return renameLog.entrySet().stream().filter(it -> it.getValue().equals(destination) && metaInfo.get(it.getKey()) instanceof Movie).anyMatch(it -> {
-			String edition = MovieVersions.getEdition((Movie) metaInfo.get(source), source), other = MovieVersions.getEdition((Movie) metaInfo.get(it.getKey()), it.getKey());
+			String edition = MovieVersions.getVersionName((Movie) metaInfo.get(source), source), other = MovieVersions.getVersionName((Movie) metaInfo.get(it.getKey()), it.getKey());
 			return !String.valueOf(edition).equalsIgnoreCase(String.valueOf(other));
 		});
 	}

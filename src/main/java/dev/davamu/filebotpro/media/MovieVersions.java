@@ -40,19 +40,23 @@ public final class MovieVersions {
 
 	private static final Pattern RESOLUTION = compile("(?<![\\p{L}\\p{N}])(?:((?:4320|2160|1440|1080|720|576|480)p)|4K|UHD)(?![\\p{L}\\p{N}])", CASE_INSENSITIVE);
 
+	// Avatar (2009) - Extended 2160p or Avatar (2009) [tmdbid-19995] - Extended, as the versions of a movie are called in Jellyfin and Emby
+	private static final Pattern LABEL = compile("(.+[(](\\d{4})[)](?:\\s*[\\[{][^\\[\\]{}]+[\\]}])*) - (.+?)(?:\\s+(?:CD\\d+|\\[CD\\d+\\]))?", CASE_INSENSITIVE);
+
 	private static final Pattern NOT_A_WORD = compile("[^\\p{L}\\p{N}]+");
 
 	/**
 	 * @return e.g. Extended for Avatar.2009.EXTENDED.1080p.mkv, by the name of the file or else of its folder, or null if they do not say that it is a certain edition of the movie
 	 */
 	public static String getEdition(Movie movie, File file) {
-		String edition = getEdition(movie, file.isDirectory() ? file.getName() : getName(file));
+		String edition = getEdition(movie, file.isDirectory() ? file.getName() : getName(file), true);
 		if (edition == null && file.getParentFile() != null) {
+			// not e.g. Marvel 2009 IMAX Collection
 			String folder = file.getParentFile().getName();
-			edition = getEdition(movie, folder);
+			edition = getEdition(movie, folder, false);
 
 			// not e.g. a folder with both the theatrical and the extended version
-			if (edition != null && (THEATRICAL.matcher(folder).find() || getChildren(file.getParentFile(), VIDEO_FILES).stream().anyMatch(f -> !f.equals(file) && getEdition(movie, getName(f)) != null))) {
+			if (edition != null && (THEATRICAL.matcher(folder).find() || getChildren(file.getParentFile(), VIDEO_FILES).stream().anyMatch(f -> !f.equals(file) && getEdition(movie, getName(f), true) != null))) {
 				edition = null;
 			}
 		}
@@ -60,16 +64,86 @@ public final class MovieVersions {
 	}
 
 	/**
+	 * What the name of a version has besides the name of the movie
+	 *
+	 * @param name
+	 *            e.g. Avatar (2009)
+	 * @param edition
+	 *            e.g. Criterion, or null
+	 * @param resolution
+	 *            e.g. 2160p, or null
+	 */
+	public record Label(String name, String edition, String resolution) {
+	}
+
+	/**
+	 * @return null if the file does not have the name of a version, e.g. Avatar (2009) - Bluray-1080p
+	 */
+	public static Label getLabel(Movie movie, File file) {
+		Matcher m = LABEL.matcher(file.isDirectory() ? file.getName() : getName(file));
+		if (!m.matches() || Integer.parseInt(m.group(2)) != movie.getYear()) {
+			return null;
+		}
+
+		String edition = m.group(3), resolution = null;
+		Matcher r = RESOLUTION.matcher(edition);
+		if (r.find() && r.end() == edition.length() && (r.start() == 0 || edition.charAt(r.start() - 1) == ' ')) {
+			resolution = r.group();
+			edition = edition.substring(0, r.start()).trim();
+		}
+		if (edition.isEmpty()) {
+			return new Label(m.group(1), null, resolution);
+		}
+
+		// any other name, but not the theatrical version, a part of the movie, or where the file is from
+		String name = edition;
+		if (releaseInfo.getEditions(normalize(name)).isEmpty()) {
+			if (Stream.of(THEATRICAL, PART, releaseInfo.getVideoSourcePattern(), releaseInfo.getVideoFormatPattern(true)).anyMatch(p -> p.matcher(name).find())) {
+				return null;
+			}
+		}
+		return new Label(m.group(1), edition, resolution);
+	}
+
+	/**
+	 * @return the edition, or else any other name that tells the file apart from other versions of the movie, e.g. Criterion for Avatar (2009) - Criterion.mkv
+	 */
+	public static String getVersionName(Movie movie, File file) {
+		String edition = getEdition(movie, file);
+		if (edition == null) {
+			Label label = getLabel(movie, file);
+			return label == null ? null : label.edition;
+		}
+		return edition;
+	}
+
+	/**
+	 * @return true if there is another video that has the name of the movie or of one of its versions in the same folder
+	 */
+	public static boolean hasOtherVersion(File file, Label label) {
+		return file.getParentFile() != null && getChildren(file.getParentFile(), VIDEO_FILES).stream().filter(f -> !f.equals(file)).map(f -> getName(f)).anyMatch(name -> name.equalsIgnoreCase(label.name) || name.regionMatches(true, 0, label.name + " - ", 0, label.name.length() + 3));
+	}
+
+	/**
+	 * @return true if the name has a tag of Plex or Kodi, e.g. {edition-Extended}
+	 */
+	public static boolean hasEditionTag(File file) {
+		return EDITION.matcher(file.getName()).find();
+	}
+
+	/**
+	 * @param year
+	 *            true to look at what follows the year if the title of the movie is not in the name
 	 * @return null if the name does not say which edition it is, or an empty text if it says that it is the theatrical one
 	 */
-	private static String getEdition(Movie movie, String name) {
+	private static String getEdition(Movie movie, String name, boolean year) {
 		// as it is, so that nothing changes when the file is renamed again
 		Matcher m = EDITION.matcher(name);
 		if (m.find()) {
 			return m.group(1).trim();
 		}
 
-		String details = getDetails(movie, normalize(name));
+		String details = getDetails(movie, normalize(name), year);
 		if (details == null) {
 			return null;
 		}
@@ -106,7 +180,7 @@ public final class MovieVersions {
 	 */
 	public static Integer getPartNumber(Movie movie, File file) {
 		String name = normalize(file.isDirectory() ? file.getName() : getName(file));
-		String details = getDetails(movie, name);
+		String details = getDetails(movie, name, true);
 
 		Integer part = null;
 		Matcher m = PART.matcher(details != null ? details : name);
@@ -125,7 +199,7 @@ public final class MovieVersions {
 	 *
 	 * @return null if neither the title nor the year of the movie can be found in the name
 	 */
-	private static String getDetails(Movie movie, String name) {
+	private static String getDetails(Movie movie, String name, boolean year) {
 		for (String title : getTitles(movie)) {
 			Matcher m = compile("(?<![\\p{L}\\p{N}])" + NOT_A_WORD.splitAsStream(title).filter(w -> w.length() > 0).map(Pattern::quote).collect(joining(NOT_A_WORD.pattern())) + "(?![\\p{L}\\p{N}])", CASE_INSENSITIVE | UNICODE_CASE).matcher(name);
 			if (m.find()) {
@@ -134,7 +208,7 @@ public final class MovieVersions {
 		}
 
 		// the database has another title, so only what follows the year is not part of it
-		if (movie.getYear() > 0) {
+		if (year && movie.getYear() > 0) {
 			Matcher m = compile(String.format("(?<!\\d)(%d|%d|%d)(?!\\d)", movie.getYear() - 1, movie.getYear(), movie.getYear() + 1)).matcher(name);
 			int end = m.results().mapToInt(r -> r.end()).max().orElse(-1);
 			if (end > 0) {
@@ -165,7 +239,7 @@ public final class MovieVersions {
 	public static List<List<File>> groupMovieFiles(Movie movie, Collection<File> files) {
 		List<List<File>> groups = new ArrayList<List<File>>();
 		for (List<File> filesByExtension : mapByExtension(files).values()) {
-			for (List<File> filesByEdition : groupBy(filesByExtension, f -> getEdition(movie, f))) {
+			for (List<File> filesByEdition : groupBy(filesByExtension, f -> getVersionName(movie, f))) {
 				// files that are numbered are parts, even if their resolution differs
 				for (List<File> group : isNumbered(movie, filesByEdition) ? singletonList(filesByEdition) : groupBy(filesByEdition, MovieVersions::getResolution)) {
 					if (isNumbered(movie, group)) {
