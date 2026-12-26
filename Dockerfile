@@ -60,7 +60,8 @@ HEALTHCHECK --interval=60s --timeout=5s --start-period=60s --retries=3     CMD f
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
-# watch /input and move renamed files into /output (Plex naming scheme)
+# watch /input and move renamed files into /output (Plex naming scheme), as in DEFAULT_COMMAND of entrypoint.sh, which sets
+# this command up with the FB_* variables
 CMD ["-script", "fn:watcher", "/input", "--output", "/output", "--format", "{plex}", "--action", "move", "-rename", "-non-strict"]
 
 

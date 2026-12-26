@@ -9,12 +9,15 @@ services:
       - PUID=1000
       - PGID=1000
       - UMASK=022
+      # another naming scheme, action or language (all variables: https://filebotpro.davamu.dev/getting-started/docker/#naming-and-rename-options)
+      # - FB_FORMAT={jellyfin}
+      # - FB_ACTION=copy
+      # - FB_LANG=es
+      # network shares (SMB / NFS mounts) do not send file system events, scan every 60 seconds instead
+      # - FB_POLL=60
       # optional API keys (otherwise the embedded keys are used)
       # - FILEBOT_PRO_APIKEY_THEMOVIEDB=...
     volumes:
       - ./data:/data
       - /volume1/downloads/complete:/input
       - /volume1/media:/output
-    # default: watch /input and move renamed files into /output with the Plex naming scheme
-    # network shares (SMB / NFS mounts) do not send file system events, scan every 60 seconds instead:
-    # command: ["-script", "fn:watcher", "/input", "--output", "/output", "--format", "{plex}", "--action", "move", "-rename", "-non-strict", "--def", "poll=60"]

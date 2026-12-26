@@ -50,6 +50,9 @@ jobs:
       - name: Command line end-to-end checks
         run: packaging/tests/e2e-cli.sh
 
+      - name: Command of the Docker image
+        run: packaging/tests/docker-entrypoint.sh
+
   docker:
     runs-on: ubuntu-latest
     strategy:
@@ -73,6 +76,12 @@ jobs:
           cache-to: type=gha,mode=min
 
       - run: docker run --rm --entrypoint /opt/filebot-pro/bin/filebot-pro filebot-pro:${{ matrix.target }} -version
+
+      - name: Variables of the default command
+        if: matrix.target == 'headless'
+        run: |
+          if out=$(docker run --rm -e FB_ACTION=nope filebot-pro:headless 2>&1); then exit 1; fi
+          echo "$out" | grep "Configuration error"
 
   docs:
     runs-on: ubuntu-latest

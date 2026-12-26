@@ -44,8 +44,15 @@ services:
 | --- | --- | --- |
 | `PUID`, `PGID` | `1000` | Owner of the new files and folders |
 | `UMASK` | `022` | Permissions of new files and folders |
+| `FB_FORMAT` | `{plex}` | Naming scheme, e.g. `{jellyfin}`, `{kodi}` or a format of your own |
+| `FB_ACTION` | `move` | `move`, `copy`, `hardlink`, `symlink`, `keeplink`, `clone` or `test` |
+| `FB_LANG` | `en` | Language of the titles, e.g. `es` |
+| `FB_CONFLICT` | `skip` | `skip`, `override`, `auto`, `index` or `fail` |
+| `FB_APPLY` | | `artwork`, `nfo`, `prune` and others |
+| `FB_POLL` | | Scan the folder every so many seconds, for network shares (SMB, NFS) |
 | `FILEBOT_PRO_APIKEY_<NAME>` | | Your own API keys, e.g. `FILEBOT_PRO_APIKEY_THEMOVIEDB` |
 
+These are the most common ones, see [all variables](https://filebotpro.davamu.dev/getting-started/docker/#naming-and-rename-options).
 Any other command runs after the image name:
 
 ```bash

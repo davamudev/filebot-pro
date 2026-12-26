@@ -36,6 +36,49 @@ default.
 | `UMASK` | `022` | Permissions of new files and folders (`002` makes them writable for the group) |
 | `FILEBOT_PRO_APIKEY_<NAME>` | | Your own [API keys](/reference/configuration/#api-keys), e.g. `FILEBOT_PRO_APIKEY_THEMOVIEDB` |
 
+### Naming and rename options
+
+These variables change what the watcher does. They are easy to fill in on the screen of a NAS, and empty ones count as
+not set:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FB_FORMAT` | `{plex}` | Naming scheme: `{jellyfin}`, `{emby}`, `{kodi}` or a [format](/formats/syntax/) of your own, also in a file: `@/data/format.groovy` |
+| `FB_ACTION` | `move` | `move`, `copy`, `hardlink`, `symlink`, `keeplink`, `clone`, `duplicate` or `test` |
+| `FB_LANG` | `en` | Language of the titles, e.g. `es` |
+| `FB_CONFLICT` | `skip` | If the file exists: `skip`, `override`, `auto` (keep the better one), `index` or `fail` |
+| `FB_DB`, `FB_ORDER` | | Source and episode order, as [`--db` and `--order`](/reference/command-line/). Without them the source is detected |
+| `FB_STRICT` | `no` | `yes` only renames files with a reliable match |
+| `FB_APPLY` | | What to do after renaming, e.g. `artwork nfo prune` ([`--apply`](/reference/command-line/)) |
+| `FB_POLL` | | Scan the folders every so many seconds. For folders that come from another machine (SMB or NFS), which do not send events |
+| `FB_INPUT`, `FB_OUTPUT` | `/input`, `/output` | Other folders in the container, several ones to watch separated by `:` |
+| `FB_EXTRACT` | `no` | `yes` extracts archives as well |
+| `FB_EXISTING`, `FB_IGNORE`, `FB_SETTLE` | | As [`existing`, `ignore` and `settle`](/reference/background-watcher/#what-it-renames) |
+| `FB_DEF_<name>` | | Any other value of `--def`, e.g. `FB_DEF_trash=/output/.recycle` or `FB_DEF_ntfy=https://ntfy.sh/my-topic` |
+| `FB_PRESET` | | Name of a [preset](#presets) |
+
+The first line of the log is the command that they make. A value that cannot be right stops the container with a
+`Configuration error`. The variables are ignored if the container has a command of its own.
+
+In a Compose file, write `$$` for a `$` in a format.
+
+:::tip[Hard links]
+`FB_ACTION=hardlink` keeps seeding downloads without using the space twice. It needs both folders on the same volume:
+mount their common folder, e.g. `/volume1/data:/media`, and set `FB_INPUT=/media/downloads` and
+`FB_OUTPUT=/media/library`.
+:::
+
+### Presets
+
+`FB_PRESET` takes the format, the source, the language and the action of a [preset](/tools/rename/#presets) of the
+desktop app, and the other variables come before them. The folders are always the ones of the container. Export your settings
+with **Preferences** › **Advanced** › **Export user data…**, put the zip file into the `/data` folder and import it once,
+which replaces the settings of the container:
+
+```bash
+docker run --rm -v ./data:/data ghcr.io/davamudev/filebot-pro -import-data /data/settings.zip
+```
+
 ## Run
 
 <Tabs>
@@ -89,18 +132,18 @@ docker run --rm -e PUID=1000 -e PGID=1000 -v ./data:/data -v /volume1/downloads:
   --def artwork=y clean=y
 ```
 
-To change the naming scheme or the watcher options, pass the whole watcher command. For example the Kodi naming
-scheme, artwork, NFO files and deleting the download folders that are left empty
-([`--apply`](/reference/command-line/)):
+To change the naming scheme or the watcher options, use the [variables](#naming-and-rename-options). For example the Kodi
+naming scheme, artwork, NFO files and deleting the download folders that are left empty:
 
 ```yaml
-    command: ["-script", "fn:watcher", "/input", "--output", "/output", "--format", "{kodi}",
-              "--action", "move", "-rename", "-non-strict", "--apply", "artwork", "nfo", "prune"]
+    environment:
+      - FB_FORMAT={kodi}
+      - FB_APPLY=artwork nfo prune
 ```
 
 :::caution[Network shares]
 The watcher reacts to file system events. Folders that the NAS or the host mounts from another machine (SMB or
-NFS) do not send them: add `"--def", "poll=60"` to scan the folder every 60 seconds instead.
+NFS) do not send them: set `FB_POLL=60` to scan the folder every 60 seconds instead.
 :::
 
 ## REST API
@@ -203,7 +246,8 @@ see [background watcher](/reference/background-watcher/).
 
 Add a container from **Docker → Add Container** with the repository `ghcr.io/davamudev/filebot-pro`, map `/data` to
 `/mnt/user/appdata/filebot-pro`, `/input` and `/output` to your shares, and set `PUID=99` and `PGID=100` (the
-`nobody:users` owner of Unraid shares).
+`nobody:users` owner of Unraid shares). Add [`FB_FORMAT` and the other variables](#naming-and-rename-options) the same
+way.
 
 </TabItem>
 <TabItem label="TrueNAS / QNAP">

@@ -36,6 +36,49 @@ en Docker Hub por defecto.
 | `UMASK` | `022` | Permisos de los archivos y carpetas nuevos (`002` los deja escribibles para el grupo) |
 | `FILEBOT_PRO_APIKEY_<NOMBRE>` | | Tus propias [claves API](/es/reference/configuration/#claves-api), por ejemplo `FILEBOT_PRO_APIKEY_THEMOVIEDB` |
 
+### Opciones de nombres y renombrado
+
+Estas variables cambian lo que hace el vigilante. Se rellenan con facilidad en la pantalla de un NAS, y las vacías cuentan
+como no puestas:
+
+| Variable | Por defecto | Significado |
+| --- | --- | --- |
+| `FB_FORMAT` | `{plex}` | Esquema de nombres: `{jellyfin}`, `{emby}`, `{kodi}` o un [formato](/es/formats/syntax/) tuyo, también en un archivo: `@/data/format.groovy` |
+| `FB_ACTION` | `move` | `move`, `copy`, `hardlink`, `symlink`, `keeplink`, `clone`, `duplicate` o `test` |
+| `FB_LANG` | `en` | Idioma de los títulos, por ejemplo `es` |
+| `FB_CONFLICT` | `skip` | Si el archivo ya existe: `skip`, `override`, `auto` (se queda el mejor), `index` o `fail` |
+| `FB_DB`, `FB_ORDER` | | Fuente y orden de episodios, como [`--db` y `--order`](/es/reference/command-line/). Si no están, la fuente se detecta |
+| `FB_STRICT` | `no` | `yes` solo renombra los archivos con una coincidencia segura |
+| `FB_APPLY` | | Qué hacer después de renombrar, por ejemplo `artwork nfo prune` ([`--apply`](/es/reference/command-line/)) |
+| `FB_POLL` | | Revisa las carpetas cada tantos segundos. Para carpetas que vienen de otra máquina (SMB o NFS), que no envían eventos |
+| `FB_INPUT`, `FB_OUTPUT` | `/input`, `/output` | Otras carpetas del contenedor, separadas por `:` si se vigilan varias |
+| `FB_EXTRACT` | `no` | `yes` también extrae los archivos comprimidos |
+| `FB_EXISTING`, `FB_IGNORE`, `FB_SETTLE` | | Como [`existing`, `ignore` y `settle`](/es/reference/background-watcher/#qué-renombra) |
+| `FB_DEF_<nombre>` | | Cualquier otro valor de `--def`, por ejemplo `FB_DEF_trash=/output/.recycle` o `FB_DEF_ntfy=https://ntfy.sh/mi-tema` |
+| `FB_PRESET` | | Nombre de un [preset](#presets) |
+
+La primera línea del registro es el comando que resulta. Un valor que no puede ser correcto detiene el contenedor con un
+`Configuration error`. Si el contenedor tiene un comando propio, las variables se ignoran.
+
+En un archivo Compose, escribe `$$` por cada `$` de un formato.
+
+:::tip[Enlaces duros]
+`FB_ACTION=hardlink` sigue compartiendo las descargas sin ocupar el espacio dos veces. Necesita las dos carpetas en el
+mismo volumen: monta su carpeta común, por ejemplo `/volume1/data:/media`, y pon `FB_INPUT=/media/downloads` y
+`FB_OUTPUT=/media/library`.
+:::
+
+### Presets
+
+`FB_PRESET` toma el formato, la fuente, el idioma y la acción de un [preset](/es/tools/rename/#presets) de la aplicación de
+escritorio, y las demás variables tienen prioridad. Las carpetas son siempre las del contenedor. Exporta tus ajustes con
+**Preferencias** › **Avanzado** › **Exportar datos de usuario…**, pon el archivo zip en la carpeta `/data` e impórtalo una
+vez, lo que sustituye los ajustes del contenedor:
+
+```bash
+docker run --rm -v ./data:/data ghcr.io/davamudev/filebot-pro -import-data /data/ajustes.zip
+```
+
 ## Ejecutar
 
 <Tabs>
@@ -90,18 +133,19 @@ docker run --rm -e PUID=1000 -e PGID=1000 -v ./data:/data -v /volume1/downloads:
   --def artwork=y clean=y
 ```
 
-Para cambiar el esquema de nombres o las opciones del vigilante, pasa el comando completo. Por ejemplo el esquema de
-Kodi, carátulas, archivos NFO y borrado de las carpetas de descarga que se quedan vacías
-([`--apply`](/es/reference/command-line/)):
+Para cambiar el esquema de nombres o las opciones del vigilante, usa las
+[variables](#opciones-de-nombres-y-renombrado). Por ejemplo el esquema de Kodi, carátulas, archivos NFO y borrado de las
+carpetas de descarga que se quedan vacías:
 
 ```yaml
-    command: ["-script", "fn:watcher", "/input", "--output", "/output", "--format", "{kodi}",
-              "--action", "move", "-rename", "-non-strict", "--apply", "artwork", "nfo", "prune"]
+    environment:
+      - FB_FORMAT={kodi}
+      - FB_APPLY=artwork nfo prune
 ```
 
 :::caution[Carpetas de red]
 El vigilante reacciona a los eventos del sistema de archivos. Las carpetas que el NAS o el host montan desde otra
-máquina (SMB o NFS) no los envían: añade `"--def", "poll=60"` para revisar la carpeta cada 60 segundos.
+máquina (SMB o NFS) no los envían: pon `FB_POLL=60` para revisar la carpeta cada 60 segundos.
 :::
 
 ## API REST
@@ -207,7 +251,8 @@ Para arrancar el vigilante al encender el NAS, consulta [vigilante en segundo pl
 
 Añade un contenedor desde **Docker → Add Container** con el repositorio `ghcr.io/davamudev/filebot-pro`, asigna
 `/data` a `/mnt/user/appdata/filebot-pro`, `/input` y `/output` a tus shares, y pon `PUID=99` y `PGID=100` (el
-dueño `nobody:users` de los shares de Unraid).
+dueño `nobody:users` de los shares de Unraid). Añade [`FB_FORMAT` y las demás variables](#opciones-de-nombres-y-renombrado)
+de la misma forma.
 
 </TabItem>
 <TabItem label="TrueNAS / QNAP">

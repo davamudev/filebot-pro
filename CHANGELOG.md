@@ -26,6 +26,7 @@ All notable changes to FileBot Pro.
 - Presets have an **Output Folder**, also for watched folders. The title of **New Names** shows it.
 - Presets can be renamed and duplicated in their editor.
 - `--preset` uses a preset of the Rename panel in `-rename`, `fn:watcher` and the REST API, and `-list-presets` prints their names.
+- Docker: `FB_FORMAT`, `FB_ACTION`, `FB_LANG`, `FB_PRESET` and other variables set up the watcher without rewriting the command.
 
 ### Changed
 
