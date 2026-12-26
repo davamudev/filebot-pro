@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -58,20 +59,22 @@ public class ScriptsTest {
 	}
 
 	private String run(String script, String... defines) throws Throwable {
-		String[] arguments = new String[3 + (defines.length > 0 ? 1 + defines.length : 0)];
-		arguments[0] = library.toString();
-		arguments[1] = "-script";
-		arguments[2] = script;
+		return run(script, List.of(), defines);
+	}
+
+	private String run(String script, List<String> options, String... defines) throws Throwable {
+		List<String> arguments = new ArrayList<String>(List.of(library.toString(), "-script", script));
+		arguments.addAll(options);
 		if (defines.length > 0) {
-			arguments[3] = "--def";
-			System.arraycopy(defines, 0, arguments, 4, defines.length);
+			arguments.add("--def");
+			arguments.addAll(List.of(defines));
 		}
 
 		PrintStream console = System.out;
 		ByteArrayOutputStream output = new ByteArrayOutputStream();
 		System.setOut(new PrintStream(output, true, UTF_8));
 		try {
-			new ArgumentProcessor().runScript(new CmdlineOperations(), new ArgumentBean(arguments));
+			new ArgumentProcessor().runScript(new CmdlineOperations(), new ArgumentBean(arguments.toArray(new String[0])));
 		} finally {
 			System.setOut(console);
 		}
@@ -101,6 +104,37 @@ public class ScriptsTest {
 		video("Old/Avatar (2009) - Copy.mkv", avatar);
 		String output = run("fn:duplicates");
 		assertTrue(output.contains("1 duplicates"), output);
+	}
+
+	@Test
+	public void timesOfSubtitles() throws Throwable {
+		String original = "[Events]\nDialogue: 0,0:00:10.00,0:00:11.00,Default,,0,0,0,,{\\\\i1}First\nDialogue: 0,0:01:40.00,0:01:41.00,Default,,0,0,0,,Second\n";
+		Path file = Files.writeString(library.resolve("Movie.eng.ass"), original), backup = library.resolve("~Movie.eng.ass.bak");
+
+		String output = run("fn:subshift", List.of("--action", "test"), "offset=-1.5s");
+		assertTrue(output.contains("00:00:10,000 => 00:00:08,500 First"), output);
+		assertEquals(original, Files.readString(file));
+
+		run("fn:subshift", "offset=-1500");
+		assertEquals(original.replace("0:00:10.00,0:00:11.00", "0:00:08.50,0:00:09.50").replace("0:01:40.00,0:01:41.00", "0:01:38.50,0:01:39.50"), Files.readString(file));
+		assertEquals(original, Files.readString(backup));
+
+		run("fn:subshift", "restore=y");
+		assertEquals(original, Files.readString(file));
+		assertFalse(Files.exists(backup));
+
+		// the first line is right, and the second one is late
+		run("fn:subshift", "sync=1@10,2@0:01:31", "backup=n");
+		assertTrue(Files.readString(file).contains("0,0:00:10.00,0:00:10.90,"), Files.readString(file));
+		assertTrue(Files.readString(file).contains("0,0:01:31.00,0:01:31.90,"), Files.readString(file));
+		assertFalse(Files.exists(backup));
+
+		run("fn:subshift", "speed=25/23.976");
+		assertTrue(Files.readString(file).contains("0,0:00:10.43,"), Files.readString(file));
+
+		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "backup=n"));
+		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "speed=0"));
+		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "sync=9@10"));
 	}
 
 	@Test

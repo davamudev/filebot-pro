@@ -101,7 +101,7 @@ These scripts ship with the application, so nothing is downloaded. They are lice
 | `fn:watcher` | Watches folders and renames the files in them, now and when new ones arrive (see [background watcher](/reference/background-watcher/) to keep it running) |
 | `fn:extract` | Extracts archives in place |
 | `fn:suball` | Downloads missing subtitles |
-| `fn:subshift` | Shows the lines of subtitle files earlier or later: `--def offset=-1500` (milliseconds) or `offset=2.5s`. SubRip files are changed in place, other formats get a `.srt` next to them |
+| `fn:subshift` | Shows the lines of subtitle files earlier or later: `--def offset=-1500` (milliseconds) or `offset=2.5s`. For another frame rate `speed=25/23.976`, or `sync=3@12.5,250@21:04` if line 3 belongs at 12.5 seconds and line 250 at 21:04. Only the times change, and the original is kept as `~name.bak` (`backup=n` for no copy, `restore=y` brings it back). `--action test` only shows the new times |
 | `fn:artwork`, `fn:nfo` | Artwork and NFO files for media centers, for files renamed with FileBot Pro (read from their stored metadata) |
 | `fn:artwork.tmdb`, `fn:artwork.tvdb` | Artwork and NFO files for whole movie or series folders, looked up by the folder name (or `--q`) on TheMovieDB or TheTVDB |
 | `fn:miss`, `fn:duplicates` | Lists missing episodes or duplicate files (`--mode binary --action hardlink` replaces identical copies with hard links, so they use the disk space only once) |

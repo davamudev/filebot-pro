@@ -15,6 +15,7 @@ All notable changes to FileBot Pro.
 - Subtitles in a `Subs` folder go next to their video and are named by language (**Preferences** › **Subtitles** turns it off).
 - `fn:amc` and `fn:watcher` take the subtitles of the `Subs` folder of a download along with its video.
 - Rename panel: **Choose Episode …** (`Ctrl`+`E`) picks the right episode of a file, and of its subtitles, from the list of the series.
+- `fn:subshift` also changes the speed, syncs two lines, brings back the original and shows the new times first with `--action test`.
 
 ### Changed
 
@@ -24,6 +25,7 @@ All notable changes to FileBot Pro.
 - Downloaded subtitles that are forced or for the hearing impaired are named `.forced` or `.SDH`.
 - Forced subtitles are only downloaded if you ask for them, and do not count as the subtitles of a video.
 - `--apply subtitles` names the subtitles for the hearing impaired of mkv files `.SDH` instead of `.2`.
+- `fn:subshift` keeps ASS, SubViewer, SAMI and MicroDVD files in their format instead of writing an `.srt`, and keeps a copy of the original.
 
 ### Fixed
 
@@ -55,6 +57,7 @@ All notable changes to FileBot Pro.
 - Subtitles with a number, such as `Movie.eng.2.srt`, keep their language and number.
 - Subtitles such as `Subs/2_English.srt` are no longer taken for another episode or for a part of a movie.
 - Subtitles of a video in several languages no longer get the same name if the format does not tell the language.
+- `fn:subshift` no longer removes styles, positions or lines, and works with WebVTT files.
 
 ## [Unreleased]
 
