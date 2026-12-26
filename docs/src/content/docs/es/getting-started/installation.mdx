@@ -41,8 +41,9 @@ haz clic en **Más información** y después en **Ejecutar de todos modos**. En 
 <Tabs syncKey="os">
 <TabItem label="Windows">
 
-**Portable (recomendado)**: no se instala nada y no se escribe nada fuera de la
-[carpeta de datos](/es/reference/configuration/#datos-de-usuario).
+**Portable (recomendado)**: no se instala nada. Tus datos se guardan en la
+[carpeta de datos](/es/reference/configuration/#datos-de-usuario), y los presets y preferencias como el tema, en el
+registro de Windows.
 
 <Steps>
 
@@ -260,8 +261,10 @@ descarga la versión nueva de la [página de releases](https://github.com/davamu
 | Fedora / RHEL | `sudo dnf install ./<nuevo>.rpm` |
 | Synology | Centro de paquetes → Instalación manual con el `.spk` nuevo |
 
-Los ajustes, el historial y los presets viven en la [carpeta de datos](/es/reference/configuration/#datos-de-usuario)
-y se conservan.
+Los ajustes, el historial y los presets se conservan, porque se
+[guardan fuera de la carpeta de la aplicación](/es/reference/configuration/#datos-de-usuario). Si guardas la carpeta de
+datos junto a una aplicación portable (`-Dapplication.dir=$APPDIR/data`), copia la carpeta `app/data` y esa línea del
+archivo `.cfg` a la versión nueva.
 
 ## Desinstalar
 

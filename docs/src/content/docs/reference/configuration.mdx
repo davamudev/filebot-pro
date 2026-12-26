@@ -116,8 +116,9 @@ list.
 | macOS | `~/Library/Application Support/FileBot Pro` |
 | Linux | `~/.filebot-pro` |
 
-It holds the cache, the rename history, the logs, the license and `api-keys.properties`. Preferences such as
-the theme are kept in the system preferences store.
+It holds the cache, the rename history, the logs, the license and `api-keys.properties`. Presets and choices such as
+the theme, the language or the rename action are kept in the system preferences store (the registry on Windows), also
+if you choose another folder with `-Dapplication.dir`.
 
 ### Backup and restore
 
@@ -176,7 +177,7 @@ JVM options such as `-Xmx4g` only take effect in the `.cfg` file or in the `JAVA
 | `-Ddev.davamu.filebotpro.UserFiles.fileChooser=Swing` | File dialogs: `Windows` (Explorer dialog, default on Windows), `COCOA` (default on macOS), `Linux` (the dialog of your desktop via zenity or kdialog, default on Linux; Swing if neither is installed), `AWT` or `Swing`. The Windows dialog selects either files or folders: dialogs that accept both select folders, hold Shift or Alt to select files |
 | `-Dflatlaf.animatedLafChange=false` | Turn off the cross-fade when the theme changes |
 | `-Ddev.davamu.filebotpro.logging.color=false` | Colored console output: on by default in a terminal (also in cmd.exe, PowerShell and Windows Terminal on Windows 10 and later). The environment variables `NO_COLOR` and `FORCE_COLOR` turn it off or on as well |
-| `-Dapplication.dir=$APPDIR/data` | Keep all user data next to the app, for a portable install |
+| `-Dapplication.dir=$APPDIR/data` | Keep the [user data folder](#user-data) next to the app, for a portable install |
 | `-Dapikey.<name>=<key>` | [API key](#api-keys) |
 | `-Ddev.davamu.filebotpro.AcoustID.fpcalc=<path>` | Path to fpcalc |
 | `-Ddev.davamu.filebotpro.media.ffprobe=<path>` | Path to ffprobe |

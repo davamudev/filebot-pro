@@ -41,8 +41,9 @@ PC**: click **More info**, then **Run anyway**. On macOS, see the macOS tab belo
 <Tabs syncKey="os">
 <TabItem label="Windows">
 
-**Portable (recommended)**: nothing is installed and nothing is written outside the
-[user data folder](/reference/configuration/#user-data).
+**Portable (recommended)**: nothing is installed. Your data is kept in the
+[user data folder](/reference/configuration/#user-data), and presets and choices such as the theme in the Windows
+registry.
 
 <Steps>
 
@@ -256,7 +257,10 @@ version from the [releases page](https://github.com/davamudev/filebot-pro/releas
 | Fedora / RHEL | `sudo dnf install ./<new>.rpm` |
 | Synology | Package Center → Manual Install with the new `.spk` |
 
-Settings, history and presets live in the [user data folder](/reference/configuration/#user-data) and are kept.
+Settings, history and presets are kept, since they are
+[stored outside the application folder](/reference/configuration/#user-data). If you keep the data folder next to a
+portable app (`-Dapplication.dir=$APPDIR/data`), copy the `app/data` folder and that line of the `.cfg` file to the new
+version.
 
 ## Uninstalling
 

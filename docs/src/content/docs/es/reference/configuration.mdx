@@ -125,8 +125,9 @@ archivos se conservan. **Avanzado** › **Editar system.properties…** abre `sy
 | macOS | `~/Library/Application Support/FileBot Pro` |
 | Linux | `~/.filebot-pro` |
 
-Guarda la caché, el historial de renombrados, los registros, la licencia y `api-keys.properties`. Las
-preferencias, como el tema, se guardan en el almacén de preferencias del sistema.
+Guarda la caché, el historial de renombrados, los registros, la licencia y `api-keys.properties`. Los presets y
+preferencias como el tema, el idioma o la acción de renombrado se guardan en el almacén de preferencias del sistema (el
+registro en Windows), también si eliges otra carpeta con `-Dapplication.dir`.
 
 ### Copia de seguridad y restauración
 
@@ -188,7 +189,7 @@ de Synology no).
 | `-Ddev.davamu.filebotpro.UserFiles.fileChooser=Swing` | Diálogos de archivos: `Windows` (el diálogo del Explorador, por defecto en Windows), `COCOA` (por defecto en macOS), `Linux` (el diálogo de tu escritorio mediante zenity o kdialog, por defecto en Linux; Swing si no hay ninguno), `AWT` o `Swing`. El diálogo de Windows elige archivos o carpetas, no ambos: los diálogos que aceptan las dos cosas eligen carpetas, y con Mayús o Alt pulsado eligen archivos |
 | `-Dflatlaf.animatedLafChange=false` | Desactiva el fundido al cambiar de tema |
 | `-Ddev.davamu.filebotpro.logging.color=false` | Colores en la consola: activados por defecto en un terminal (también en cmd.exe, PowerShell y Windows Terminal en Windows 10 y posteriores). Las variables de entorno `NO_COLOR` y `FORCE_COLOR` también los desactivan o activan |
-| `-Dapplication.dir=$APPDIR/data` | Guarda todos los datos junto a la aplicación, para una instalación portable |
+| `-Dapplication.dir=$APPDIR/data` | Guarda la [carpeta de datos](#datos-de-usuario) junto a la aplicación, para una instalación portable |
 | `-Dapikey.<nombre>=<clave>` | [Clave API](#claves-api) |
 | `-Ddev.davamu.filebotpro.AcoustID.fpcalc=<ruta>` | Ruta de fpcalc |
 | `-Ddev.davamu.filebotpro.media.ffprobe=<ruta>` | Ruta de ffprobe |
