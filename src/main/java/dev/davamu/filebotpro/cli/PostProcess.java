@@ -519,6 +519,10 @@ public class PostProcess {
 	 * the source folder holds only one video.
 	 */
 	public static void importExtras(Map<File, File> renameLog, RenameAction action) {
+		importExtras(renameLog, action, new AllowedFolders(List.of()));
+	}
+
+	public static void importExtras(Map<File, File> renameLog, RenameAction action, AllowedFolders folders) {
 		Set<File> imported = new HashSet<File>();
 
 		for (Map.Entry<File, File> it : renameLog.entrySet()) {
@@ -539,7 +543,7 @@ public class PostProcess {
 				String name = getNameWithoutExtension(f.getName());
 				java.util.regex.Matcher suffix = EXTRAS_SUFFIX.matcher(name);
 				if (suffix.find() && name.substring(0, suffix.start()).equalsIgnoreCase(sourceName) && imported.add(f)) {
-					transferExtra(f, new File(destinationFolder, destinationName + suffix.group() + "." + getExtension(f)), action);
+					transferExtra(f, new File(destinationFolder, destinationName + suffix.group() + "." + getExtension(f)), action, folders);
 				}
 			}
 
@@ -553,8 +557,16 @@ public class PostProcess {
 					continue;
 				}
 
+				// e.g. a link to a folder somewhere else
+				try {
+					folders.checkSource(folder);
+				} catch (CmdlineException e) {
+					log.warning(String.format("[extras] %s", e.getMessage()));
+					continue;
+				}
+
 				for (File f : listFiles(folder, FILES)) {
-					transferExtra(f, new File(destinationFolder, folder.getName() + File.separator + folder.toPath().relativize(f.toPath())), action);
+					transferExtra(f, new File(destinationFolder, folder.getName() + File.separator + folder.toPath().relativize(f.toPath())), action, folders);
 				}
 
 				// delete extras folders that are empty after moving
@@ -563,13 +575,15 @@ public class PostProcess {
 		}
 	}
 
-	private static void transferExtra(File from, File to, RenameAction action) {
+	private static void transferExtra(File from, File to, RenameAction action, AllowedFolders folders) {
 		if (to.exists()) {
 			log.warning(String.format("[extras] File already exists: %s", to));
 			return;
 		}
 
 		try {
+			folders.checkSource(from);
+			folders.checkDestination(from, to);
 			log.info(String.format("[extras] %s [%s] to [%s]", action, from, to));
 			to.getParentFile().mkdirs();
 			action.rename(from, to);

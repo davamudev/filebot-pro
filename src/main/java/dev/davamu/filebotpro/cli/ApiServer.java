@@ -36,12 +36,15 @@ import com.sun.net.httpserver.HttpServer;
 
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.ExitCode;
+import dev.davamu.filebotpro.StandardRenameAction;
+import dev.davamu.filebotpro.format.PlainExpression;
 import groovy.json.JsonOutput;
 import groovy.json.JsonSlurper;
 
 /**
  * A small HTTP API for other programs on this computer or network: they send rename jobs, ask how the jobs went, and Sonarr and Radarr can call it when they have
- * imported a file. Every request needs the token; jobs can rename files but cannot run scripts or commands.
+ * imported a file. Every request needs the token; jobs can rename files inside the folders of the server but cannot run scripts or commands, unless the server is
+ * started with --def expressions=y, since expressions are code.
  *
  * <pre>
  * filebot-pro -serve --def port=8642
@@ -123,7 +126,8 @@ public class ApiServer implements Closeable {
 	private final HttpServer server;
 	private final byte[] token;
 	private final Runner runner;
-	private final List<File> roots;
+	private final AllowedFolders folders;
+	private final boolean expressions;
 
 	private final Map<String, Job> jobs = new ConcurrentHashMap<String, Job>();
 	private final List<String> order = new CopyOnWriteArrayList<String>();
@@ -136,16 +140,19 @@ public class ApiServer implements Closeable {
 	});
 
 	/**
-	 * @param roots
-	 *            folders that jobs may work in (anywhere if empty)
+	 * @param folders
+	 *            folders that jobs may work in
+	 * @param expressions
+	 *            jobs may use any expression, i.e. run any code, instead of only the values and simple functions of {@link PlainExpression}
 	 */
-	public ApiServer(InetSocketAddress address, String token, List<File> roots, Runner runner) throws IOException {
+	public ApiServer(InetSocketAddress address, String token, AllowedFolders folders, boolean expressions, Runner runner) throws IOException {
 		if (token == null || token.length() < 16) {
 			throw new IllegalArgumentException("The token must have at least 16 characters");
 		}
 
 		this.token = token.getBytes(UTF_8);
-		this.roots = roots;
+		this.folders = folders;
+		this.expressions = expressions;
 		this.runner = runner;
 
 		this.server = HttpServer.create(address, 0);
@@ -275,9 +282,12 @@ public class ApiServer implements Closeable {
 	// request field -> command-line option that takes a plain name (e.g. no closures)
 	private static final Map<String, String> NAMES = Map.of("db", "--db", "action", "--action", "conflict", "--conflict", "order", "--order", "lang", "--lang");
 
+	// the command line also takes programs and .groovy files as action
+	private static final Map<String, List<String>> CHOICES = Map.of("action", StandardRenameAction.names(), "conflict", ConflictAction.names());
+
 	/**
-	 * The command-line arguments of a rename job. Only what is listed here can be asked for: no scripts, no commands and no code other than the expressions of
-	 * formats and filters.
+	 * The command-line arguments of a rename job. Only what is listed here can be asked for: no scripts and no commands, and no other code either unless the server
+	 * allows expressions.
 	 */
 	List<String> getArguments(Map<?, ?> request) {
 		List<String> arguments = new ArrayList<String>();
@@ -309,10 +319,13 @@ public class ApiServer implements Closeable {
 					throw new IllegalArgumentException(name + ": text expected");
 				}
 				arguments.add(VALUES.get(name));
-				arguments.add(name.equals("output") ? checkPath(name, (String) v) : (String) v);
+				arguments.add(name.equals("output") ? checkPath(name, (String) v) : name.equals("query") ? (String) v : checkExpression(name, (String) v));
 			} else if (NAMES.containsKey(name)) {
 				if (!(v instanceof String) || !NAME.matcher((String) v).matches()) {
 					throw new IllegalArgumentException(name + ": name expected");
+				}
+				if (CHOICES.containsKey(name) && CHOICES.get(name).stream().noneMatch(((String) v)::equalsIgnoreCase)) {
+					throw new IllegalArgumentException(name + ": " + v + " is not one of " + String.join(", ", CHOICES.get(name)).toLowerCase());
 				}
 				arguments.add(NAMES.get(name));
 				arguments.add((String) v);
@@ -344,6 +357,10 @@ public class ApiServer implements Closeable {
 					if (!DEFINE.matcher(String.valueOf(key)).matches() || value == null) {
 						throw new IllegalArgumentException("def: " + key + " is not a name");
 					}
+					// the command line reads such a value from a file
+					if (String.valueOf(value).startsWith("@")) {
+						throw new IllegalArgumentException("def: " + key + ": a value cannot start with @");
+					}
 					defines.add(key + "=" + value);
 				});
 				if (!defines.isEmpty()) {
@@ -359,6 +376,22 @@ public class ApiServer implements Closeable {
 	}
 
 	/**
+	 * Formats, filters and mappers are code: without --def expressions=y only the ones that put values together are taken, e.g. {plex.id} or {n} - {absolute.pad(3)}
+	 */
+	private String checkExpression(String name, String value) {
+		if (expressions) {
+			return value;
+		}
+
+		// the command line reads @format.txt and format.groovy from a file
+		boolean file = value.startsWith("@") || value.endsWith(".groovy");
+		if (file || !(name.equals("format") ? PlainExpression.isPlainFormat(value) : PlainExpression.isPlainExpression(value))) {
+			throw new IllegalArgumentException(name + ": only values and simple functions such as {plex.id} or {n} - {absolute.pad(3)} are allowed (start the server with --def expressions=y to allow any expression): " + value);
+		}
+		return value;
+	}
+
+	/**
 	 * Paths are absolute, so that they cannot be read as options, and inside the folders that the server was started for
 	 */
 	private String checkPath(String name, String path) {
@@ -367,11 +400,8 @@ public class ApiServer implements Closeable {
 			throw new IllegalArgumentException(name + ": absolute path expected: " + path);
 		}
 
-		if (!roots.isEmpty()) {
-			java.nio.file.Path normalized = file.toPath().normalize();
-			if (roots.stream().noneMatch(root -> normalized.startsWith(root.toPath().normalize()))) {
-				throw new IllegalArgumentException(name + ": not in a folder that this server works in: " + path);
-			}
+		if (!folders.contains(file)) {
+			throw new IllegalArgumentException(name + ": not in a folder that this server works in: " + path);
 		}
 		return path;
 	}
@@ -513,9 +543,10 @@ public class ApiServer implements Closeable {
 	/**
 	 * Run the arguments like the command line does, and report like -json
 	 */
-	static String runArguments(List<String> arguments) throws Exception {
+	static String runArguments(List<String> arguments, AllowedFolders folders) throws Exception {
 		ArgumentBean args = new ArgumentBean(arguments.toArray(new String[0]));
 		CmdlineOperations cli = new CmdlineOperations();
+		cli.setAllowedFolders(folders);
 
 		int code;
 		String error = null;
@@ -569,6 +600,30 @@ public class ApiServer implements Closeable {
 	}
 
 	/**
+	 * The folders of --def allow, separated by commas only since folders may have spaces in their names (e.g. TV Shows)
+	 */
+	static AllowedFolders getAllowedFolders(Map<String, String> defines) {
+		List<File> folders = new ArrayList<File>();
+		if (defines.containsKey("allow")) {
+			for (String folder : defines.get("allow").split(",")) {
+				if (!folder.isBlank()) {
+					folders.add(new File(folder.trim()).getAbsoluteFile());
+				}
+			}
+			// no folder would mean any folder
+			if (folders.isEmpty()) {
+				throw new CmdlineException("Invalid usage: --def allow needs one folder at least");
+			}
+		}
+		for (File folder : folders) {
+			if (!folder.isDirectory()) {
+				log.warning(String.format("Folder not found: %s", folder));
+			}
+		}
+		return new AllowedFolders(folders);
+	}
+
+	/**
 	 * Serve until the process is stopped
 	 */
 	public static int serve(ArgumentBean args) throws Exception {
@@ -577,19 +632,22 @@ public class ApiServer implements Closeable {
 		int port = defines.containsKey("port") ? Integer.parseInt(defines.get("port")) : DEFAULT_PORT;
 		InetAddress bind = defines.containsKey("bind") ? InetAddress.getByName(defines.get("bind")) : InetAddress.getLoopbackAddress();
 
-		List<File> roots = new ArrayList<File>();
-		for (String root : LibraryRefresh.values(defines, "allow")) {
-			roots.add(new File(root).getAbsoluteFile());
-		}
+		AllowedFolders folders = getAllowedFolders(defines);
+
+		// expressions are code, so whoever has the token could run anything
+		boolean expressions = defines.containsKey("expressions") && defines.get("expressions").matches("(?i)y|yes|true|1");
 
 		log.addHandler(new JobLogHandler());
 
-		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), roots, ApiServer::runArguments);
+		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), folders, expressions, arguments -> runArguments(arguments, folders));
 		server.start();
 
 		log.info(String.format("Listening on http://%s:%d/api/v1 (every request needs the token)", bind.getHostAddress(), server.getPort()));
 		if (!bind.isLoopbackAddress()) {
 			log.warning("The API is reachable from other computers: use it on networks you trust, the connection is not encrypted");
+		}
+		if (expressions) {
+			log.warning("Jobs may use any expression: whoever has the token can run programs on this computer");
 		}
 
 		new CountDownLatch(1).await();

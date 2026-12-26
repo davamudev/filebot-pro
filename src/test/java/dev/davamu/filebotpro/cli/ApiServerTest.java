@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -44,7 +45,11 @@ public class ApiServerTest {
 	public void start() throws Exception {
 		video = folder.resolve("in").resolve("Movie.mkv").toString();
 
-		server = new ApiServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), TOKEN, List.of(folder.toFile()), arguments -> {
+		start(false);
+	}
+
+	private void start(boolean expressions) throws Exception {
+		server = new ApiServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), TOKEN, new AllowedFolders(List.of(folder.toFile())), expressions, arguments -> {
 			runs.add(arguments);
 			if (arguments.contains("fail")) {
 				throw new IllegalStateException("Failed to match files");
@@ -108,7 +113,7 @@ public class ApiServerTest {
 
 	@Test
 	public void shortTokensAreRefused() {
-		assertThrows(IllegalArgumentException.class, () -> new ApiServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), "short", List.of(), a -> ""));
+		assertThrows(IllegalArgumentException.class, () -> new ApiServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), "short", new AllowedFolders(List.of()), false, a -> ""));
 	}
 
 	@Test
@@ -166,6 +171,15 @@ public class ApiServerTest {
 				"{\"files\":[" + file + "],\"apply\":[\"script.groovy\"]}", //
 				"{\"files\":[" + file + "],\"def\":{\"-script\":\"x\"}}", //
 				"{\"files\":[" + file + "],\"format\":\"\"}", //
+				"{\"files\":[" + file + "],\"action\":\"rm\"}", // a program
+				"{\"files\":[" + file + "],\"action\":\"action.groovy\"}", //
+				"{\"files\":[" + file + "],\"conflict\":\"conflict.groovy\"}", //
+				"{\"files\":[" + file + "],\"format\":\"{'calc'.execute()}\"}", // code
+				"{\"files\":[" + file + "],\"format\":\"@format.txt\"}", // code in a file
+				"{\"files\":[" + file + "],\"format\":\"format.groovy\"}", //
+				"{\"files\":[" + file + "],\"filter\":\"'calc'.execute()\"}", //
+				"{\"files\":[" + file + "],\"mapper\":\"'calc'.execute()\"}", //
+				"{\"files\":[" + file + "],\"def\":{\"x\":\"@secret.txt\"}}", // the contents of a file
 		}) {
 			HttpResponse<String> response = post("/api/v1/jobs", body);
 			assertEquals(400, response.statusCode(), body + " => " + response.body());
@@ -176,6 +190,61 @@ public class ApiServerTest {
 		assertEquals(404, get("/api/v1/jobs/1").statusCode());
 		assertEquals(405, send("DELETE", "/api/v1/jobs", null, "X-Api-Key", TOKEN).statusCode());
 		assertEquals(404, get("/api/v2/status").statusCode());
+	}
+
+	@Test
+	public void expressionsAreAllowedIfTheServerIsStartedForThem() throws Exception {
+		Map<String, Object> request = new LinkedHashMap<String, Object>(Map.of("path", video, "format", "{n.toUpperCase().reverse()}", "filter", "y > 2000"));
+		assertThrows(IllegalArgumentException.class, () -> server.getArguments(request));
+
+		server.close();
+		start(true);
+		assertTrue(server.getArguments(request).containsAll(List.of("{n.toUpperCase().reverse()}", "y > 2000")));
+
+		// programs and scripts are no actions either way
+		assertThrows(IllegalArgumentException.class, () -> server.getArguments(new LinkedHashMap<String, Object>(Map.of("path", video, "action", "rm"))));
+	}
+
+	@Test
+	public void filesStayInTheFoldersOfTheServer() throws Exception {
+		File allowed = Files.createDirectories(folder.resolve("allowed")).toFile();
+		File elsewhere = Files.createDirectories(folder.resolve("elsewhere")).toFile();
+		File file = Files.writeString(allowed.toPath().resolve("Movie.mkv"), "x").toFile();
+
+		AllowedFolders folders = new AllowedFolders(List.of(allowed));
+		for (String format : List.of(new File(elsewhere, "{fn}").getPath(), "../elsewhere/{fn}", "New/../{fn}")) {
+			Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), "--db", "file", "--format", format), folders)));
+			assertNotEquals(0, getInteger(result, "exitCode"), format);
+			assertTrue(getString(result, "error").contains("is not in a folder that this server works in"), getString(result, "error"));
+		}
+		assertTrue(file.exists());
+		assertEquals(0, elsewhere.list().length);
+
+		// a file that is not in the folders
+		File other = Files.writeString(elsewhere.toPath().resolve("Other.mkv"), "x").toFile();
+		Map<?, ?> refused = asMap(readJson(ApiServer.runArguments(List.of("-rename", other.getPath(), "--db", "file", "--format", new File(allowed, "{fn}").getPath()), folders)));
+		assertNotEquals(0, getInteger(refused, "exitCode"));
+		assertTrue(other.exists());
+
+		Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), "--db", "file", "--format", "Movies/{fn}"), folders)));
+		assertEquals(0, getInteger(result, "exitCode"));
+		assertTrue(new File(allowed, "Movies/Movie.mkv").exists());
+	}
+
+	@Test
+	public void foldersAreSeparatedByCommas() throws Exception {
+		File shows = Files.createDirectories(folder.resolve("TV Shows")).toFile();
+		File movies = Files.createDirectories(folder.resolve("Movies")).toFile();
+
+		AllowedFolders folders = ApiServer.getAllowedFolders(Map.of("allow", shows + ", " + movies));
+		assertTrue(folders.contains(new File(shows, "a.mkv")));
+		assertTrue(folders.contains(new File(movies, "a.mkv")));
+		assertFalse(folders.contains(folder.resolve("TV").toFile()));
+		assertFalse(folders.contains(new File("Shows")));
+
+		// anywhere only if nothing is said about folders
+		assertTrue(ApiServer.getAllowedFolders(Map.of()).contains(new File("Shows")));
+		assertThrows(CmdlineException.class, () -> ApiServer.getAllowedFolders(Map.of("allow", " , ")));
 	}
 
 	@Test

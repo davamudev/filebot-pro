@@ -204,7 +204,7 @@ public class ArgumentProcessor {
 			if (destinationFiles.size() > 0 && postProcess) {
 				// take extras along (before prune, so that emptied source folders can be deleted)
 				if (args.getPostProcessFeatures().contains(PostProcess.Feature.extras)) {
-					PostProcess.importExtras(cli.getRenameLog(), args.getRenameAction());
+					PostProcess.importExtras(cli.getRenameLog(), args.getRenameAction(), cli instanceof CmdlineOperations ? ((CmdlineOperations) cli).getAllowedFolders() : new AllowedFolders(List.of()));
 				}
 
 				PostProcess.apply(destinationFiles, args.getPostProcessFeatures(), args.getPostProcessOptions());

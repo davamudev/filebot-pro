@@ -255,7 +255,8 @@ filebot-pro -serve --def port=8642 allow=/downloads,/media
 | --- | --- |
 | `port` | Port to listen on (default `8642`) |
 | `bind` | Address to listen on. The default `127.0.0.1` only takes requests from this computer; `0.0.0.0` takes them from the network (needed in a container) |
-| `allow` | Folders that jobs may work in, separated by commas. Paths outside of them are refused. Leave it out to allow any path |
+| `allow` | Folders that jobs may work in, separated by commas. Paths outside of them are refused, also as the new path of a file or through a symbolic link: list the folders that your links lead to as well. Leave it out to allow any path |
+| `expressions` | `y` lets jobs use any [expression](/formats/syntax/), see [below](#expressions-in-jobs) |
 | `token` | The token that every request must send, at least 16 characters. Without it, the `FILEBOT_PRO_API_TOKEN` environment variable is used, or else a token is created once and kept in `api-token.txt` in the [user data folder](/reference/configuration/#user-data) |
 
 Every request sends the token as `Authorization: Bearer <token>`, as `X-Api-Key: <token>`, or as the password of basic
@@ -271,7 +272,8 @@ trust.
 | `POST /api/v1/webhook/sonarr`, `/radarr` | For the **On Import** webhook of Sonarr and Radarr: renames the imported file |
 
 A job is a JSON object with the fields below, which mean the same as the options of `-rename`. Jobs run one after the
-other. They cannot run scripts or commands: `--apply` only takes the names of features, and `--conflict` only names.
+other. They cannot run scripts or commands: `action`, `conflict` and `apply` only take the names that are listed under
+[options](#options).
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink", "apply": ["artwork", "nfo"]}' http://127.0.0.1:8642/api/v1/jobs
@@ -284,6 +286,23 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv
 | `strict`, `recursive` | `false` for `-non-strict`, `true` for `-r` |
 | `apply` | List of features, e.g. `["artwork", "nfo"]` |
 | `def` | Object with the values of `--def`, e.g. `{"subtitleLanguage": "spa"}` |
+
+### Expressions in jobs
+
+Expressions are code, so whoever has the token could run any program with them. That is why `format`, `filter` and
+`mapper` only take the values of [bindings](/formats/bindings/) and simple functions such as `pad`, `lower`, `space` or
+`format`, which is enough for most formats:
+
+```text
+{plex.id}
+Movies/{n} ({y})/{n} ({y}) {vf}
+Anime/{n}/{n} - {absolute.pad(3)} - {t}
+```
+
+Jobs with anything else, such as `{if (hdr) ' ' + hdr}`, are refused. Start the server with `--def expressions=y` to
+allow every expression, only if you trust everyone who has the token.
+
+### Sonarr and Radarr
 
 In Sonarr and Radarr, add a **Webhook** connection for **On Import** with the address below and the token as password
 (any user name). The options of the job go in the address:

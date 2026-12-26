@@ -259,7 +259,8 @@ filebot-pro -serve --def port=8642 allow=/downloads,/media
 | --- | --- |
 | `port` | Puerto en el que escucha (por defecto `8642`) |
 | `bind` | Dirección en la que escucha. La de por defecto, `127.0.0.1`, solo acepta peticiones de este equipo; `0.0.0.0` las acepta de la red (necesario en un contenedor) |
-| `allow` | Carpetas en las que pueden trabajar los trabajos, separadas por comas. Las rutas de fuera se rechazan. Sin este valor se permite cualquier ruta |
+| `allow` | Carpetas en las que pueden trabajar los trabajos, separadas por comas. Las rutas de fuera se rechazan, también como ruta nueva de un archivo o a través de un enlace simbólico: indica además las carpetas a las que lleven tus enlaces. Sin este valor se permite cualquier ruta |
+| `expressions` | `y` permite a los trabajos usar cualquier [expresión](/es/formats/syntax/), ver [más abajo](#expresiones-en-los-trabajos) |
 | `token` | El token que debe enviar cada petición, de 16 caracteres como mínimo. Si falta, se usa la variable de entorno `FILEBOT_PRO_API_TOKEN` o, si tampoco existe, se crea uno la primera vez y se guarda en `api-token.txt` en la [carpeta de datos de usuario](/es/reference/configuration/#datos-de-usuario) |
 
 Cada petición envía el token como `Authorization: Bearer <token>`, como `X-Api-Key: <token>` o como contraseña de la
@@ -275,8 +276,8 @@ red de confianza.
 | `POST /api/v1/webhook/sonarr`, `/radarr` | Para el webhook **On Import** de Sonarr y Radarr: renombra el archivo importado |
 
 Un trabajo es un objeto JSON con los campos de abajo, que significan lo mismo que las opciones de `-rename`. Los
-trabajos se ejecutan uno detrás de otro. No pueden ejecutar scripts ni comandos: `--apply` solo admite nombres de
-funciones, y `--conflict` solo nombres.
+trabajos se ejecutan uno detrás de otro. No pueden ejecutar scripts ni comandos: `action`, `conflict` y `apply` solo
+admiten los nombres que figuran en [opciones](#opciones).
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink", "apply": ["artwork", "nfo"]}' http://127.0.0.1:8642/api/v1/jobs
@@ -289,6 +290,23 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv
 | `strict`, `recursive` | `false` para `-non-strict`, `true` para `-r` |
 | `apply` | Lista de funciones, p. ej. `["artwork", "nfo"]` |
 | `def` | Objeto con los valores de `--def`, p. ej. `{"subtitleLanguage": "spa"}` |
+
+### Expresiones en los trabajos
+
+Las expresiones son código, así que quien tenga el token podría ejecutar cualquier programa con ellas. Por eso `format`,
+`filter` y `mapper` solo admiten los valores de las [variables](/es/formats/bindings/) y funciones sencillas como `pad`,
+`lower`, `space` o `format`, que bastan para casi todos los formatos:
+
+```text
+{plex.id}
+Movies/{n} ({y})/{n} ({y}) {vf}
+Anime/{n}/{n} - {absolute.pad(3)} - {t}
+```
+
+Los trabajos con cualquier otra cosa, como `{if (hdr) ' ' + hdr}`, se rechazan. Arranca el servidor con
+`--def expressions=y` para permitir todas las expresiones, solo si te fías de todos los que tienen el token.
+
+### Sonarr y Radarr
 
 En Sonarr y Radarr, añade una conexión **Webhook** para **On Import** con la dirección de abajo y el token como
 contraseña (con cualquier usuario). Las opciones del trabajo van en la dirección:

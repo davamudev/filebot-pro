@@ -115,6 +115,9 @@ public class CmdlineOperations implements CmdlineInterface {
 
 	@Override
 	public List<File> rename(Collection<File> files, Datasource db, String query, SortOrder order, Locale locale, ExpressionFilter filter, ExpressionMapper mapper, boolean strict, ExpressionFileFormat format, File output, RenameAction action, ConflictAction conflict, ExecCommand exec) throws Exception {
+		// before anything is read from the files
+		files.forEach(allowedFolders::checkSource);
+
 		// movie mode
 		if (db instanceof MovieIdentificationService) {
 			return renameMovie(files, action, conflict, output, format, (MovieIdentificationService) db, query, filter, locale, strict, exec);
@@ -848,6 +851,16 @@ public class CmdlineOperations implements CmdlineInterface {
 		this.fileOrder = fileOrder;
 	}
 
+	private AllowedFolders allowedFolders = new AllowedFolders(emptyList());
+
+	public void setAllowedFolders(AllowedFolders allowedFolders) {
+		this.allowedFolders = allowedFolders;
+	}
+
+	public AllowedFolders getAllowedFolders() {
+		return allowedFolders;
+	}
+
 	/**
 	 * @param conflictResolver
 	 *            custom conflict action that is called with the source and the existing destination, and returns a new
@@ -879,6 +892,12 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		if (renameMap.isEmpty()) {
 			throw new CmdlineException("Failed to identify or process any files");
+		}
+
+		// nothing is renamed if any of the files would leave the folders, e.g. with an absolute path in the format
+		for (Entry<File, File> it : renameMap.entrySet()) {
+			allowedFolders.checkSource(it.getKey());
+			allowedFolders.checkDestination(it.getKey(), resolve(it.getKey(), it.getValue()));
 		}
 
 		// custom file order (e.g. --file-order resolution)
