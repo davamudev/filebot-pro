@@ -290,7 +290,7 @@ def acceptFile(f) {
 	}
 
 	// ignore subtitle files without matching video file in the same or parent folder (in strict mode only)
-	if (_args.strict && f.isSubtitle() && ![f, f.dir].findResults{ it.dir }.any{ it.listFiles{ it.isVideo() && f.isDerived(it) }}) {
+	if (_args.strict && f.isSubtitle() && !SubtitleFolders.getVideo(f) && ![f, f.dir].findResults{ it.dir }.any{ it.listFiles{ it.isVideo() && f.isDerived(it) }}) {
 		log.fine "Ignore orphaned subtitles: $f"
 		return false
 	}

@@ -35,6 +35,9 @@ if (!folders || folders.any{ it.isFile() } || (!poll && !folders.any{ it.isDirec
 	die "Invalid usage: folders to watch must exist: $folders"
 }
 
+// the names of subtitles such as Subs/2_English.srt only tell something together with their video, unless each file is renamed on its own
+needsVideo = !(_args.db =~ /(?i)^(file|xattr|exif|id3)$/)
+
 outputInside = folders.any{ it.canonicalFile != outputFolder && outputFolder.toPath().startsWith(it.canonicalFile.toPath()) }
 
 lock = new Object()
@@ -145,6 +148,20 @@ def isInput(File f) {
 		return false
 	}
 
+	if (needsVideo && SubtitleFolders.isTrack(f)) {
+		// a Subs folder among all downloads could belong to any video that comes along
+		if (SubtitleFolders.isSubtitleFolder(f.parentFile) && SubtitleFolders.getVideoFolder(f) in folders) {
+			return false
+		}
+
+		// the video may arrive later
+		def video = SubtitleFolders.getVideo(f)
+		if (!video || !isInput(video)) {
+			waiting << f
+			return false
+		}
+	}
+
 	return true
 }
 
@@ -210,23 +227,50 @@ def process(files) {
 }
 
 
+def getVideo(File f) {
+	return needsVideo ? SubtitleFolders.getVideo(f) : null
+}
+
+
 def processAll(files) {
 	synchronized (lock) {
-		// files of the same download, e.g. a movie and its Subs folder, so that one that fails does not stop the others
-		def input = files.findAll{ isInput(it) && processed[it] != it.lastModified() }.split{ isNew(it) || isReplaced(it) }
+		// and what has been waiting for one of these videos
+		def late = waiting.findAll{ getVideo(it) in files }
+		waiting.removeAll(late)
+
+		def input = (files + late).unique().findAll{ processed[it] != it.lastModified() && isInput(it) }.split{ isNew(it) || isReplaced(it) }
 		input[1].each{ f ->
 			log.fine "Skip $f because it has been renamed before"
 			processed[f] = f.lastModified()
 		}
-		def downloads = input[0].groupBy{ f ->
-			def folder = folders.find{ f.toPath().startsWith(it.toPath()) }.toPath()
-			def path = folder.relativize(f.toPath())
+
+		// subtitles in a Subs folder go together with their video
+		def ready = input[0] as LinkedHashSet
+		input[0].each{ f ->
+			def video = getVideo(f)
+			if (video && !(video in input[0])) {
+				if (isNew(video)) {
+					// it is still being copied
+					ready.remove(f)
+					waiting << f
+				} else {
+					// it has been copied or linked before, and is still there
+					ready << video
+				}
+			}
+		}
+
+		// files of the same download, e.g. a movie and its Subs folder, so that one that fails does not stop the others
+		def downloads = ready.groupBy{ f ->
+			def file = (getVideo(f) ?: f).toPath()
+			def folder = folders.find{ file.startsWith(it.toPath()) }.toPath()
+			def path = folder.relativize(file)
 			path.nameCount > 1 ? folder.resolve(path.getName(0)) : folder
 		}
 		downloads.each{ folder, group ->
 			if (!tryLogCatch{ process(group) } && group.size() > 1) {
 				// e.g. only one of them is still in use
-				group.findAll{ it.exists() }.each{ f -> tryLogCatch{ process([f]) } }
+				group.findAll{ it.exists() }.groupBy{ getVideo(it) ?: it }.each{ f, fs -> tryLogCatch{ process(fs) } }
 			}
 		}
 	}
@@ -307,7 +351,7 @@ def findFiles() {
 
 	files += waiting
 	waiting.removeAll(files)
-	return files.findAll{ isInput(it) && isNew(it) }
+	return files.findAll{ isNew(it) && isInput(it) }
 }
 
 

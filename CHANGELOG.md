@@ -13,6 +13,7 @@ All notable changes to FileBot Pro.
 - The Subtitles panel and the download dialog show which subtitles are forced or for the hearing impaired.
 - **Preferences** › **Subtitles** and `--def forcedSubtitles` choose whether forced and hearing impaired subtitles are downloaded.
 - Subtitles in a `Subs` folder go next to their video and are named by language (**Preferences** › **Subtitles** turns it off).
+- `fn:amc` and `fn:watcher` take the subtitles of the `Subs` folder of a download along with its video.
 
 ### Changed
 

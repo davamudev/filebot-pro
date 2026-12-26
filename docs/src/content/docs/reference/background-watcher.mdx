@@ -66,7 +66,8 @@ When it starts, the watcher renames the files that are already in the folder, so
 arrived while it was stopped. Files that it has copied or linked before are not taken again. The output folder or a
 folder in it is taken for your library, and then only new files are renamed, unless most of its files have been renamed to
 other folders so far, like those of a downloads folder. Hidden files and incomplete downloads (`.part`, `.!qB`,
-`.crdownload`, `.aria2`) are left alone.
+`.crdownload`, `.aria2`) are left alone. Subtitles in the [`Subs` folder](/tools/rename/#subtitles-in-a-subs-folder) of
+a download wait for its video and go with it.
 
 To watch several folders, put each one on its own line after `fn:watcher`. More options, one per line after `--def`:
 

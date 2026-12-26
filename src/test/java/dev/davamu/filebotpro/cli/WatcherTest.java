@@ -8,7 +8,9 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -18,6 +20,11 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
 import dev.davamu.filebotpro.StandardRenameAction;
+import dev.davamu.filebotpro.WebServices;
+import dev.davamu.filebotpro.web.Episode;
+import dev.davamu.filebotpro.web.EpisodeCache;
+import dev.davamu.filebotpro.web.SeriesInfo;
+import dev.davamu.filebotpro.web.SortOrder;
 
 /**
  * fn:watcher on small folders, without looking up anything online. The tests mostly wait, so they run at the same time.
@@ -264,6 +271,41 @@ public class WatcherTest {
 			Files.setLastModifiedTime(other, FileTime.fromMillis(1_000_000_000_000L));
 			Files.move(other, file);
 			await(out.resolve("done-IMG_0001.1.mkv"));
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void subtitlesOfASubsFolderWaitForTheirVideo() throws Throwable {
+		SeriesInfo series = new SeriesInfo(WebServices.TVmaze, SortOrder.Airdate, Locale.ENGLISH, 180, SeriesInfo.TYPE_SERIES);
+		series.setName("Firefly");
+		EpisodeCache.put(WebServices.TVmaze, series, IntStream.rangeClosed(1, 14).mapToObj(i -> new Episode("Firefly", 1, i, "Title " + i, i, null, null, 1000 + i, series)).toList());
+
+		String[] options = { "--db", "TVmaze", "--q", "id:180", "--format", "{n}.{s00e00}{subt}" };
+		for (String action : List.of("move", "copy")) {
+			Path in = Files.createDirectories(library.resolve(action + "/in")), out = Files.createDirectories(library.resolve(action + "/out"));
+			try (AutoCloseable watcher = watch(List.of(in), out, action, options)) {
+				file(action + "/in/Firefly.S01E05.mkv");
+				await(out.resolve("Firefly.S01E05.mkv"));
+
+				file(action + "/in/Subs/2_German.srt");
+				file(action + "/in/Subs/Firefly.S01E02/3_English.srt");
+				file(action + "/in/Firefly.S01E02.mkv.part");
+				Thread.sleep(2500);
+				assertEquals(1, files().stream().filter(f -> f.startsWith(action + "/out/")).count(), files().toString());
+				Files.move(in.resolve("Firefly.S01E02.mkv.part"), in.resolve("Firefly.S01E02.mkv"));
+				await(out.resolve("Firefly.S01E02.mkv"));
+				await(out.resolve("Firefly.S01E02.eng.srt"));
+
+				// a subtitle that arrives after its video has been copied
+				if (action.equals("copy")) {
+					file(action + "/in/Subs/Firefly.S01E02/4_Spanish.srt");
+					await(out.resolve("Firefly.S01E02.spa.srt"));
+				}
+			}
+			// it could belong to any video that comes along
+			assertTrue(files().contains(action + "/in/Subs/2_German.srt"), files().toString());
+			assertEquals(action.equals("move") ? 3 : 4, files().stream().filter(f -> f.startsWith(action + "/out/")).count(), files().toString());
 		}
 	}
 
