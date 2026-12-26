@@ -218,6 +218,7 @@ tasks.test {
     jvmArgs(jvmFlags)
     systemProperty("application.dir", layout.buildDirectory.dir("test-data").get().asFile.path)
     systemProperty("java.awt.headless", "true")
+    systemProperty("java.util.prefs.PreferencesFactory", "${appMainClass.substringBeforeLast('.')}.MemoryPreferences")
     systemProperty("user.language", "en")
     systemProperty("user.country", "US")
 }
