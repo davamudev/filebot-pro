@@ -104,6 +104,23 @@ public class ScriptsTest {
 	}
 
 	@Test
+	public void forcedSubtitlesAreNotTheSubtitlesOfAVideo() throws Throwable {
+		for (String name : List.of("None", "Forced.eng.forced", "Full.eng", "Impaired.eng.SDH", "Short.en", "Other.spa", "Region.es-419")) {
+			Files.writeString(library.resolve(name.replaceFirst("[.].*", "") + ".mkv"), "video");
+			Files.writeString(library.resolve(name + ".srt"), "subtitles");
+		}
+		Files.delete(library.resolve("None.srt"));
+
+		assertEquals(List.of("Forced.mkv", "None.mkv", "Other.mkv", "Region.mkv"), videosWithoutSubtitles("eng"));
+		assertEquals(List.of("Forced.mkv", "Full.mkv", "Impaired.mkv", "None.mkv", "Other.mkv", "Short.mkv"), videosWithoutSubtitles("es-419"));
+		assertEquals(List.of("Forced.mkv", "None.mkv"), videosWithoutSubtitles("any"));
+	}
+
+	private List<String> videosWithoutSubtitles(String language) throws Throwable {
+		return run("fn:health", "check=subtitles", "subtitles=" + language).lines().filter(line -> line.endsWith(".mkv")).map(line -> new File(line.trim()).getName()).sorted().toList();
+	}
+
+	@Test
 	public void nfoOfASeriesGoesIntoTheFolderOfTheSeries() throws Throwable {
 		video("TV/Firefly/Season 01/Firefly - S01E01.mkv", episode(series(180, "Firefly"), 1, 1, "The Train Job"));
 		video("TV/Severance/Severance - S01E01.mkv", episode(series(44933, "Severance"), 1, 1, "Good News About Hell"));

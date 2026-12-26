@@ -39,9 +39,13 @@ def hasFile = { folder, names ->
 def hasSubtitles = { f ->
 	def names = subtitleLanguage.equalsIgnoreCase('any') ? null : languageNames(subtitleLanguage)
 
-	// subtitle files next to the video, named like the video
-	def files = f.dir.listFiles{ it.isSubtitle() && it.name.startsWith(f.nameWithoutExtension) }
-	if (files.any{ s -> names == null || s.nameWithoutExtension.substring(f.nameWithoutExtension.length()).toLowerCase().split(/[^\p{L}]+/).any{ it in names } }) {
+	// subtitle files next to the video, named like the video. Forced subtitles only translate a few lines.
+	def files = f.dir.listFiles{ it.isSubtitle() && it.isDerived(f) }.findAll{ s -> !(releaseInfo.getSubtitleCategoryTag(s.nameWithoutExtension) =~ /(?i)forced|foreign/) }
+	if (files.any{ s ->
+		def words = s.nameWithoutExtension.substring(f.nameWithoutExtension.length()).toLowerCase().split(/[^\p{L}]+/) as List
+		def language = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(s.nameWithoutExtension))
+		return names == null || (language ? [language.code] : words).any{ it in names }
+	}) {
 		return true
 	}
 
