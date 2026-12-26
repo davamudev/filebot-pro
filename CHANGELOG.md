@@ -9,6 +9,7 @@ All notable changes to FileBot Pro.
 - `fn:amc` refreshes `jellyfin` and sends notifications with ntfy, Gotify, Telegram and webhooks.
 - `kodi=user:password@host` refreshes a Kodi that asks for a password.
 - Episodes that are not translated have their English title instead of "Episodio 3" (**Preferences** › **Matching** turns it off).
+- `{edition}` in formats: the edition of a movie, e.g. Extended or Director's Cut.
 
 ### Changed
 

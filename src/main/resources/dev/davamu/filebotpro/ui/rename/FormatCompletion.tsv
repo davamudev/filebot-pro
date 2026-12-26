@@ -107,6 +107,7 @@ binding	ffprobe	Every field reported by ffprobe (needs ffprobe on the PATH)
 binding	source	Source as written in the name	BDRip, WEB.DL
 binding	vs	Standard source tag	BluRay, WEB-DL, WEBRip, HDTV, DVD
 binding	group	Release group	
+binding	edition	Edition of a movie	Extended, Director's Cut
 binding	tags	Edition tags	[Extended, Unrated]
 binding	s3d	3D format	SBS
 binding	subt	Language and tags of a subtitle file	.eng.forced

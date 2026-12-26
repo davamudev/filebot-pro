@@ -96,6 +96,19 @@ public class ReleaseInfo {
 		return source.replaceAll("\\P{Alnum}", "").toLowerCase(Locale.ROOT);
 	}
 
+	private Pattern editionPattern;
+
+	/**
+	 * Editions of movies, e.g. Extended or Directors.Cut
+	 */
+	public List<String> getEditions(String input) {
+		if (editionPattern == null) {
+			editionPattern = getEditionPattern();
+		}
+
+		return editionPattern.matcher(input).results().map(m -> m.group()).collect(toList());
+	}
+
 	private Pattern videoTagPattern;
 
 	public List<String> getVideoTags(String... input) {
@@ -327,6 +340,10 @@ public class ReleaseInfo {
 
 	public Pattern getVideoTagPattern() {
 		return compileWordPattern(getProperty("pattern.video.tags")); // pattern matching any video tag, like Directors Cut
+	}
+
+	public Pattern getEditionPattern() {
+		return compileWordPattern(getProperty("pattern.video.edition")); // pattern matching any edition of a movie, like Directors Cut
 	}
 
 	public Pattern getStereoscopic3DPattern() {

@@ -4,11 +4,13 @@ import static java.util.stream.Collectors.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -19,12 +21,32 @@ import dev.davamu.filebotpro.Corpus;
 import dev.davamu.filebotpro.web.Movie;
 
 /**
- * Several files of the same movie: which of them are parts of the same version
+ * Several files of the same movie: their editions, and which of them are parts of the same version
  */
 public class MovieVersionsTest {
 
 	@TempDir
 	Path folder;
+
+	static Stream<Arguments> editions() {
+		return Corpus.read("movie-editions.tsv", 4);
+	}
+
+	@ParameterizedTest(name = "{0}: {3}")
+	@MethodSource("editions")
+	public void editions(String file, String title, String year, String edition) {
+		assertEquals(edition.isEmpty() ? null : edition, MovieVersions.getEdition(new Movie(title, Integer.parseInt(year)), new File(file)));
+	}
+
+	@Test
+	public void folderWithSeveralEditions() throws Exception {
+		Path movies = Files.createDirectory(folder.resolve("Avatar (2009) Extended"));
+		File avatar = Files.createFile(movies.resolve("avatar.mkv")).toFile();
+		assertEquals("Extended", MovieVersions.getEdition(new Movie("Avatar", 2009), avatar));
+
+		Files.createFile(movies.resolve("avatar.extended.mkv"));
+		assertNull(MovieVersions.getEdition(new Movie("Avatar", 2009), avatar));
+	}
 
 	static Stream<Arguments> parts() {
 		return Corpus.read("movie-parts.tsv", 4);

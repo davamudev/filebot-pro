@@ -66,6 +66,7 @@ import dev.davamu.filebotpro.media.FFProbe;
 import dev.davamu.filebotpro.media.ImageMetadata;
 import dev.davamu.filebotpro.media.LocalDatasource.PhotoFile;
 import dev.davamu.filebotpro.media.MetaAttributes;
+import dev.davamu.filebotpro.media.MovieVersions;
 import dev.davamu.filebotpro.media.NamingStandard;
 import dev.davamu.filebotpro.media.VideoFormat;
 import dev.davamu.filebotpro.media.XattrChecksum;
@@ -765,6 +766,12 @@ public class MediaBindingBean {
 		return matches.stream().map(s -> {
 			return lowerTrail(upperInitial(normalizePunctuation(s)));
 		}).sorted().distinct().collect(toList());
+	}
+
+	@Define("edition")
+	public String getEdition() {
+		// the folder of a disc (e.g. BDMV), and not one of the files in it
+		return infoObject instanceof Movie ? MovieVersions.getEdition(getMovie(), getMediaFile().isDirectory() ? getMediaFile() : getInferredMediaFile()) : null;
 	}
 
 	@Define("s3d")

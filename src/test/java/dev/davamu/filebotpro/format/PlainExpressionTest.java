@@ -18,7 +18,7 @@ public class PlainExpressionTest {
 			"{plex}", //
 			"{jellyfin.year.id}", //
 			"Movies/{n} ({y})/{n} ({y}){subt}", //
-			"Movies/{az}/{collection}/{n} ({y}) [{vf} {hdr} {acf}]", //
+			"Movies/{az}/{collection}/{n} ({y}) {edition} [{vf} {hdr} {acf}]", //
 			"Anime/{n}/{n} - {absolute.pad(3)} - {t}", //
 			"Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM-dd HH.mm.ss')} {d.year}", //
 			"{n.space('.').lower()}.{s00e00}.{vf}", //

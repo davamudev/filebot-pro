@@ -113,12 +113,12 @@ La misma película da `Movies/2010s/Inception (2010)/Inception (2010)`.
 ### Edición y HDR
 
 ```groovy title="Con edición y HDR"
-{n} ({y}){' ' + tags.join(' ')} [{vf}{' ' + hdr}]
+{n} ({y}){' ' + edition} [{vf}{' ' + hdr}]
 ```
 
 El archivo `Blade.Runner.1982.Extended.2160p.UHD.BluRay.HDR10.mkv` da `Blade Runner (1982) Extended [2160p HDR10]`.
-`tags` contiene las palabras de edición que aparecen en el nombre del archivo (como `Extended` o `Unrated`). Si el
-archivo no tiene ninguna, también se omite el espacio que las precede.
+`edition` es lo que dice el nombre del archivo o de su carpeta (como `Extended` o `Unrated`). Si no dicen nada,
+también se omite el espacio que la precede.
 
 ### Audio y definición al estilo de las releases
 

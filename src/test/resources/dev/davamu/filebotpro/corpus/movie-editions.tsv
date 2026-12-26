@@ -1,0 +1,53 @@
+# Editions of movies, by the name of the file.
+# Columns (tab separated): path, title and year of the movie, edition (empty if the names do not say that it is a certain one).
+
+Avatar (2009) Extended.mkv	Avatar	2009	Extended
+Avatar.2009.EXTENDED.1080p.BluRay.x264-GROUP.mkv	Avatar	2009	Extended
+Avatar.Extended.2009.1080p.mkv	Avatar	2009	Extended
+Avatar - Extended.mkv	Avatar	2009	Extended
+Avatar (2009) - Extended 2160p.mkv	Avatar	2009	Extended
+Avatar.2009.Extended.Cut.mkv	Avatar	2009	Extended Cut
+Avatar.2009.DIRECTORS.CUT.mkv	Avatar	2009	Director's Cut
+Avatar (2009) Director's Cut.mkv	Avatar	2009	Director's Cut
+Avatar (2009) Director’s Cut.mkv	Avatar	2009	Director's Cut
+Avatar.2009.Extended.Directors.Cut.mkv	Avatar	2009	Extended Director's Cut
+Avatar.2009.Collectors.Edition.mkv	Avatar	2009	Collector's Edition
+Avatar.2009.25th.Anniversary.Edition.mkv	Avatar	2009	25th Anniversary Edition
+Avatar.2009.IMAX.Extended.mkv	Avatar	2009	IMAX Extended
+Avatar.2009.imax.IMAX.mkv	Avatar	2009	IMAX
+Avatar.2009.R.Rated.Cut.mkv	Avatar	2009	R-Rated Cut
+Avatar.2009.Open.Matte.mkv	Avatar	2009	Open Matte
+Avatar.2009.Theatrical.Cut.mkv	Avatar	2009	Theatrical Cut
+Avatar (2009) Versión Extendida.mkv	Avatar	2009	Versión Extendida
+Avatar (2009) [Montaje del Director].mkv	Avatar	2009	Montaje del Director
+Avatar.2009.Version.Longue.mkv	Avatar	2009	Version Longue
+
+# the tag of Plex and Kodi, as it is
+Avatar (2009) {edition-Open Matte}.mkv	Avatar	2009	Open Matte
+Avatar (2009) {edition-Director's Cut} - 2160p.mkv	Avatar	2009	Director's Cut
+Avatar (2009) [edition=Fan Edit].mkv	Avatar	2009	Fan Edit
+
+# the theatrical version, and what is not another cut
+Avatar (2009).mkv	Avatar	2009	
+Avatar.2009.1080p.BluRay.x264-GROUP.mkv	Avatar	2009	
+Avatar.2009.Theatrical.mkv	Avatar	2009	
+Avatar.2009.Remastered.mkv	Avatar	2009	
+
+# words of the title
+Uncut Gems (2019).mkv	Uncut Gems	2019	
+Uncut.Gems.2019.UNCUT.mkv	Uncut Gems	2019	Uncut
+Uncut.Gems.2019.1080p.mkv	Diamantes en bruto	2019	
+Uncut Gems.mkv	Diamantes en bruto	2019	
+The.Final.Cut.2004.mkv	The Final Cut	2004	
+Extended.Family.2023.mkv	Extended Family	2023	
+Blade.Runner.The.Final.Cut.1982.mkv	Blade Runner	1982	Final Cut
+Terminator.2.Extended.mkv	Terminator 2: Judgment Day	1991	Extended
+
+# the name of the folder
+Avatar (2009) Extended/avatar.mkv	Avatar	2009	Extended
+Avatar.2009.EXTENDED.1080p/abc-avatar.mkv	Avatar	2009	Extended
+Avatar (2009) {tmdb-19995} {edition-Extended}/Avatar (2009).mkv	Avatar	2009	Extended
+Avatar (2009) Extended/Avatar.2009.Theatrical.mkv	Avatar	2009	
+Avatar (2009) Theatrical + Extended/avatar.mkv	Avatar	2009	
+Extended Editions/Avatar (2009).mkv	Avatar	2009	
+Uncut/Avatar (2009).mkv	Avatar	2009	

@@ -4,6 +4,7 @@ import static java.util.Collections.*;
 import static java.util.Comparator.*;
 import static java.util.regex.Pattern.*;
 import static java.util.stream.Collectors.*;
+import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.media.MediaDetection.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 
@@ -22,20 +23,85 @@ import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MoviePart;
 
 /**
- * Several files of the same movie: the parts of a movie that has been split (e.g. CD1 and CD2)
+ * Several files of the same movie: its editions (e.g. Extended), and the parts of a movie that has been split (e.g. CD1 and CD2)
  */
 public final class MovieVersions {
 
 	// DVD5 and DVD9 are types of discs, and PT.5.1 is Portuguese audio
 	private static final Pattern PART = compile("(?<![\\p{L}\\p{N}])(?:(?:cd|dis[ck]|part)[ ._-]?(\\d{1,2})|pt[ ._-]?(\\d)(?![.][01](?!\\d))|dvd[ ._-]?([1-4]))(?![\\p{L}\\p{N}])", CASE_INSENSITIVE);
 
+	// Avatar (2009) {edition-Extended} (Plex, Kodi) or [edition=Extended] (Kodi)
+	private static final Pattern EDITION = compile("[\\[{]edition[-=]([^\\]}]+)[\\]}]", CASE_INSENSITIVE);
+
+	// the version that needs no name
+	private static final Pattern THEATRICAL = compile("(?<![\\p{L}\\p{N}])Theatrical(?![\\p{L}\\p{N}])", CASE_INSENSITIVE);
+
 	private static final Pattern NOT_A_WORD = compile("[^\\p{L}\\p{N}]+");
+
+	/**
+	 * @return e.g. Extended for Avatar.2009.EXTENDED.1080p.mkv, by the name of the file or else of its folder, or null if they do not say that it is a certain edition of the movie
+	 */
+	public static String getEdition(Movie movie, File file) {
+		String edition = getEdition(movie, file.isDirectory() ? file.getName() : getName(file));
+		if (edition == null && file.getParentFile() != null) {
+			String folder = file.getParentFile().getName();
+			edition = getEdition(movie, folder);
+
+			// not e.g. a folder with both the theatrical and the extended version
+			if (edition != null && (THEATRICAL.matcher(folder).find() || getChildren(file.getParentFile(), VIDEO_FILES).stream().anyMatch(f -> !f.equals(file) && getEdition(movie, getName(f)) != null))) {
+				edition = null;
+			}
+		}
+		return edition == null || edition.isEmpty() ? null : edition;
+	}
+
+	/**
+	 * @return null if the name does not say which edition it is, or an empty text if it says that it is the theatrical one
+	 */
+	private static String getEdition(Movie movie, String name) {
+		// as it is, so that nothing changes when the file is renamed again
+		Matcher m = EDITION.matcher(name);
+		if (m.find()) {
+			return m.group(1).trim();
+		}
+
+		String details = getDetails(movie, normalize(name));
+		if (details == null) {
+			return null;
+		}
+
+		String editions = releaseInfo.getEditions(details).stream().map(MovieVersions::normalizeEdition).distinct().collect(joining(" "));
+		return editions.length() > 0 ? editions : THEATRICAL.matcher(details).find() ? "" : null;
+	}
+
+	/**
+	 * @return e.g. Director's Cut for DIRECTORS.CUT
+	 */
+	private static String normalizeEdition(String edition) {
+		return NOT_A_WORD.splitAsStream(edition).map(String::toLowerCase).map(w -> {
+			switch (w) {
+			case "imax":
+				return "IMAX";
+			case "directors":
+				return "Director's";
+			case "collectors":
+				return "Collector's";
+			case "del":
+			case "do":
+			case "sin":
+			case "non":
+				return w;
+			default:
+				return w.substring(0, 1).toUpperCase() + w.substring(1);
+			}
+		}).collect(joining(" ")).replace("R Rated", "R-Rated");
+	}
 
 	/**
 	 * @return e.g. 2 for Avatar.2009.CD2.avi, or null if the name of the file does not say that it is a part of the movie
 	 */
 	public static Integer getPartNumber(Movie movie, File file) {
-		String name = getFileName(file);
+		String name = normalize(file.isDirectory() ? file.getName() : getName(file));
 		String details = getDetails(movie, name);
 
 		Integer part = null;
@@ -46,12 +112,12 @@ public final class MovieVersions {
 		return part;
 	}
 
-	private static String getFileName(File file) {
-		return Normalizer.normalize(file.isDirectory() ? file.getName() : getName(file), Normalizer.Form.NFC).replaceAll("['’‘`´]", "");
+	private static String normalize(String name) {
+		return Normalizer.normalize(name, Normalizer.Form.NFC).replaceAll("['’‘`´]", "");
 	}
 
 	/**
-	 * What a name says besides the title, because Harry Potter and the Deathly Hallows: Part 1 is a movie of its own
+	 * What a name says besides the title, because Uncut Gems is not an uncut version, and Harry Potter and the Deathly Hallows: Part 1 is a movie of its own
 	 *
 	 * @return null if neither the title nor the year of the movie can be found in the name
 	 */
@@ -78,7 +144,7 @@ public final class MovieVersions {
 	 * All titles, the longest one first, and then without their subtitle (e.g. Dune for Dune: Part One)
 	 */
 	private static List<String> getTitles(Movie movie) {
-		List<String> names = movie.getEffectiveNamesWithoutYear().stream().filter(s -> s != null).map(s -> Normalizer.normalize(s, Normalizer.Form.NFC).replaceAll("['’‘`´]", "")).collect(toList());
+		List<String> names = movie.getEffectiveNamesWithoutYear().stream().filter(s -> s != null).map(MovieVersions::normalize).collect(toList());
 		return Stream.concat(names.stream(), names.stream().filter(s -> s.contains(": ")).map(s -> s.substring(0, s.indexOf(": ")))).filter(s -> s.codePoints().anyMatch(Character::isLetterOrDigit)).sorted(comparingInt(String::length).reversed()).distinct().collect(toList());
 	}
 
