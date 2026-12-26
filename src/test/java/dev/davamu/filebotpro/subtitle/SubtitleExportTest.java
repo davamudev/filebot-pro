@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -24,8 +25,18 @@ public class SubtitleExportTest {
 		return srt.toString();
 	}
 
+	@Test
+	public void offsetWithoutConversion() throws Exception {
+		assertEquals(subtitles(1).replace("00:00:01,000 --> 00:00:01,500", "00:00:03,000 --> 00:00:03,500"), export(subtitles(1), null, 2000, UTF_8));
+		assertTrue(export(subtitles(1), SubtitleFormat.SubRip, 2000, UTF_8).contains("00:00:03,000 --> 00:00:03,500"));
+	}
+
 	private static String export(String text, SubtitleFormat format, Charset encoding) throws Exception {
-		ByteBuffer data = SubtitleUtilities.exportSubtitles(new MemoryFile("Avatar.srt", ByteBuffer.wrap(text.getBytes(UTF_8))), format, 0, encoding);
+		return export(text, format, 0, encoding);
+	}
+
+	private static String export(String text, SubtitleFormat format, long offset, Charset encoding) throws Exception {
+		ByteBuffer data = SubtitleUtilities.exportSubtitles(new MemoryFile("Avatar.srt", ByteBuffer.wrap(text.getBytes(UTF_8))), format, offset, encoding);
 		byte[] bytes = new byte[data.remaining()];
 		data.get(bytes);
 		return new String(bytes, encoding);

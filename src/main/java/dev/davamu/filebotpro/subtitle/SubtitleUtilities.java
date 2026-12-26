@@ -370,9 +370,9 @@ public final class SubtitleUtilities {
 				}
 			}
 		} else {
-			// convert only text encoding
-			Reader reader = createTextReader(new ByteBufferInputStream(file.getData()), true, UTF_8);
-			IOUtils.copy(reader, writer);
+			// convert only the text encoding, and the times
+			String text = IOUtils.toString(createTextReader(new ByteBufferInputStream(file.getData()), true, UTF_8));
+			writer.write(outputTimingOffset == 0 ? text : SubtitleTiming.retime(text, new SubtitleTiming.Change(outputTimingOffset, 1)));
 			writer.flush();
 		}
 
