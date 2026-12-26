@@ -136,6 +136,9 @@ public abstract class FolderWatchService implements Closeable {
 	}
 
 	private void watchFolderTree(File root) throws IOException {
+		// first of all, or else nobody would tell about a folder that is created in the meantime
+		startWatch(root);
+
 		// hidden folders and NAS system folders (e.g. Synology @eaDir thumbnails) are not input
 		for (File it : getChildren(root, f -> f.isDirectory() && NOT_HIDDEN.accept(f))) {
 			try {
@@ -145,8 +148,6 @@ public abstract class FolderWatchService implements Closeable {
 				log.warning(format("Cannot watch folder: %s", e.getMessage()));
 			}
 		}
-
-		startWatch(root);
 	}
 
 	private void startWatch(File node) throws IOException {
@@ -219,11 +220,13 @@ public abstract class FolderWatchService implements Closeable {
 		// start watching newly created folder
 		if (watchTree && NOT_HIDDEN.accept(file)) {
 			try {
-				commitSet.addAll(listFiles(file, FILES));
 				watchFolder(file);
 			} catch (IOException e) {
 				debug.log(Level.SEVERE, e.getMessage(), e);
 			}
+
+			// files that were there before the folder was watched
+			commitSet.addAll(listFiles(file, FILES));
 		}
 	}
 

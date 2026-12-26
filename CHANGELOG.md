@@ -38,6 +38,7 @@ All notable changes to FileBot Pro.
 - `fn:duplicates` no longer takes two editions of a movie for duplicates.
 - Subtitles that are exported or downloaded without converting them to another format are no longer empty or cut off.
 - A damaged archive is no longer in use until the application is closed.
+- Watch folders and `fn:watcher` no longer miss files that arrive right after their folder has been created.
 
 ## [Unreleased]
 

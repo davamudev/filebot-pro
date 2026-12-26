@@ -159,6 +159,29 @@ public class WatcherTest {
 
 	@Test
 	@Execution(ExecutionMode.CONCURRENT)
+	public void takesFilesThatArriveWithTheirFolder() throws Throwable {
+		Path in = Files.createDirectories(library.resolve("in")), out = Files.createDirectories(library.resolve("out")), downloads = Files.createDirectories(library.resolve("downloads"));
+		try (AutoCloseable watcher = watch(List.of(in), out, "move")) {
+			file("in/first.mkv");
+			await(out.resolve("done-first.mkv"));
+
+			// e.g. a download client that moves the files one by one
+			for (int i = 0; i < 40; i++) {
+				Path a = Files.writeString(downloads.resolve("a" + i + ".mkv"), "video"), b = Files.writeString(downloads.resolve("b" + i + ".mkv"), "video");
+				Path folder = Files.createDirectories(in.resolve("download " + i + "/Season 1"));
+				Files.move(a, folder.resolveSibling(a.getFileName()));
+				Files.move(b, folder.resolve(b.getFileName()));
+			}
+			for (int i = 0; i < 40; i++) {
+				await(out.resolve("done-a" + i + ".mkv"));
+				await(out.resolve("done-b" + i + ".mkv"));
+			}
+		}
+	}
+
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
 	public void extractsArchivesOnce() throws Throwable {
 		Path in = Files.createDirectories(library.resolve("in")), out = Files.createDirectories(library.resolve("out"));
 		try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(in.resolve("release.zip")))) {
