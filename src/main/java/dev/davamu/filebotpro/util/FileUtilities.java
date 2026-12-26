@@ -76,7 +76,7 @@ public final class FileUtilities {
 
 		if (source.isDirectory()) {
 			// move folder
-			if (destination.exists()) {
+			if (destination.exists() && !Files.isSameFile(source.toPath(), destination.toPath())) {
 				throw new FileAlreadyExistsException(destination.getPath());
 			}
 			try {

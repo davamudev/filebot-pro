@@ -268,9 +268,10 @@ public class FileTransferTest {
 
 	@Test
 	public void moveFolder() throws Exception {
-		File movie = Files.createDirectory(folder.resolve("movie")).toFile();
+		File movie = Files.createDirectory(folder.resolve("the movie")).toFile();
 		Files.writeString(movie.toPath().resolve("a.mkv"), "a");
 
+		// only the case changes, which is the same folder on Windows and macOS
 		File renamed = FileUtilities.moveRename(movie, new File(folder.toFile(), "The Movie"));
 		assertEquals(List.of("The Movie/a.mkv", "source.mkv"), files());
 

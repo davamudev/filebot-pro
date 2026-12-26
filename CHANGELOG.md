@@ -11,6 +11,7 @@ All notable changes to FileBot Pro.
 - `{encodedDate}` works again.
 - Rename panel: movies whose title or year does not fit the file name are marked, now also with a warning sign.
 - Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
+- Folders can be renamed to change only the case of their name.
 
 ## [Unreleased]
 
