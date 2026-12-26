@@ -8,6 +8,7 @@ import static dev.davamu.filebotpro.util.FileUtilities.*;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.ClosedWatchServiceException;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
@@ -121,7 +122,12 @@ public abstract class FolderWatchService implements Closeable {
 	private void watchFolderTree(File root) throws IOException {
 		// hidden folders and NAS system folders (e.g. Synology @eaDir thumbnails) are not input
 		for (File it : getChildren(root, f -> f.isDirectory() && NOT_HIDDEN.accept(f))) {
-			watchFolderTree(it);
+			try {
+				watchFolderTree(it);
+			} catch (AccessDeniedException e) {
+				// e.g. a lost+found folder that only root can read
+				log.warning(format("Cannot watch folder: %s", e.getMessage()));
+			}
 		}
 
 		startWatch(root);

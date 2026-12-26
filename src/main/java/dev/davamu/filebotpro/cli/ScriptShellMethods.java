@@ -395,7 +395,12 @@ public class ScriptShellMethods {
 		watchService.setCommitPerFolder(commitPerFolder);
 
 		// start watching the given folder
-		watchService.watchFolder(self);
+		try {
+			watchService.watchFolder(self);
+		} catch (IOException e) {
+			watchService.close();
+			throw e;
+		}
 
 		return watchService;
 	}
