@@ -19,10 +19,12 @@ import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
 import dev.davamu.filebotpro.ui.Accessibility;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.Preset;
 import net.miginfocom.swing.MigLayout;
 
@@ -42,6 +44,9 @@ public class WatchFoldersDialog extends JDialog {
 	private final JLabel status = new JLabel();
 	private final JButton runButton = new JButton("Run Now");
 
+	// the status says that there are no presets
+	private boolean noPresets = false;
+
 	private final Runnable listener = () -> SwingUtilities.invokeLater(this::refresh);
 
 	public WatchFoldersDialog(Window owner, WatchManager manager) {
@@ -60,11 +65,15 @@ public class WatchFoldersDialog extends JDialog {
 		presetTable.setFillsViewportHeight(true);
 		presetTable.getColumnModel().getColumn(0).setMaxWidth(60);
 		presetTable.getColumnModel().getColumn(2).setPreferredWidth(280);
+		for (int column : new int[] { 3, 4 }) {
+			presetTable.getColumnModel().getColumn(column).setCellRenderer(new TextRenderer());
+		}
 		presetTable.getSelectionModel().addListSelectionListener(evt -> runButton.setEnabled(presetTable.getSelectedRow() >= 0));
 
 		jobTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		jobTable.setFillsViewportHeight(true);
 		jobTable.getColumnModel().getColumn(3).setPreferredWidth(280);
+		jobTable.getColumnModel().getColumn(3).setCellRenderer(new TextRenderer());
 		jobTable.getSelectionModel().addListSelectionListener(evt -> showLog());
 
 		logArea.setEditable(false);
@@ -144,8 +153,10 @@ public class WatchFoldersDialog extends JDialog {
 
 		if (presetModel.presets.isEmpty()) {
 			status.setText("No preset has an input folder yet: set one in the Rename panel under Presets › Edit Presets.");
-		} else if (status.getText().startsWith("No preset")) {
+			noPresets = true;
+		} else if (noPresets) {
 			status.setText("");
+			noPresets = false;
 		}
 	}
 
@@ -155,6 +166,17 @@ public class WatchFoldersDialog extends JDialog {
 		if (!text.equals(logArea.getText())) {
 			logArea.setText(text);
 			logArea.setCaretPosition(0);
+		}
+	}
+
+	/**
+	 * Cells with a text of the interface (e.g. the name of an action) and not with data
+	 */
+	private static class TextRenderer extends DefaultTableCellRenderer {
+
+		@Override
+		protected void setValue(Object value) {
+			super.setValue(value instanceof String ? Messages.tr((String) value) : value);
 		}
 	}
 
