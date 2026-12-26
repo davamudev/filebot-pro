@@ -50,8 +50,8 @@ Bundled with every build (licenses as declared by each project):
 | [com.drewnoakes:metadata-extractor](https://drewnoakes.com/code/exif/) | 2.21.0 | The Apache Software License, Version 2.0 |
 | [com.fifesoft:autocomplete](https://github.com/bobbylight/AutoComplete) | 4.0.0 | BSD-3-Clause |
 | [com.fifesoft:rsyntaxtextarea](https://github.com/bobbylight/rsyntaxtextarea) | 3.6.3 | BSD-3-Clause |
-| [com.formdev:flatlaf](https://github.com/JFormDesigner/FlatLaf) | 3.7.2 | The Apache License, Version 2.0 |
-| [com.formdev:flatlaf-extras](https://github.com/JFormDesigner/FlatLaf) | 3.7.2 | The Apache License, Version 2.0 |
+| [com.formdev:flatlaf](https://github.com/JFormDesigner/FlatLaf) | 3.8 | The Apache License, Version 2.0 |
+| [com.formdev:flatlaf-extras](https://github.com/JFormDesigner/FlatLaf) | 3.8 | The Apache License, Version 2.0 |
 | [com.formdev:flatlaf-fonts-inter](https://github.com/JFormDesigner/FlatLaf) | 4.1 | SIL OPEN FONT LICENSE Version 1.1 / The Apache License, Version 2.0 |
 | [com.formdev:flatlaf-fonts-jetbrains-mono](https://github.com/JFormDesigner/FlatLaf) | 2.304 | SIL OPEN FONT LICENSE Version 1.1 / The Apache License, Version 2.0 |
 | [com.github.ben-manes.caffeine:caffeine](https://github.com/ben-manes/caffeine) | 3.3.0 | Apache License, Version 2.0 |
@@ -78,19 +78,19 @@ Bundled with every build (licenses as declared by each project):
 | [net.java.dev.jna:jna](https://github.com/java-native-access/jna) | 5.19.1 | Apache-2.0 / LGPL-2.1-or-later |
 | [net.java.dev.jna:jna-platform](https://github.com/java-native-access/jna) | 5.19.1 | Apache-2.0 / LGPL-2.1-or-later |
 | [net.jthink:jaudiotagger](http://www.jthink.net/jaudiotagger/) | 3.0.1 | LGPL-2.1-or-later |
-| [net.sf.sevenzipjbinding:sevenzipjbinding](http://sevenzipjbind.sourceforge.net/) | 23.01-2.2 | LGPL / unRAR restriction (see below) |
-| [net.sf.sevenzipjbinding:sevenzipjbinding-all-platforms](http://sevenzipjbind.sourceforge.net/) | 23.01-2.2 | LGPL / unRAR restriction (see below) |
+| [net.sf.sevenzipjbinding:sevenzipjbinding](http://sevenzipjbind.sourceforge.net/) | 26.06-2.4 | LGPL / unRAR restriction (see below) |
+| [net.sf.sevenzipjbinding:sevenzipjbinding-all-platforms](http://sevenzipjbind.sourceforge.net/) | 26.06-2.4 | LGPL / unRAR restriction (see below) |
 | [one.util:streamex](https://github.com/amaembo/streamex) | 0.9.0 | Apache License, Version 2.0 |
 | [org.apache.commons:commons-lang3](https://commons.apache.org/proper/commons-lang/) | 3.17.0 | Apache-2.0 |
 | [org.apache.commons:commons-vfs2](https://commons.apache.org/proper/commons-vfs/) | 2.10.0 | Apache-2.0 |
-| [org.apache.groovy:groovy](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
-| [org.apache.groovy:groovy-datetime](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
-| [org.apache.groovy:groovy-dateutil](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
-| [org.apache.groovy:groovy-json](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
-| [org.apache.groovy:groovy-jsr223](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
-| [org.apache.groovy:groovy-nio](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
-| [org.apache.groovy:groovy-templates](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
-| [org.apache.groovy:groovy-xml](https://groovy-lang.org) | 4.0.33 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy-datetime](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy-dateutil](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy-json](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy-jsr223](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy-nio](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy-templates](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
+| [org.apache.groovy:groovy-xml](https://groovy-lang.org) | 6.0.2 | The Apache Software License, Version 2.0 |
 | [org.eclipse.angus:angus-activation](https://github.com/eclipse-ee4j/angus-activation) | 2.0.3 | EDL 1.0 |
 | [org.glassfish.jaxb:jaxb-core](https://eclipse-ee4j.github.io/jaxb-ri/) | 4.0.9 | Eclipse Distribution License - v 1.0 |
 | [org.glassfish.jaxb:jaxb-runtime](https://eclipse-ee4j.github.io/jaxb-ri/) | 4.0.9 | Eclipse Distribution License - v 1.0 |
@@ -98,8 +98,8 @@ Bundled with every build (licenses as declared by each project):
 | [org.imgscalr:imgscalr-lib](http://www.thebuzzmedia.com/software/imgscalr-java-image-scaling-library/) | 4.2 | ASF 2.0 |
 | [org.jsoup:jsoup](https://jsoup.org/) | 1.23.2 | The MIT License |
 | [org.jspecify:jspecify](https://jspecify.dev/) | 1.0.1 | The Apache License, Version 2.0 |
-| [org.slf4j:slf4j-api](http://www.slf4j.org) | 2.0.17 | MIT |
-| [org.slf4j:slf4j-nop](http://www.slf4j.org) | 2.0.17 | MIT |
+| [org.slf4j:slf4j-api](http://www.slf4j.org) | 2.0.20 | MIT |
+| [org.slf4j:slf4j-nop](http://www.slf4j.org) | 2.0.20 | MIT |
 | [org.tukaani:xz](https://tukaani.org/xz/java.html) | 1.12 | 0BSD |
 
 The Inter and JetBrains Mono fonts inside the `flatlaf-fonts-*` packages are licensed under the SIL Open Font
