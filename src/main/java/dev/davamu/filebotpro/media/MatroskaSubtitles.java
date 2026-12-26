@@ -10,10 +10,12 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.mediainfo.MediaInfo;
 import dev.davamu.filebotpro.mediainfo.MediaInfo.StreamKind;
+import dev.davamu.filebotpro.subtitle.SubtitleNaming;
 
 /**
  * Text subtitles inside Matroska files, saved as files next to the video with mkvextract (MKVToolNix): Movie.mkv gets Movie.eng.srt, Movie.spa.forced.ass, ...
@@ -87,6 +89,9 @@ public final class MatroskaSubtitles {
 		return read(media.get(StreamKind.Text));
 	}
 
+	// titles of tracks for the hearing impaired in a few languages
+	private static final Pattern HEARING_IMPAIRED = Pattern.compile("\\bSDH\\b|\\bCC\\b|hearing.impaired|\\bsord[oa]s\\b|\\bsourds?\\b|malentendant|h(ö|oe)rgesch(ä|ae)digt|non.udenti\\b|\\bsurdos\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
 	static List<Track> read(List<Map<String, String>> streams) {
 		List<Track> tracks = new ArrayList<Track>();
 		if (streams != null) {
@@ -119,7 +124,7 @@ public final class MatroskaSubtitles {
 	/**
 	 * @param languages
 	 *            only extract the subtitles in these languages (all languages if empty)
-	 * @return the file to write for each track: name.language[.forced][.number].extension, leaving out files that already exist
+	 * @return the file to write for each track: name.language[.forced|.SDH][.number].extension, leaving out files that already exist
 	 */
 	public static Map<Track, File> plan(File video, List<Track> tracks, Collection<String> languages) {
 		Map<Track, File> files = new LinkedHashMap<Track, File>();
@@ -132,9 +137,10 @@ public final class MatroskaSubtitles {
 			}
 
 			String language = track.getLanguageCode();
-			String suffix = (language == null ? "" : "." + language) + (track.isForced || MatroskaTracks.FORCED.matcher(track.title).find() ? ".forced" : "");
+			String tag = track.isForced || MatroskaTracks.FORCED.matcher(track.title).find() ? ".forced" : HEARING_IMPAIRED.matcher(track.title).find() && !"false".equals(System.getProperty(SubtitleNaming.SDH_TAG)) ? ".SDH" : "";
+			String suffix = (language == null ? "" : "." + language) + tag;
 
-			// a second track with the same language (e.g. one for the hearing impaired) gets a number
+			// a second track of the same kind gets a number
 			File target = new File(video.getParentFile(), name + suffix + "." + extension);
 			for (int i = 2; files.containsValue(target); i++) {
 				target = new File(video.getParentFile(), name + suffix + "." + i + "." + extension);

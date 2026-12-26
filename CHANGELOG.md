@@ -20,6 +20,7 @@ All notable changes to FileBot Pro.
 - Subtitles in regional languages are named `.pt-BR`, `.es-419`, `.zh-TW`, `.zh-HK` or `.fr-CA`, as media servers expect.
 - Downloaded subtitles that are forced or for the hearing impaired are named `.forced` or `.SDH`.
 - Forced subtitles are only downloaded if you ask for them, and do not count as the subtitles of a video.
+- `--apply subtitles` names the subtitles for the hearing impaired of mkv files `.SDH` instead of `.2`.
 
 ### Fixed
 

@@ -41,6 +41,7 @@ public class MatroskaSubtitlesTest {
 		streams.add(stream("4", "S_TEXT/UTF8", "en", "English SDH", "No"));
 		streams.add(stream("5", "S_HDMV/PGS", "de", "", "No"));
 		streams.add(stream("6", "S_TEXT/UTF8", null, null, "Yes"));
+		streams.add(stream("7", "S_TEXT/UTF8", "en", "Commentary", "No"));
 		return MatroskaSubtitles.read(streams);
 	}
 
@@ -55,7 +56,7 @@ public class MatroskaSubtitlesTest {
 		File video = folder.resolve("Movie (2020).mkv").toFile();
 
 		// text tracks only: the German track is made of pictures
-		assertEquals(List.of("2:Movie (2020).eng.srt", "3:Movie (2020).spa.forced.ass", "4:Movie (2020).eng.2.srt", "6:Movie (2020).forced.srt"), names(MatroskaSubtitles.plan(video, tracks(), List.of())));
+		assertEquals(List.of("2:Movie (2020).eng.srt", "3:Movie (2020).spa.forced.ass", "4:Movie (2020).eng.SDH.srt", "6:Movie (2020).forced.srt", "7:Movie (2020).eng.2.srt"), names(MatroskaSubtitles.plan(video, tracks(), List.of())));
 	}
 
 	@Test
@@ -63,7 +64,7 @@ public class MatroskaSubtitlesTest {
 		File video = folder.resolve("Movie (2020).mkv").toFile();
 
 		assertEquals(List.of("3:Movie (2020).spa.forced.ass"), names(MatroskaSubtitles.plan(video, tracks(), List.of("spa"))));
-		assertEquals(List.of("2:Movie (2020).eng.srt", "4:Movie (2020).eng.2.srt"), names(MatroskaSubtitles.plan(video, tracks(), List.of("English", "fr"))));
+		assertEquals(List.of("2:Movie (2020).eng.srt", "4:Movie (2020).eng.SDH.srt", "7:Movie (2020).eng.2.srt"), names(MatroskaSubtitles.plan(video, tracks(), List.of("English", "fr"))));
 	}
 
 	@Test
@@ -71,7 +72,7 @@ public class MatroskaSubtitlesTest {
 		File video = folder.resolve("Movie (2020).mkv").toFile();
 		Files.createFile(folder.resolve("Movie (2020).eng.srt"));
 
-		assertEquals(List.of("3:Movie (2020).spa.forced.ass", "4:Movie (2020).eng.2.srt", "6:Movie (2020).forced.srt"), names(MatroskaSubtitles.plan(video, tracks(), List.of())));
+		assertEquals(List.of("3:Movie (2020).spa.forced.ass", "4:Movie (2020).eng.SDH.srt", "6:Movie (2020).forced.srt", "7:Movie (2020).eng.2.srt"), names(MatroskaSubtitles.plan(video, tracks(), List.of())));
 	}
 
 	@Test
