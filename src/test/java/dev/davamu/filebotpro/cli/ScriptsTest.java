@@ -19,6 +19,7 @@ import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.media.XattrMetaInfo;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.EpisodeCache;
+import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.SeriesInfo;
 import dev.davamu.filebotpro.web.SortOrder;
 
@@ -43,11 +44,15 @@ public class ScriptsTest {
 	/**
 	 * A video as it is left by an earlier rename, with its match stored on the file
 	 */
-	private File video(String path, Episode episode) throws Exception {
+	private File video(String path, Object match) throws Exception {
+		return video(path, match, new File(path).getName());
+	}
+
+	private File video(String path, Object match, String originalName) throws Exception {
 		Path file = library.resolve(path);
 		Files.createDirectories(file.getParent());
 		Files.writeString(file, "video");
-		XattrMetaInfo.xattr.setMetaInfo(file.toFile(), episode, file.getFileName().toString());
+		XattrMetaInfo.xattr.setMetaInfo(file.toFile(), match, originalName);
 		assumeTrue(XattrMetaInfo.xattr.getMetaInfo(file.toFile()) != null, "extended attributes are not supported here");
 		return file.toFile();
 	}
@@ -83,6 +88,19 @@ public class ScriptsTest {
 
 		// without the log messages
 		assertEquals(List.of("Firefly - 1x01 - The Train Job", "Firefly - 1x03 - Our Mrs. Reynolds"), run("fn:miss").lines().filter(line -> line.startsWith("Firefly")).toList());
+	}
+
+	@Test
+	public void editionsOfAMovieAreNotDuplicates() throws Throwable {
+		Movie avatar = new Movie("Avatar", 2009, 499549);
+		video("Avatar (2009)/Avatar (2009).mkv", avatar);
+		video("Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}.mkv", avatar);
+		video("Old/Avatar (2009).mkv", avatar, "Avatar.2009.UNCUT.1080p.mkv");
+		assertEquals("0 duplicates", assertThrows(ScriptDeath.class, () -> run("fn:duplicates")).getMessage());
+
+		video("Old/Avatar (2009) - Copy.mkv", avatar);
+		String output = run("fn:duplicates");
+		assertTrue(output.contains("1 duplicates"), output);
 	}
 
 	@Test

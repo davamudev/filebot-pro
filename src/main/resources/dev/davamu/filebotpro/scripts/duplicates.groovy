@@ -66,8 +66,16 @@ def group(files) {
 			return null
 		}
 		def v = m && _args.format ? getMediaInfo(f, _args.format) : null
-		return m && v ? [m, v] : m
+		// the theatrical and the extended version of a movie are not duplicates
+		def e = m instanceof Movie ? getEdition(m, f) : null
+		return m && (v || e) ? [m, v, e] : m
 	}
+}
+
+
+// the new name of the file may not say which edition it is, but its original name does
+def getEdition(m, f) {
+	return [f.name, XattrMetaInfo.xattr.getOriginalName(f)].findResult{ it ? MovieVersions.getEdition(m, new File(f.dir, it)) : null }?.toLowerCase()
 }
 
 
