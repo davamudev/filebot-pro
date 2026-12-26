@@ -1,5 +1,5 @@
 #!/usr/bin/env filebot-pro -script
-// Modified for FileBot Pro on 2026-12-26, licensed under the GPL-3.0, see README.md
+// Modified for FileBot Pro on 2026-12-27, licensed under the GPL-3.0, see README.md
 
 import dev.davamu.filebotpro.cli.PostProcess
 
@@ -26,6 +26,15 @@ ignore = tryQuietly{ ignore }
 
 if (ignore && !tryQuietly{ java.util.regex.Pattern.compile(ignore) }) {
 	die "Invalid usage: --def ignore=$ignore is not a regular expression"
+}
+
+
+// an option that cannot be right stops the watcher now, and not with every file that arrives
+_args.with{ [language, datasource, sortOrder, conflictAction, renameAction, postProcessFeatures] }
+try {
+	_args.expressionFileFormat
+} catch (e) {
+	die "Invalid --format: $e.message"
 }
 
 

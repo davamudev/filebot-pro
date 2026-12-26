@@ -77,6 +77,7 @@ All notable changes to FileBot Pro.
 - Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
 - `-revert` brings back upper and lower case in names.
 - Rename panel: **Override** keeps the existing files until the new ones are in their place.
+- `fn:watcher` stops at once if an option is not valid, instead of failing with every file.
 
 ## [Unreleased]
 

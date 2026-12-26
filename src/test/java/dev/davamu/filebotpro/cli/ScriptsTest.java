@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -182,6 +183,17 @@ public class ScriptsTest {
 	private List<String> recycled() throws Exception {
 		try (var files = Files.walk(library.resolve("bin"))) {
 			return files.filter(Files::isRegularFile).map(f -> f.getFileName().toString()).sorted().toList();
+		}
+	}
+
+	@Test
+	public void watcherStopsIfAnOptionIsNotValid() throws Throwable {
+		Files.createDirectories(library.resolve("in"));
+		for (List<String> options : List.of(List.of("--lang", "xx"), List.of("--db", "nope"), List.of("--order", "nope"), List.of("--conflict", "nope"), List.of("--action", "nope"), List.of("--format", "{n"))) {
+			List<String> arguments = new ArrayList<String>(List.of("-rename", "--output", library.toString()));
+			arguments.addAll(options);
+			Throwable error = assertTimeoutPreemptively(Duration.ofSeconds(30), () -> assertThrows(Throwable.class, () -> run("fn:watcher", arguments), options.toString()));
+			assertTrue(error instanceof ScriptDeath || error instanceof CmdlineException, options + ": " + error);
 		}
 	}
 
