@@ -66,6 +66,18 @@ public class Preset {
 		return STORE;
 	}
 
+	/**
+	 * @param name
+	 *            in upper or lower case
+	 * @throws IllegalArgumentException
+	 *             if there is no such preset
+	 */
+	public static Preset find(Map<String, Preset> presets, String name) {
+		return presets.values().stream().filter(p -> p != null && p.getName() != null && p.getName().trim().equalsIgnoreCase(name.trim())).findFirst().orElseThrow(() -> {
+			return new IllegalArgumentException(String.format("There is no preset with this name: %s (-list-presets prints the names)", name));
+		});
+	}
+
 	private static final Map<String, Preset> STORE = Settings.forPackage(Preset.class).node("presets").asMap(Preset.class);
 
 	// names are keys of the preferences

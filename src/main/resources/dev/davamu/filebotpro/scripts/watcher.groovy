@@ -171,6 +171,11 @@ def isInput(File f) {
 		return false
 	}
 
+	// --preset only takes the files that it includes
+	if (_args.presetFilter && !_args.presetFilter.accept(f) && !(_args.extract && f.archive)) {
+		return false
+	}
+
 	// files that have been replaced
 	if (RecycleBin.isRecycled(f)) {
 		return false

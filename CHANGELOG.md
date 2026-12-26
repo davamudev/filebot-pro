@@ -25,6 +25,7 @@ All notable changes to FileBot Pro.
 - Files that are replaced while renaming can be kept in a folder: **Preferences** › **General**, or `--def trash=folder`.
 - Presets have an **Output Folder**, also for watched folders. The title of **New Names** shows it.
 - Presets can be renamed and duplicated in their editor.
+- `--preset` uses a preset of the Rename panel in `-rename`, `fn:watcher` and the REST API, and `-list-presets` prints their names.
 
 ### Changed
 

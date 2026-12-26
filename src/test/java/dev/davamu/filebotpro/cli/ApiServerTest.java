@@ -26,6 +26,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.ui.rename.Preset;
+
 /**
  * Requests against the API on this computer, with jobs that only record their arguments
  */
@@ -140,6 +142,26 @@ public class ApiServerTest {
 
 		assertEquals(200, get("/api/v1/jobs").statusCode());
 		assertEquals(1, getInteger(getMap(readJson(get("/api/v1/status").body()), "jobs"), "done"));
+	}
+
+	@Test
+	public void presets() throws Exception {
+		Preset preset = new Preset("TV Shows", null, null, null, null, null, null, null, null).withOutputFolder(folder.resolve("out").toString());
+		Preset other = new Preset("Elsewhere", null, null, null, null, null, null, null, null).withOutputFolder(folder.resolveSibling("elsewhere").toString());
+		server.presets = () -> Map.of("TV Shows", preset, "Elsewhere", other);
+
+		awaitJob(getString(readJson(post("/api/v1/jobs", "{\"path\":" + json(video) + ",\"preset\":\"tv shows\",\"lang\":\"es\"}").body()), "id"));
+		assertEquals(List.of("-rename", video, "--preset", "TV Shows", "--lang", "es"), runs.get(0));
+
+		// a preset that is not there, and one with a folder that the server does not work in
+		assertEquals(400, post("/api/v1/jobs", "{\"path\":" + json(video) + ",\"preset\":\"Movies\"}").statusCode());
+		assertEquals(400, post("/api/v1/jobs", "{\"path\":" + json(video) + ",\"preset\":\"Elsewhere\"}").statusCode());
+		assertEquals(400, post("/api/v1/jobs", "{\"path\":" + json(video) + ",\"def\":{\"trash\":\"delete\"}}").statusCode());
+
+		// Sonarr
+		String event = "{\"eventType\":\"Download\",\"series\":{\"path\":" + json(folder.toString()) + "},\"episodeFile\":{\"path\":" + json(video) + "}}";
+		assertEquals(200, post("/api/v1/webhook/sonarr?preset=TV%20Shows", event).statusCode());
+		assertEquals(400, post("/api/v1/webhook/sonarr?preset=Movies", event).statusCode());
 	}
 
 	@Test

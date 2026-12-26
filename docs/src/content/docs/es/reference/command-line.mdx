@@ -84,6 +84,7 @@ carga la carpeta de la biblioteca y pulsa `F3` (modo xattr local) en lugar de **
 | `-get-subtitles` | Descarga los [subtítulos](/es/tools/subtitles/#subtítulos-forzados-y-para-sordos) que faltan |
 | `-check` | Crea o comprueba archivos de sumas |
 | `-list` | Muestra una lista de episodios |
+| `-list-presets` | Muestra los nombres de tus [presets](#presets) |
 | `-mediainfo` | Muestra propiedades multimedia |
 | `-find` | Muestra los archivos que cumplen `--file-filter` (con `-r` también dentro de las subcarpetas), o ejecuta `-exec` para cada uno |
 | `-extract` | Extrae archivos comprimidos |
@@ -180,6 +181,7 @@ Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada
 
 | Opción | Valores | Uso |
 | --- | --- | --- |
+| `--preset` | nombre | Usa los ajustes de un [preset](#presets) |
 | `--db` | TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList, Kitsu, TheMovieDB, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, MusicBrainz, xattr, exif, file | Fuente (OpenSubtitles identifica las películas primero por el hash del archivo y después por el nombre). `Shooter` es una fuente de subtítulos y `FanartTV` una fuente de carátulas. `AnimeLists` es el nombre en `--db` de la fuente AnimeList que usa `--mapper` (el binding se llama `AnimeList`). Con `-list`, solo funcionan TheTVDB, AniDB, TheMovieDB::TV, TVmaze, AniList y Kitsu, y `TheMovieDB` equivale a `TheMovieDB::TV`; un nombre desconocido da error. Sin `--db`, el anime se busca en TheTVDB en orden absoluto; `--def animeDB=AniDB` (o `AniList`, `Kitsu`) usa esa fuente en su lugar |
 | `--format` | expresión, `formato.groovy` o `@formato.txt` | [Formato](/es/formats/syntax/) de los nombres nuevos |
 | `--action` | move, copy, keeplink, symlink, hardlink, clone, duplicate, test | Acción (`test` solo previsualiza). `clone` hace un clon copy-on-write (APFS, Btrfs, XFS, bcachefs; ReFS / Dev Drive en Windows 11 24H2 o posterior) y una copia normal donde el sistema de archivos no lo admite. `duplicate` crea un enlace duro y copia el archivo donde no se puede enlazar. También puede ser un programa, indicado por su ruta (`C:\Tools\accion.bat`, `/usr/local/bin/accion`) o por su nombre si está en el `PATH` (`accion` encuentra `accion.exe`, `accion.cmd`, ...; los scripts `.ps1` se ejecutan con PowerShell), al que se le pasan la ruta de origen y el destino, o un closure de Groovy o un archivo `.groovy` que recibe `from` y `to` |
@@ -211,6 +213,30 @@ Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada
 | `-serve` | | Recibe trabajos de renombrado por HTTP hasta que se detiene: consulta [API REST](#api-rest) |
 | `-diagnostics` | archivo zip | Guarda un [informe de diagnóstico](/es/help/troubleshooting/#registros-y-diagnóstico) para un informe de error |
 | `-export-data`, `-import-data` | archivo zip | [Copia o restaura](/es/reference/configuration/#copia-de-seguridad-y-restauración) los ajustes, los presets, el historial y las claves de API |
+
+## Presets
+
+`--preset` toma los ajustes de un [preset](/es/tools/rename/#presets) del panel Renombrar, con `-rename` y con
+`-script fn:watcher`:
+
+```bash
+filebot-pro -list-presets
+filebot-pro -rename --preset "Plex · Movies" "/descargas/completas"
+filebot-pro -rename --preset "Mis series"                    # los archivos de su carpeta de entrada
+filebot-pro -script fn:watcher -rename --preset "Mis series" # y los que lleguen a ella
+```
+
+- El preset lleva el formato, la fuente, el idioma, el orden de episodios, la acción, el orden de los archivos y la
+  carpeta de destino. Cualquier opción que añadas tiene prioridad, por ejemplo `--action test`.
+- Sin archivos ni carpetas se toman los de la **Carpeta de entrada** del preset, salvo los que ya se han renombrado.
+  **Incluye** se aplica siempre, salvo que haya un `--file-filter`.
+- Nadie revisa antes los nombres, así que solo se aceptan coincidencias seguras, sea cual sea el modo del preset.
+  `-non-strict` adivina más.
+- Dale al preset una **Carpeta de destino**. Si no tiene, las carpetas del formato se crean junto a cada archivo.
+
+Los presets son del usuario que ejecuta el comando. Para otro usuario, un NAS o un contenedor, cópialos con
+[`-export-data` e `-import-data`](/es/reference/configuration/#copia-de-seguridad-y-restauración), que sustituye los
+ajustes que haya allí.
 
 ## Archivos sustituidos
 
@@ -303,6 +329,7 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv
 | Campo | Valor |
 | --- | --- |
 | `files` o `path` | Rutas absolutas de archivos o carpetas (obligatorio) |
+| `preset` | Como `--preset`: el nombre de un [preset](#presets) del usuario que arrancó el servidor |
 | `db`, `format`, `output`, `action`, `conflict`, `order`, `lang`, `query`, `filter`, `mapper` | Como `--db`, `--format`, `--output`, `--action`, `--conflict`, `--order`, `--lang`, `--q`, `--filter` y `--mapper` |
 | `strict`, `recursive` | `false` para `-non-strict`, `true` para `-r` |
 | `apply` | Lista de funciones, p. ej. `["artwork", "nfo"]` |

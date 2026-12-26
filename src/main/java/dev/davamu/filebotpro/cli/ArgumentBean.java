@@ -5,6 +5,7 @@ import static java.util.Arrays.*;
 import static java.util.Collections.*;
 import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.hash.VerificationUtilities.*;
 import static dev.davamu.filebotpro.media.XattrMetaInfo.*;
@@ -58,6 +59,7 @@ import dev.davamu.filebotpro.hash.HashType;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
 import dev.davamu.filebotpro.ui.PanelBuilder;
+import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.web.Datasource;
 import dev.davamu.filebotpro.web.EpisodeListProvider;
 import dev.davamu.filebotpro.web.SortOrder;
@@ -69,6 +71,12 @@ public class ArgumentBean {
 
 	@Option(name = "-rename", usage = "Rename media files")
 	public boolean rename = false;
+
+	@Option(name = "--preset", usage = "Use the settings of a preset (other options come first)", metaVar = "name")
+	public String preset = null;
+
+	@Option(name = "-list-presets", usage = "Print the names of the presets")
+	public boolean listPresets = false;
 
 	@Option(name = "--db", usage = "Database", metaVar = "[TheTVDB, AniDB, TheMovieDB::TV, TheMovieDB, TVmaze, AniList, Kitsu, OMDb, OpenSubtitles, Shooter, AnimeLists, FanartTV, AcoustID, ID3, MusicBrainz, xattr, exif, file]")
 	public String db;
@@ -211,7 +219,7 @@ public class ArgumentBean {
 	public List<String> arguments = new ArrayList<String>();
 
 	public boolean runCLI() {
-		return rename || getSubtitles || check || list || mediaInfo || find || revert || extract || serve || script != null;
+		return rename || getSubtitles || check || list || mediaInfo || find || revert || extract || serve || listPresets || script != null;
 	}
 
 	public boolean isInteractive() {
@@ -296,7 +304,82 @@ public class ArgumentBean {
 			return filter(files, new ExpressionFileFilter(inputFileFilter, f -> f));
 		}
 
+		// only what the preset includes, and archives that are going to be extracted
+		if (presetFilter != null && resolveFolders) {
+			return filter(files, f -> presetFilter.accept(f) || (extract && ARCHIVE_FILES.accept(f)));
+		}
+
 		return files;
+	}
+
+	private boolean presetInput = false;
+
+	private FileFilter presetFilter = null;
+
+	/**
+	 * @return true if the files are the ones in the input folder of the preset, because no others were given
+	 */
+	public boolean isPresetInput() {
+		return presetInput;
+	}
+
+	/**
+	 * @return the files that the preset includes, or null if it takes all of them
+	 */
+	public FileFilter getPresetFilter() {
+		return inputFileFilter == null ? presetFilter : null;
+	}
+
+	/**
+	 * The settings of a preset are the defaults of the options, so everything else that is given comes first
+	 */
+	private void applyPreset(CmdLineParser parser, List<String> args) throws CmdLineException {
+		// fn:amc has a format for each kind of files
+		if ((!rename && !"fn:watcher".equals(script)) || list) {
+			throw new CmdLineException(parser, "--preset needs -rename or -script fn:watcher", null);
+		}
+
+		Preset p;
+		try {
+			p = Preset.find(Preset.getStoredPresets(), preset);
+			db = p.database == null ? db : p.database;
+			order = p.sortOrder == null ? order : p.sortOrder;
+			lang = p.language == null ? lang : p.language;
+			format = p.format == null || p.format.isEmpty() ? format : p.format;
+			action = p.action == null ? action : StandardRenameAction.forName(p.action).name();
+			fileOrder = p.fileOrder == null ? fileOrder : p.fileOrder;
+			output = p.outputFolder == null ? output : p.outputFolder;
+		} catch (IllegalArgumentException e) {
+			throw new CmdLineException(parser, e.getMessage(), e);
+		}
+
+		// once more, on top of the preset
+		arguments.clear();
+		apply.clear();
+		exec.clear();
+		defines.clear();
+		new CmdLineParser(this, ParserProperties.defaults().withAtSyntax(false)).parseArgument(args);
+
+		// e.g. a preset of Windows in a container
+		if (p.outputFolder != null && p.outputFolder.equals(output) && !new File(output).isAbsolute()) {
+			throw new CmdLineException(parser, String.format("The output folder of the preset [%s] is not a folder of this computer: %s", p.getName(), output), null);
+		}
+
+		if (p.path != null && !p.path.isEmpty()) {
+			if (arguments.isEmpty()) {
+				arguments.add(p.path);
+				presetInput = true;
+				recursive |= script == null; // as in the window, and scripts take the folder itself
+			}
+			if (p.includes != null && !p.includes.isEmpty()) {
+				try {
+					presetFilter = new ExpressionFileFilter(p.includes, xattr::getMetaInfo);
+				} catch (Exception e) {
+					// never take all files instead
+					throw new CmdLineException(parser, String.format("Invalid files of the preset [%s]: %s", p.getName(), e.getMessage()), e);
+				}
+			}
+		}
 	}
 
 	public RenameAction getRenameAction() throws Exception {
@@ -522,7 +605,12 @@ public class ArgumentBean {
 		this.args = args.clone();
 
 		CmdLineParser parser = new CmdLineParser(this, ParserProperties.defaults().withAtSyntax(false));
-		parser.parseArgument(expandArgumentFiles(parser, args));
+		List<String> expanded = expandArgumentFiles(parser, args);
+		parser.parseArgument(expanded);
+
+		if (preset != null) {
+			applyPreset(parser, expanded);
+		}
 	}
 
 	/**

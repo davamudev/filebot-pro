@@ -13,6 +13,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.stream.Stream;
@@ -21,8 +22,10 @@ import javax.script.Bindings;
 import javax.script.SimpleBindings;
 
 import dev.davamu.filebotpro.format.ExpressionFormat;
+import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.subtitle.SubtitleOptions;
+import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.StandardRenameAction;
 
 public class ArgumentProcessor {
@@ -138,6 +141,12 @@ public class ArgumentProcessor {
 		}
 		setOptions(cli, args);
 
+		// print the names of the presets
+		if (args.listPresets) {
+			List<String> names = Preset.getStoredPresets().values().stream().filter(Objects::nonNull).map(Preset::getName).sorted(String.CASE_INSENSITIVE_ORDER).toList();
+			return names.isEmpty() ? NOOP : print(names.stream());
+		}
+
 		// print episode info or rename files in linear order
 		if (args.list) {
 			if (args.rename) {
@@ -174,6 +183,19 @@ public class ArgumentProcessor {
 
 		// file operations
 		Set<File> files = new LinkedHashSet<File>(args.getFiles(true));
+
+		// as in the window, the files in the input folder of a preset that have been renamed before are left alone
+		if (args.isPresetInput()) {
+			File folder = new File(args.arguments.get(0));
+			if (!folder.isDirectory()) {
+				throw new CmdlineException("Folder not found: " + folder);
+			}
+			files.removeAll(HistorySpooler.getInstance().getCompleteHistory().getRenameMap().values());
+			if (files.isEmpty()) {
+				log.info("No files to process in " + folder);
+				return NOOP;
+			}
+		}
 
 		if (args.extract) {
 			files.addAll(cli.extract(files, args.getOutputPath(), args.getConflictAction(), null, args.isStrict()));

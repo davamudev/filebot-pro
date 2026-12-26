@@ -26,6 +26,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -39,6 +40,7 @@ import dev.davamu.filebotpro.ExitCode;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.format.PlainExpression;
+import dev.davamu.filebotpro.ui.rename.Preset;
 import groovy.json.JsonOutput;
 import groovy.json.JsonSlurper;
 
@@ -129,6 +131,8 @@ public class ApiServer implements Closeable {
 	private final Runner runner;
 	private final AllowedFolders folders;
 	private final boolean expressions;
+
+	Supplier<Map<String, Preset>> presets = Preset::getStoredPresets;
 
 	private final Map<String, Job> jobs = new ConcurrentHashMap<String, Job>();
 	private final List<String> order = new CopyOnWriteArrayList<String>();
@@ -315,7 +319,18 @@ public class ApiServer implements Closeable {
 				return;
 			}
 
-			if (VALUES.containsKey(name)) {
+			if (name.equals("preset")) {
+				if (!(v instanceof String) || ((String) v).isBlank()) {
+					throw new IllegalArgumentException(name + ": name expected");
+				}
+				// presets belong to the user who has started the server, so their formats may be any expression
+				Preset preset = Preset.find(presets.get(), (String) v);
+				if (preset.outputFolder != null && request.get("output") == null) {
+					checkPath(name, preset.outputFolder);
+				}
+				arguments.add("--preset");
+				arguments.add(preset.getName());
+			} else if (VALUES.containsKey(name)) {
 				if (!(v instanceof String) || ((String) v).isBlank()) {
 					throw new IllegalArgumentException(name + ": text expected");
 				}
