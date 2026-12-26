@@ -124,10 +124,10 @@ def process(files) {
 	def destinationFiles = []
 
 	try {
-		// extract archives to output directory
+		// extract archives to output directory, one by one because one of them may be damaged. An earlier run may have extracted them already.
 		def archives = _args.extract ? files.findAll{ it.archive } : []
-		def extracted = archives ? extract(file: archives, output: outputFolder / 'Archive') : []
-		changes += extracted ?: []
+		def extracted = archives.collectEntries{ [it, extract(file: it, output: outputFolder / 'Archive', conflict: 'auto')] }.findAll{ it.value != null }
+		extracted.values().each{ changes += it }
 
 		// rename input files
 		if (_args.rename) {
@@ -142,9 +142,7 @@ def process(files) {
 		}
 
 		// not before the extracted files are in their place
-		if (extracted != null) {
-			archives.each{ archiveLog.append("${System.currentTimeMillis()}\t$it\n", 'UTF-8') }
-		}
+		extracted.keySet().each{ archiveLog.append("${System.currentTimeMillis()}\t$it\n", 'UTF-8') }
 
 		// post-process renamed files (e.g. --apply artwork nfo prune)
 		def features = _args.postProcessFeatures

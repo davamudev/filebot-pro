@@ -27,7 +27,7 @@ public final class ExtractOperation {
 	/**
 	 * @param entries
 	 *            archive entries mapped to their output paths by the given output mapper
-	 * @return the files that now hold the extracted entries, or an empty list if there was nothing to extract
+	 * @return the files that hold the extracted entries, also if they have been extracted before ({@link ConflictAction#AUTO})
 	 */
 	public static List<File> extract(Archive archive, FileMapper outputMapper, Collection<FileInfo> entries, ConflictAction conflict) throws Exception {
 		Set<FileInfo> extract = new LinkedHashSet<FileInfo>();
@@ -73,7 +73,7 @@ public final class ExtractOperation {
 
 		if (extract.isEmpty() && index.isEmpty()) {
 			log.finest("Skipped extracting files " + entries);
-			return new ArrayList<File>();
+			return unchanged;
 		}
 
 		List<File> extractedFiles = new ArrayList<File>(unchanged);

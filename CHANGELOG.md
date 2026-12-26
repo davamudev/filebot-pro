@@ -39,6 +39,7 @@ All notable changes to FileBot Pro.
 - Subtitles that are exported or downloaded without converting them to another format are no longer empty or cut off.
 - A damaged archive is no longer in use until the application is closed.
 - Watch folders and `fn:watcher` no longer miss files that arrive right after their folder has been created.
+- `fn:watcher -extract` renames the files that an earlier run has extracted, and is not stopped by a damaged archive.
 
 ## [Unreleased]
 

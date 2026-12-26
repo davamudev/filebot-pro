@@ -194,7 +194,8 @@ public class WatcherTest {
 			await(out.resolve("Archive/inside.mkv"));
 			Thread.sleep(500);
 		}
-		Files.delete(out.resolve("Archive/inside.mkv"));
+		// what it has extracted is renamed by the next one, also if another archive is damaged
+		Files.writeString(in.resolve("damaged.zip"), "not an archive");
 		try (AutoCloseable watcher = watch(List.of(in), out, "copy", "-extract")) {
 			await(out.resolve("done-inside.mkv"));
 			await(out.resolve("done-release.zip"));
