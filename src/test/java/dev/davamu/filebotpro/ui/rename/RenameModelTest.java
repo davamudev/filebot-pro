@@ -97,6 +97,17 @@ public class RenameModelTest {
 	}
 
 	@Test
+	public void subtitlesInSeveralLanguages() throws Exception {
+		Movie matrix = new Movie("The Matrix", 1999);
+		add(matrix, MATRIX);
+		add(matrix.clone(), new File("/media/Movies/The.Matrix.1999.en.srt"));
+		assertEquals("The Matrix (1999)", model.names().get(1).get(10, TimeUnit.SECONDS));
+
+		add(matrix.clone(), new File("/media/Movies/The.Matrix.1999.es.srt"));
+		assertEquals("The Matrix (1999).spa", model.names().get(2).get(10, TimeUnit.SECONDS));
+	}
+
+	@Test
 	public void episodes() throws Exception {
 		add(new Episode("Firefly", 1, 2, "Bushwhacked"), new File("/media/TV/Firefly S01E02.mkv"));
 		add(new Episode("Firefly", 1, 2, "Bushwhacked"), new File("/media/TV/Firefly S01E03.mkv"));

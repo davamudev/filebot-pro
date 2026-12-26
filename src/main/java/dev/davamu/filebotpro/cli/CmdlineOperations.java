@@ -66,6 +66,7 @@ import dev.davamu.filebotpro.format.ExpressionFilter;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.format.ExpressionMapper;
 import dev.davamu.filebotpro.format.MediaBindingBean;
+import dev.davamu.filebotpro.format.SubtitleNames;
 import dev.davamu.filebotpro.hash.HashType;
 import dev.davamu.filebotpro.hash.VerificationFileReader;
 import dev.davamu.filebotpro.hash.VerificationFileWriter;
@@ -783,13 +784,13 @@ public class CmdlineOperations implements CmdlineInterface {
 		Map<File, File> renameMap = new LinkedHashMap<File, File>();
 		Map<File, Object> context = getContext(matches);
 
-		// subtitles that come out of a Subs folder
+		// subtitles that would replace each other if they had the same name
 		Set<File> subtitles = new LinkedHashSet<File>();
 
 		for (Match<File, ?> match : matches) {
 			File file = match.getValue();
 			Object object = match.getCandidate();
-			String destinationPath = SubtitleFolders.addTags(file, object, getNewName(object, file, context, format), video -> getNewName(object, video, context, format));
+			String newName = getNewName(object, file, context, format), destinationPath = SubtitleNames.addTags(file, object, newName, context, other -> getNewName(object, other, context, format));
 
 			File destination = getDestinationFile(file, destinationPath, outputDir);
 			File video = SubtitleFolders.getVideo(file, object);
@@ -798,6 +799,8 @@ public class CmdlineOperations implements CmdlineInterface {
 				if (!destination.isAbsolute()) {
 					destination = new File(video.getParentFile(), destination.getPath());
 				}
+			}
+			if (video != null || !destinationPath.equals(newName)) {
 				subtitles.add(file);
 			}
 			renameMap.put(file, destination);

@@ -53,6 +53,7 @@ All notable changes to FileBot Pro.
 - `fn:health` does not take a forced subtitle for the subtitles of a video.
 - Subtitles with a number, such as `Movie.eng.2.srt`, keep their language and number.
 - Subtitles such as `Subs/2_English.srt` are no longer taken for another episode or for a part of a movie.
+- Subtitles of a video in several languages no longer get the same name if the format does not tell the language.
 
 ## [Unreleased]
 

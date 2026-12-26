@@ -31,6 +31,7 @@ import javax.swing.SwingWorker.StateValue;
 import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.TransformedList;
 import ca.odell.glazedlists.event.ListEvent;
+import dev.davamu.filebotpro.format.SubtitleNames;
 import dev.davamu.filebotpro.media.MovieNameCheck;
 import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.EpisodeMetrics;
@@ -428,7 +429,7 @@ public class RenameModel extends MatchModel<Object, File> {
 		protected String doInBackground() throws Exception {
 			probability = getMatchProbability(match);
 			String name = formatter.format(match, extension, context).trim();
-			return SubtitleFolders.addTags(match.getCandidate(), match.getValue(), name, video -> formatter.format(new Match<Object, File>(match.getValue(), video), extension, context).trim());
+			return SubtitleNames.addTags(match.getCandidate(), match.getValue(), name, context, other -> formatter.format(new Match<Object, File>(match.getValue(), other), extension, context).trim());
 		}
 
 		@Override

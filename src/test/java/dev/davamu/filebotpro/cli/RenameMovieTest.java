@@ -128,6 +128,22 @@ public class RenameMovieTest {
 	}
 
 	@Test
+	public void languagesOfSubtitlesWithoutFormat() throws Exception {
+		assertEquals(List.of( //
+				"Avatar (2009).eng.srt = Avatar.2009.en.srt", //
+				"Avatar (2009).mkv = Avatar.2009.mkv", //
+				"Avatar (2009).spa.forced.srt = Avatar.2009.spa.forced.srt", //
+				"Avatar (2009).spa.srt = Avatar.2009.spa.srt" //
+		), rename(null, ConflictAction.OVERRIDE, "Avatar.2009.mkv", "Avatar.2009.en.srt", "Avatar.2009.spa.srt", "Avatar.2009.spa.forced.srt"));
+	}
+
+	@Test
+	public void onlySubtitleWithoutFormat() throws Exception {
+		// nothing to tell it from
+		assertEquals(List.of("Avatar (2009).mkv = Avatar.2009.mkv", "Avatar (2009).srt = Avatar.2009.en.srt"), rename(null, ConflictAction.OVERRIDE, "Avatar.2009.mkv", "Avatar.2009.en.srt"));
+	}
+
+	@Test
 	public void subtitlesOfAnUnknownVideoStay() throws Exception {
 		List<String> files = rename("{n} {vf}{subt}", ConflictAction.AUTO, "Avatar/Avatar.2009.1080p.mkv", "Avatar/Avatar.2009.2160p.mkv", "Avatar/Subs/2_English.srt");
 		assertTrue(files.contains("Avatar/Subs/2_English.srt = Avatar/Subs/2_English.srt"), files.toString());

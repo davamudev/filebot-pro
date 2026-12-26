@@ -149,24 +149,6 @@ public final class SubtitleFolders {
 		return number == 1 ? tag : tag + '.' + number;
 	}
 
-	@FunctionalInterface
-	public interface VideoFormat {
-		String format(File video) throws Exception;
-	}
-
-	/**
-	 * Add the language to the new name of a subtitle if the format does not tell it from its video, e.g. {n} ({y})
-	 *
-	 * @param name
-	 *            new name of the subtitle
-	 * @param format
-	 *            new name of the video
-	 */
-	public static String addTags(File subtitle, Object match, String name, VideoFormat format) throws Exception {
-		File video = getVideo(subtitle, match);
-		return video != null && name.equals(format.format(video)) ? name + getTags(subtitle, video) : name;
-	}
-
 	// an .idx file is small, and the subtitles are in the .sub file with the same name
 	private static long getLength(File file) {
 		return "idx".equalsIgnoreCase(getExtension(file)) ? new File(file.getParentFile(), getName(file) + ".sub").length() : file.length();
