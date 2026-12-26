@@ -26,6 +26,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -260,6 +262,12 @@ public class RemoteServicesTest {
 		String messages = amc(folder, "plex=" + address + ":SECRET", "jellyfin=:SECRET", "discord=" + url + "/api/webhooks/1/SECRET", "ntfy=" + url + "/SECRET");
 		assertTrue(messages.contains("Failed to refresh plex") && messages.contains("Failed to notify Discord") && messages.contains("Failed to send to ntfy"), messages);
 		assertFalse(messages.contains("SECRET"), messages);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "music", "games" })
+	public void automatedMediaCenterWithALabel(String label, @TempDir Path folder) throws Throwable {
+		assertTrue(amc(folder, "ut_label=" + label).contains("Process as"));
 	}
 
 	@Test

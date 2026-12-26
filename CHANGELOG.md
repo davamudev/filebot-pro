@@ -25,6 +25,7 @@ All notable changes to FileBot Pro.
 - `fn:watcher` watches every folder it is given, not only the first one.
 - `fn:watcher` waits for downloads that are not complete.
 - `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
+- `fn:amc` no longer stops with an error when the label of the download client says what it is (`ut_label`).
 
 ## [Unreleased]
 

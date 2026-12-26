@@ -353,19 +353,19 @@ def forceGroup() {
 	switch(label) {
 		case ~/.*(?i:Movie|Film|Concert|UFC).*/:
 			log.fine "Process as Movie [$label]"
-			return AutoDetection.Group.Movie
+			return new AutoDetection.Group().setMovie()
 		case ~/.*(?i:TV|Show|Series|Documentary).*/:
 			log.fine "Process as TV Series [$label]"
-			return AutoDetection.Group.Series
+			return new AutoDetection.Group().setSeries()
 		case ~/.*(?i:Anime).*/:
 			log.fine "Process as Anime [$label]"
-			return AutoDetection.Group.Anime
+			return new AutoDetection.Group().setAnime()
 		case ~/.*(?i:Audio|Music|Music.Video).*/:
 			log.fine "Process as Music [$label]"
-			return AutoDetection.Group.Music
+			return new AutoDetection.Group().setMusic()
 		case ~/.*(?i:games|book|other|ignore).*/:
 			log.fine "Process as Unsorted [$label]"
-			return AutoDetection.Group.None
+			return new AutoDetection.Group()
 		default:
 			return null
 	}
@@ -385,7 +385,7 @@ def sendMessage(service, send) {
 
 def group(files) {
 	def singleGroupKey = forceGroup()
-	if (singleGroupKey) {
+	if (singleGroupKey != null) {
 		return [(singleGroupKey): files]
 	}
 	return new AutoDetection(files, false, _args.language.locale).group()
