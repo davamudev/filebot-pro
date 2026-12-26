@@ -17,7 +17,9 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Objects;
 import java.util.logging.Level;
 
@@ -63,6 +65,30 @@ final class DiskCache {
 			return null;
 		}
 		return entry;
+	}
+
+	/**
+	 * All entries that have not expired, for data that moves to another place
+	 */
+	List<Entry> entries() {
+		List<Entry> entries = new ArrayList<Entry>();
+		if (Files.isDirectory(folder)) {
+			try (DirectoryStream<Path> files = Files.newDirectoryStream(folder)) {
+				for (Path file : files) {
+					try {
+						Entry entry = readFile(file);
+						if (!isExpired(entry)) {
+							entries.add(entry);
+						}
+					} catch (Exception | LinkageError e) {
+						debug.warning(String.format("Cache read: %s => %s", file, e));
+					}
+				}
+			} catch (IOException e) {
+				debug.log(Level.WARNING, "Failed to list cache folder: " + folder, e);
+			}
+		}
+		return entries;
 	}
 
 	void put(Entry entry) throws IOException {
@@ -138,9 +164,8 @@ final class DiskCache {
 			return null;
 		}
 
-		try (InputStream in = Files.newInputStream(file); ObjectInputStream objects = new ObjectInputStream(in)) {
-			objects.setObjectInputFilter(FILTER);
-			Entry entry = (Entry) objects.readObject();
+		try {
+			Entry entry = readFile(file);
 			if (Objects.equals(entry.getKey(), key)) {
 				return entry;
 			}
@@ -155,6 +180,13 @@ final class DiskCache {
 			debug.log(Level.WARNING, "Failed to remove cache entry", e);
 		}
 		return null;
+	}
+
+	private static Entry readFile(Path file) throws Exception {
+		try (InputStream in = Files.newInputStream(file); ObjectInputStream objects = new ObjectInputStream(in)) {
+			objects.setObjectInputFilter(FILTER);
+			return (Entry) objects.readObject();
+		}
 	}
 
 	private Path file(Object key) throws IOException {

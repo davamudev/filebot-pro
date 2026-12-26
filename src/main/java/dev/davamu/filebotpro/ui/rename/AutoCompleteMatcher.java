@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
+import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.web.SortOrder;
 
@@ -18,5 +19,12 @@ interface AutoCompleteMatcher {
 	 */
 	default boolean isChosenByUser(File file) {
 		return false;
+	}
+
+	/**
+	 * The choice of an earlier time that this match comes from, or null
+	 */
+	default Choice getRemembered(File file, Object match) {
+		return null;
 	}
 }

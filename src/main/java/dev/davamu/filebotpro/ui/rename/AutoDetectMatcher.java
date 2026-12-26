@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
@@ -23,6 +24,7 @@ import java.util.concurrent.Future;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
+import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.media.AutoDetection;
 import dev.davamu.filebotpro.media.AutoDetection.Group;
 import dev.davamu.filebotpro.media.AutoDetection.Type;
@@ -71,6 +73,11 @@ class AutoDetectMatcher implements AutoCompleteMatcher {
 	@Override
 	public boolean isChosenByUser(File file) {
 		return movie.isChosenByUser(file);
+	}
+
+	@Override
+	public Choice getRemembered(File file, Object match) {
+		return Stream.of(movie, episode, anime).map(it -> it.getRemembered(file, match)).filter(Objects::nonNull).findFirst().orElse(null);
 	}
 
 	private List<Match<File, ?>> match(Group group, Collection<File> files, boolean strict, SortOrder order, Locale locale, boolean autodetection, Component parent) throws Exception {

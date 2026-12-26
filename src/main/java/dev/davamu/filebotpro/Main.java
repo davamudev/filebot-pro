@@ -119,6 +119,9 @@ public class Main {
 						System.exit(ERROR);
 					}
 
+					// earlier versions kept them in the cache
+					RememberedChoices.getInstance();
+
 					log.info("Clear cache");
 					for (File folder : getChildren(ApplicationFolder.Cache.get(), FOLDERS)) {
 						log.fine("* Delete " + folder);

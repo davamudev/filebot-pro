@@ -32,6 +32,13 @@ public class CacheManager {
 	private final ConcurrentMap<String, DiskCache> caches = new ConcurrentHashMap<String, DiskCache>();
 
 	public CacheManager() {
+		// earlier versions kept them in the cache, which is cleared after an update
+		try {
+			RememberedChoices.getInstance();
+		} catch (Exception e) {
+			debug.log(Level.WARNING, e, e::toString);
+		}
+
 		try {
 			this.diskStore = acquireDiskStore();
 		} catch (IOException e) {

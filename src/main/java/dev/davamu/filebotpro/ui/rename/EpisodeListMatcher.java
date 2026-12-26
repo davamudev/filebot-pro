@@ -28,6 +28,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -40,9 +41,8 @@ import javax.swing.Action;
 import javax.swing.Icon;
 import javax.swing.JLabel;
 
-import dev.davamu.filebotpro.Cache;
-import dev.davamu.filebotpro.Cache.TypedCache;
-import dev.davamu.filebotpro.CacheType;
+import dev.davamu.filebotpro.RememberedChoices;
+import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.media.SubtitleFolders;
@@ -66,13 +66,18 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 	private Map<String, SearchResult> selectionMemory = new TreeMap<String, SearchResult>(getLenientCollator(Locale.ENGLISH));
 	private Map<String, List<String>> inputMemory = new TreeMap<String, List<String>>(getLenientCollator(Locale.ENGLISH));
 
+	// decisions of an earlier time that have been used, by the id of the series
+	private Map<Integer, Choice> remembered = new ConcurrentHashMap<Integer, Choice>();
+
 	public EpisodeListMatcher(EpisodeListProvider provider, boolean anime) {
 		this.provider = provider;
 		this.anime = anime;
 	}
 
-	public TypedCache<SearchResult> getPersistentSelectionMemory() {
-		return Cache.getCache("series_selection_" + provider.getName(), CacheType.Persistent).cast(SearchResult.class);
+	@Override
+	public Choice getRemembered(File file, Object match) {
+		SeriesInfo series = match instanceof Episode ? ((Episode) match).getSeriesInfo() : null;
+		return series == null || !provider.getIdentifier().equals(series.getDatabase()) ? null : remembered.get(series.getId());
 	}
 
 	@Override
@@ -256,12 +261,29 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 			return options.get(0);
 		}
 
+		RememberedChoices.Key key = RememberedChoices.Key.series(query, files);
+		RememberedChoices choices = RememberedChoices.getInstance();
+		if (autodetection) {
+			SearchResult choice = recall(choices.get(provider.getIdentifier(), key), options);
+			if (choice != null) {
+				return choice;
+			}
+		}
+
 		// auto-select most probable search result
 		List<SearchResult> probableMatches = getProbableMatches(query, options, true, true);
 
 		// auto-select first and only probable search result
 		if (probableMatches.size() == 1) {
 			return probableMatches.get(0);
+		}
+
+		// from a version that did not tell apart series with the same name
+		if (autodetection) {
+			SearchResult choice = recall(choices.getForAnyYear(provider.getIdentifier(), key), options);
+			if (choice != null) {
+				return choice;
+			}
 		}
 
 		// prepare thumbnail images
@@ -273,7 +295,7 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 			header.setBorder(createCompoundBorder(createTitledBorder(""), createPadding(3, 3, 3, 3)));
 
 			// multiple results have been found, user must select one
-			SelectDialog<SearchResult> selectDialog = new SelectDialog<SearchResult>(parent, options, thumbnail, true, false, header.getText().isEmpty() ? null : header);
+			SelectDialog<SearchResult> selectDialog = new SelectDialog<SearchResult>(parent, options, thumbnail, key != null, false, header.getText().isEmpty() ? null : header);
 			selectDialog.setTitle(provider.getIdentifier());
 			selectDialog.getMessageLabel().setText("<html>" + dev.davamu.filebotpro.ui.i18n.Messages.tr("Select best match for") + " <b>\"" + escapeHTML(query) + "\"</b>:</html>");
 			selectDialog.getCancelAction().putValue(Action.NAME, "Skip");
@@ -291,9 +313,8 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 				throw new CancellationException();
 			}
 
-			// remember if we should auto-repeat the chosen action in the future
-			if (selectDialog.getAutoRepeatCheckBox().isSelected() && selectDialog.getSelectedValue() != null) {
-				getPersistentSelectionMemory().put(query, selectDialog.getSelectedValue());
+			if (key != null && selectDialog.getAutoRepeatCheckBox().isSelected() && selectDialog.getSelectedValue() != null) {
+				choices.put(provider.getIdentifier(), key, selectDialog.getSelectedValue());
 			}
 
 			// selected value or null if the dialog was canceled by the user
@@ -301,25 +322,27 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 		};
 
 		synchronized (selectionMemory) {
-			if (selectionMemory.containsKey(query)) {
-				return selectionMemory.get(query);
-			}
-
-			// check persistent memory
-			if (autodetection) {
-				SearchResult persistentSelection = getPersistentSelectionMemory().get(query);
-				if (persistentSelection != null) {
-					return persistentSelection;
-				}
+			// Doctor Who may be another series in the folder Doctor Who (2005)
+			String selectionKey = key == null ? query : query + " " + key.year();
+			if (selectionMemory.containsKey(selectionKey)) {
+				return selectionMemory.get(selectionKey);
 			}
 
 			// allow only one select dialog at a time
 			SearchResult userSelection = showInputDialog(showSelectDialog);
 
 			// remember selected value
-			selectionMemory.put(query, userSelection);
+			selectionMemory.put(selectionKey, userSelection);
 			return userSelection;
 		}
+	}
+
+	private SearchResult recall(Choice choice, List<SearchResult> options) {
+		SearchResult value = choice == null ? null : choice.select(options);
+		if (value != null) {
+			remembered.put(value.getId(), choice);
+		}
+		return value;
 	}
 
 	protected Function<SearchResult, Icon> thumbnail(List<SearchResult> options, Component parent) {
