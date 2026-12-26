@@ -9,6 +9,7 @@ All notable changes to FileBot Pro.
 - Photos keep the time that the camera saved, and use the date they were taken instead of the date of the last edit.
 - The **Photos** preset and `--db exif` name mov and mp4 videos by the date they were recorded.
 - `{encodedDate}` works again.
+- Rename panel: movies whose title or year does not fit the file name are marked, now also with a warning sign.
 
 ## [Unreleased]
 

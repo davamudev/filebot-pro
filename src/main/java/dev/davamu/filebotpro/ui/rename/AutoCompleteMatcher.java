@@ -12,4 +12,11 @@ import dev.davamu.filebotpro.web.SortOrder;
 interface AutoCompleteMatcher {
 
 	List<Match<File, ?>> match(Collection<File> files, boolean strict, SortOrder order, Locale locale, boolean autodetection, Component parent) throws Exception;
+
+	/**
+	 * The user has been asked about this file, so its match needs no check
+	 */
+	default boolean isChosenByUser(File file) {
+		return false;
+	}
 }

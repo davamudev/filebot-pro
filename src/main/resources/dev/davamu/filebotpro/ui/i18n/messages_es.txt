@@ -798,6 +798,12 @@ Selecciona las filas sin coincidencia
 Select the rows whose match does not fit the file name well
 Selecciona las filas cuya coincidencia no encaja bien con el nombre del archivo
 
+Check this match: the title or the year does not fit the name of the file
+Revisa esta coincidencia: el título o el año no encaja con el nombre del archivo
+
+Check this match: it does not fit the name of the file well
+Revisa esta coincidencia: no encaja bien con el nombre del archivo
+
 Select the rows whose original or new name contains the text
 Selecciona las filas cuyo nombre original o nuevo contiene el texto
 
@@ -1754,6 +1760,12 @@ Lector de medios
 
 MediaInfo is included. ffprobe needs FFmpeg to be installed.
 MediaInfo va incluido. ffprobe necesita que FFmpeg esté instalado.
+
+Mark movies that should be checked
+Marcar las películas que conviene revisar
+
+Those whose title or year does not fit the name of the file or of its folder.
+Las que tienen un título o un año que no encaja con el nombre del archivo o de su carpeta.
 
 Date of videos among photos
 Fecha de los vídeos junto a las fotos

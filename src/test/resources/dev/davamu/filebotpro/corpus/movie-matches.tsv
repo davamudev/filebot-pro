@@ -1,0 +1,91 @@
+# Movies that a file has been matched with: those that do not fit its name are marked in the Rename panel.
+# Columns (tab separated): ok or check, path in the folder Movies, movie as title|year|other titles... (CD2 for the second part of the movie).
+
+# fits
+ok	Inception.2010.1080p.BluRay.x264-SPARKS.mkv	Inception|2010
+ok	Inception.2011.mkv	Inception|2010
+ok	Inception.2009.mkv	Inception|2010
+ok	Inception.mkv	Inception|2010
+ok	Inception.V.O.mkv	Inception|2010
+ok	Inception.V.O.S.E.mkv	Inception|2010
+ok	Inception VOSE.mkv	Inception|2010
+ok	Inception.x.264.mkv	Inception|2010
+ok	2010/Inception.mkv	Inception|2010
+ok	Matrix, The (1999).mkv	The Matrix|1999
+ok	Blade.Runner.1982.The.Final.Cut.2007.mkv	Blade Runner|1982
+ok	Blade.Runner.2049.2017.2160p.mkv	Blade Runner 2049|2017
+# other titles
+ok	Origen.2010.mkv	Inception|2010|Origen
+ok	El.laberinto.del.fauno.2006.1080p.mkv	Pan's Labyrinth|2006|El laberinto del fauno
+ok	Amelie.2001.FRENCH.DVDRip.avi	Amélie|2001|Le Fabuleux Destin d'Amélie Poulain
+ok	WALL-E.2008.mkv	WALL·E|2008
+ok	Spiderman.2002.mkv	Spider-Man|2002
+ok	Oceans.11.2001.mkv	Ocean's Eleven|2001
+ok	12.Monkeys.1995.mkv	Twelve Monkeys|1995
+ok	Dr.Strangelove.1964.mkv	Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb|1964
+ok	The.Two.Towers.2002.mkv	The Lord of the Rings: The Two Towers|2002
+ok	Star.Wars.Episode.IV.A.New.Hope.1977.mkv	Star Wars: Episode 4 - A New Hope|1977
+ok	Jurasic.Park.1993.mkv	Jurassic Park|1993
+ok	XMen.2000.1080p.mkv	X-Men|2000
+ok	Maedchen.in.Uniform.1931.mkv	Mädchen in Uniform|1931
+ok	Circuitry.Man.II.1994.mkv	Plughead Rewired: Circuitry Man II|1994
+ok	Dr.Strangelove.or.1964.mkv	Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb|1964
+# titles that are numbers, or short
+ok	1917.mkv	1917|2019
+ok	1917.2019.1080p.mkv	1917|2019
+ok	2012.2009.BDRip.avi	2012|2009
+ok	300.2006.720p.mkv	300|2006
+ok	It.2017.mkv	It|2017
+ok	01 - Up.mkv	Up|2009
+ok	[GRP] Up 2009.mkv	Up|2009
+ok	[REC].2007.mkv	[REC]|2007
+ok	Una.2016.mkv	Una|2016
+# sagas and parts
+ok	Rocky 2.avi	Rocky II|1979
+ok	Rocky.V.1990.mkv	Rocky V|1990
+ok	Toy.Story.5.1.mkv	Toy Story|1995
+ok	Gladiator.6.1.DTS.mkv	Gladiator|2000
+ok	Gladiator.10.bit.mkv	Gladiator|2000
+ok	Toy.Story.3.2010.CD1.avi	Toy Story 3|2010
+ok	Toy Story Collection/Toy Story 3 (2010).mkv	Toy Story 3|2010
+ok	Heat part 2.avi	Heat|1995|CD2
+# the folder has the name
+ok	Jurassic Park (1993)/title_t01.mkv	Jurassic Park|1993
+ok	Titanic/CD1.avi	Titanic|1997
+ok	Titanic/00800.mkv	Titanic|1997
+ok	Titanic (1997)/BDMV/STREAM/00001.m2ts	Titanic|1997
+ok	Titanic (1997)/VIDEO_TS/VTS_01_1.VOB	Titanic|1997
+ok	The.Matrix.1999.1080p.BluRay-GRP/grp-mtrx1080.mkv	The Matrix|1999
+ok	Heat (1995)/Subs/English.srt	Heat|1995
+ok	Heat/Subs/2_English.srt	Heat|1995
+# nothing to compare with
+ok	01.mkv	Titanic|1997
+ok	video.mp4	Titanic|1997
+# another movie
+check	The.Matrix.1999.mkv	Inception|2010
+check	The.Matrix.mkv	Inception|2010
+check	The Matrix (1999)/title_t01.mkv	Inception|2010
+check	Alien.1979.mkv	Aliens|1986
+check	Aliens.mkv	Alien|1979
+check	Alien Collection/Aliens.mkv	Alien|1979
+check	Frozen.2013.mkv	Frozen|2005
+check	2012.mkv	1917|2019
+check	Let.It.Be.mkv	It|2017
+check	Step.Up.mkv	Up|2009
+check	Dial.M.for.Murder.mkv	M|1931
+check	Marvels.The.Avengers.2012.mkv	2012|2009
+check	Alien.Resurrection.1997.mkv	Alien|1979
+# another movie of the saga
+check	Alien.3.mkv	Alien|1979
+check	Rocky.II.mkv	Rocky|1976
+check	Rocky V.mkv	Rocky|1976
+check	Toy.Story.3.mkv	Toy Story|1995
+check	Toy.Story.mkv	Toy Story 3|2010
+check	Toy Story Collection/Toy.Story.3.mkv	Toy Story|1995
+check	Toy Story (1995)/Toy.Story.3.2010.mkv	Toy Story|1995
+check	Heat 2.avi	Heat|1995|CD2
+check	Harry.Potter.and.the.Deathly.Hallows.Part.1.2010.mkv	Harry Potter and the Deathly Hallows – Part 2|2011
+check	Harry.Potter.and.the.Deathly.Hallows.Part.2.2011.mkv	Harry Potter and the Deathly Hallows – Part 1|2010
+check	Back.to.the.Future.Part.II.1989.mkv	Back to the Future Part III|1990
+check	Paranormal.Activity.2009.mkv	Paranormal Activity 2|2010
+check	Ring.1998.mkv	Ring 2|1999

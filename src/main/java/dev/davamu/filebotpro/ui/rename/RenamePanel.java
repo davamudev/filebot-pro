@@ -422,7 +422,7 @@ public class RenamePanel extends JComponent {
 		add(namesOverlay, "grow, sizegroupx list");
 
 		// counts, rows to check and find below the lists (Ctrl+F)
-		statusBar = new RenameStatusBar(renameModel, selectionModel, filesList.getListComponent(), cellrenderer::getMatchProbablity);
+		statusBar = new RenameStatusBar(renameModel, selectionModel, filesList.getListComponent());
 		add(statusBar, "newline, span 3, growx, gaptop 2px");
 
 		// match details below the lists (F6)
@@ -698,6 +698,9 @@ public class RenamePanel extends JComponent {
 				int i = renameModel.files().indexOf(file);
 				if (i >= 0 && i < renameModel.values().size()) {
 					renameModel.values().set(i, m.getCandidate());
+					if (matcher.isChosenByUser(file)) {
+						renameModel.confirm(renameModel.getMatch(i));
+					}
 					namesList.getListComponent().setSelectedIndex(i);
 				}
 			});
@@ -1746,6 +1749,12 @@ public class RenamePanel extends JComponent {
 
 							// add remaining file entries
 							renameModel.files().addAll(remainingFiles);
+						}
+
+						for (int i = 0; i < renameModel.size(); i++) {
+							if (instance.isChosenByUser(renameModel.getMatch(i).getCandidate())) {
+								renameModel.confirm(renameModel.getMatch(i));
+							}
 						}
 
 						// suggest other settings if some files could not be matched (after the loading state has been reset)

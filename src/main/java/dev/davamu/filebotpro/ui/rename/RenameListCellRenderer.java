@@ -16,6 +16,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.io.File;
 
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.UIManager;
 import javax.swing.border.CompoundBorder;
@@ -24,8 +25,8 @@ import javax.swing.plaf.basic.BasicHTML;
 
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.media.DiscTitles;
-import dev.davamu.filebotpro.similarity.EpisodeMetrics;
 import dev.davamu.filebotpro.similarity.Match;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
 import dev.davamu.filebotpro.util.FileUtilities;
 import dev.davamu.filebotpro.util.ui.DefaultFancyListCellRenderer;
@@ -41,6 +42,9 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 	private String home;
 
 	private TypeRenderer typeRenderer = new TypeRenderer();
+
+	// in front of the name, so that a long name does not push it out of view
+	private JLabel warning = new JLabel();
 
 	private Color noMatchGradientBeginColor = new Color(0xB7B7B7);
 	private Color noMatchGradientEndColor = new Color(0x9A9A9A);
@@ -59,13 +63,17 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 		setHighlightingEnabled(false);
 		setLayout(new MigLayout("insets 0, fill", "align left", "align center"));
 		this.add(typeRenderer, "gap rel:push, hidemode 3");
+		this.add(warning, "split 2, hidemode 3", 0);
 	}
 
 	/**
 	 * Details of the matched movie or episode (only data that is already known, no lookups)
 	 */
-	private static String getMatchToolTipText(Object value, File file) {
+	private static String getMatchToolTipText(Object value, File file, String note) {
 		StringBuilder html = new StringBuilder("<html>");
+		if (note != null) {
+			html.append(escapeHTML(note)).append("<br><br>");
+		}
 
 		if (value instanceof Movie) {
 			Movie m = (Movie) value;
@@ -84,7 +92,7 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 			appendLine(html, "Runtime", e.getRuntime() != null && e.getRuntime() > 0 ? e.getRuntime() + " min" : null);
 			appendLine(html, e.getSeriesInfo() == null ? "ID" : e.getSeriesInfo().getDatabase(), e.getSeriesInfo() == null ? null : e.getSeriesInfo().getId());
 		} else {
-			return null;
+			return note;
 		}
 
 		// disc rip identified with TheDiscDB
@@ -115,7 +123,9 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 		// reset decoration / highlighting
 		setOpaque(false);
 		setIcon(null);
-		setToolTipText(value instanceof FormattedFuture && ((FormattedFuture) value).getMatch() != null ? getMatchToolTipText(((FormattedFuture) value).getMatch().getValue(), ((FormattedFuture) value).getMatch().getCandidate()) : null);
+		setToolTipText(null);
+		warning.setVisible(false);
+		getAccessibleContext().setAccessibleName(value instanceof File ? ((File) value).getName() : String.valueOf(value));
 		typeRenderer.setVisible(false);
 		typeRenderer.setAlpha(1.0f);
 
@@ -146,7 +156,19 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 		} else if (value instanceof FormattedFuture) {
 			// display progress icon
 			FormattedFuture formattedFuture = (FormattedFuture) value;
-			float matchProbablity = renameModel.hasComplement(index) ? getMatchProbablity(formattedFuture.getMatch()) : 1;
+			Match<Object, File> match = formattedFuture.getMatch();
+			float matchProbablity = renameModel.getMatchProbability(index);
+
+			String note = null;
+			if (matchProbablity < 1) {
+				note = Messages.tr(match.getValue() instanceof Movie ? "Check this match: the title or the year does not fit the name of the file" : "Check this match: it does not fit the name of the file well");
+				// in the color of the text, since the row is red
+				warning.setIcon(ResourceManager.getIcon("status.check"));
+				warning.setForeground(getForeground());
+				warning.setVisible(true);
+				getAccessibleContext().setAccessibleName(value + ". " + note);
+			}
+			setToolTipText(getMatchToolTipText(match.getValue(), match.getCandidate(), note));
 
 			if (formattedFuture.isDone() && !formattedFuture.isCancelled()) {
 				if (!renameModel.preserveExtension() && renameModel.hasComplement(index)) {
@@ -188,7 +210,6 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 				if (matchProbablity < 1) {
 					if (isSelected) {
 						setGradientColors(warningGradientBeginColor, warningGradientEndColor);
-						setIcon(ResourceManager.getIcon("status.warning"));
 
 						if (formattedFuture.isComplexFormat()) {
 							typeRenderer.setVisible(true);
@@ -261,27 +282,6 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 			f = new File(targetDir, f.getPath()); // resolve path against target folder
 		}
 		return f.getAbsoluteFile();
-	}
-
-	protected float getMatchProbablity(Match<Object, File> match) {
-		if (match.getValue() == null || match.getCandidate() == null) {
-			return 1; // assume match is ok
-		}
-
-		// check match probability by running a few metrics, such as checking if episode numbers / file size / etc match
-		EpisodeMetrics metrics = new EpisodeMetrics();
-
-		if (match.getValue() instanceof Episode) {
-			float f = metrics.verification().getSimilarity(match.getValue(), match.getCandidate());
-			return (f + 1) / 2; // normalize -1..1 to 0..1
-		}
-
-		float f = metrics.sanity().getSimilarity(match.getValue(), match.getCandidate());
-		if (f != 0) {
-			return (Math.max(f, 0)); // normalize -1..1 and boost by 0.25 (because file <-> file matches are not necessarily about Episodes)
-		}
-
-		return 1; // assume match is OK
 	}
 
 	protected String getType(File file) {

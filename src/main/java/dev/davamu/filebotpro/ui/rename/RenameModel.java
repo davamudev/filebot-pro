@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.ui.rename;
 
 import static java.util.Collections.*;
+import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.util.ExceptionUtilities.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
@@ -10,6 +11,7 @@ import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +22,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.logging.Level;
 
 import javax.swing.SwingWorker;
 import javax.swing.SwingWorker.StateValue;
@@ -27,10 +30,17 @@ import javax.swing.SwingWorker.StateValue;
 import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.TransformedList;
 import ca.odell.glazedlists.event.ListEvent;
+import dev.davamu.filebotpro.media.MovieNameCheck;
+import dev.davamu.filebotpro.similarity.EpisodeMetrics;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.util.ui.SwingUI;
+import dev.davamu.filebotpro.web.Episode;
+import dev.davamu.filebotpro.web.Movie;
 
 public class RenameModel extends MatchModel<Object, File> {
+
+	/** start option: false to never tell the user to check a movie */
+	public static final String MOVIE_WARNINGS = "dev.davamu.filebotpro.ui.rename.movieWarnings";
 
 	private final FormattedFutureEventList names = new FormattedFutureEventList(this.values());
 
@@ -55,6 +65,52 @@ public class RenameModel extends MatchModel<Object, File> {
 	};
 
 	private boolean preserveExtension = true;
+
+	// matches that the user has picked by hand
+	private final Set<Match<Object, File>> confirmed = new HashSet<Match<Object, File>>();
+
+	/**
+	 * Never tell the user to check this match
+	 */
+	public void confirm(Match<Object, File> match) {
+		confirmed.add(match);
+	}
+
+	/**
+	 * How well the file fits its match: 1 for a good match (or if it is not known yet), less for a match that should be checked
+	 */
+	public float getMatchProbability(int index) {
+		return hasComplement(index) && index < names.size() && !confirmed.contains(getMatch(index)) ? names.get(index).probability : 1;
+	}
+
+	private static float getMatchProbability(Match<Object, File> match) {
+		if (match.getValue() == null || match.getCandidate() == null) {
+			return 1; // assume match is ok
+		}
+
+		try {
+			if (match.getValue() instanceof Movie) {
+				return !"false".equals(System.getProperty(MOVIE_WARNINGS)) && MovieNameCheck.isDoubtful((Movie) match.getValue(), match.getCandidate()) ? 0.5f : 1;
+			}
+
+			// check match probability by running a few metrics, such as checking if episode numbers / file size / etc match
+			EpisodeMetrics metrics = new EpisodeMetrics();
+
+			if (match.getValue() instanceof Episode) {
+				float f = metrics.verification().getSimilarity(match.getValue(), match.getCandidate());
+				return (f + 1) / 2; // normalize -1..1 to 0..1
+			}
+
+			float f = metrics.sanity().getSimilarity(match.getValue(), match.getCandidate());
+			if (f != 0) {
+				return (Math.max(f, 0)); // normalize -1..1 and boost by 0.25 (because file <-> file matches are not necessarily about Episodes)
+			}
+		} catch (Exception e) {
+			debug.log(Level.WARNING, e, e::toString);
+		}
+
+		return 1; // assume match is OK
+	}
 
 	public EventList<FormattedFuture> names() {
 		return names;
@@ -268,6 +324,7 @@ public class RenameModel extends MatchModel<Object, File> {
 				FormattedFuture obsolete = futures.get(i);
 				Match<Object, File> match = obsolete.getMatch();
 				FormattedFuture future = new FormattedFuture(match, !preserveExtension, getFormatter(match), getMatchContext(match));
+				future.probability = obsolete.probability;
 
 				// replace and cancel old future
 				cancel(futures.set(i, future));
@@ -319,6 +376,8 @@ public class RenameModel extends MatchModel<Object, File> {
 
 		private final MatchFormatter formatter;
 
+		private volatile float probability = 1;
+
 		private FormattedFuture(Match<Object, File> match, boolean extension, MatchFormatter formatter, Map<File, Object> context) {
 			this.match = match;
 			this.extension = extension;
@@ -340,6 +399,7 @@ public class RenameModel extends MatchModel<Object, File> {
 
 		@Override
 		protected String doInBackground() throws Exception {
+			probability = getMatchProbability(match);
 			return formatter.format(match, extension, context).trim();
 		}
 

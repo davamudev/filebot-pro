@@ -31,6 +31,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -66,8 +67,16 @@ class MovieMatcher implements AutoCompleteMatcher {
 	private Map<String, Movie> selectionMemory = new TreeMap<String, Movie>(getLenientCollator(Locale.ENGLISH));
 	private Map<String, String> inputMemory = new TreeMap<String, String>(getLenientCollator(Locale.ENGLISH));
 
+	// files whose movie the user has entered or picked
+	private Set<File> chosenByUser = ConcurrentHashMap.newKeySet();
+
 	public MovieMatcher(MovieIdentificationService service) {
 		this.service = service;
+	}
+
+	@Override
+	public boolean isChosenByUser(File file) {
+		return file != null && chosenByUser.contains(file);
 	}
 
 	@Override
@@ -240,6 +249,9 @@ class MovieMatcher implements AutoCompleteMatcher {
 						for (File derivate : derivates) {
 							matches.add(new Match<File, Movie>(derivate, moviePart.clone()));
 						}
+						if (isChosenByUser(moviePartFiles.get(i))) {
+							chosenByUser.addAll(derivates);
+						}
 					}
 				}
 			});
@@ -270,6 +282,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 				if (input != null && input.length() > 0) {
 					options = searchMovie(input, locale);
 					if (options.size() > 0) {
+						chosenByUser.add(movieFile);
 						return selectMovie(movieFile, strict, input, options, parent);
 					}
 				}
@@ -453,6 +466,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 		synchronized (selectionMemory) {
 			String selectionKey = fileQuery.length() >= 2 || folderQuery.length() <= 2 ? fileQuery : folderQuery;
 			if (selectionMemory.containsKey(selectionKey)) {
+				chosenByUser.add(movieFile);
 				return selectionMemory.get(selectionKey);
 			}
 
@@ -469,6 +483,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 
 			// cache selected value
 			selectionMemory.put(selectionKey, userSelection);
+			chosenByUser.add(movieFile);
 			return userSelection;
 		}
 	}

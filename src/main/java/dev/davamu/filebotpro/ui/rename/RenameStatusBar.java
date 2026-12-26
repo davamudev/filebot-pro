@@ -1,17 +1,13 @@
 package dev.davamu.filebotpro.ui.rename;
 
-import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 import static java.awt.event.KeyEvent.*;
 import static javax.swing.KeyStroke.*;
 
 import java.awt.BorderLayout;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.ToDoubleFunction;
-import java.util.logging.Level;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -20,14 +16,12 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
 import net.miginfocom.swing.MigLayout;
@@ -41,7 +35,6 @@ class RenameStatusBar extends JPanel {
 	private final RenameModel model;
 	private final ListSelectionModel selection;
 	private final JList<?> list;
-	private final ToDoubleFunction<Match<Object, File>> probability;
 
 	private final JLabel summary = new JLabel();
 	private final JLabel selected = new JLabel();
@@ -52,22 +45,16 @@ class RenameStatusBar extends JPanel {
 	private List<Integer> unmatched = new ArrayList<Integer>();
 	private List<Integer> review = new ArrayList<Integer>();
 
-	private SwingWorker<List<Integer>, Void> reviewWorker;
 	private boolean selectedByFind = false;
 
 	// many rows change at once (e.g. while new names are formatted), so update a moment later and only once
 	private final Timer updateTimer = new Timer(250, evt -> update());
 	private final Timer findTimer = new Timer(150, evt -> find());
 
-	/**
-	 * @param probability
-	 *            how well a file fits its match: 1 for a good match, less for a match that should be checked
-	 */
-	public RenameStatusBar(RenameModel model, ListSelectionModel selection, JList<?> list, ToDoubleFunction<Match<Object, File>> probability) {
+	public RenameStatusBar(RenameModel model, ListSelectionModel selection, JList<?> list) {
 		this.model = model;
 		this.selection = selection;
 		this.list = list;
-		this.probability = probability;
 
 		updateTimer.setRepeats(false);
 		findTimer.setRepeats(false);
@@ -163,58 +150,21 @@ class RenameStatusBar extends JPanel {
 		summary.setText(files == 0 && names == 0 ? "" : count(files, "file", "files") + "  ·  " + count(names, "new name", "new names"));
 
 		// rows that have a file but no new name, or a new name but no file
-		List<Integer> rows = new ArrayList<Integer>();
-		List<Match<Object, File>> matches = new ArrayList<Match<Object, File>>();
-		List<Integer> matchRows = new ArrayList<Integer>();
+		unmatched = new ArrayList<Integer>();
+		review = new ArrayList<Integer>();
 
 		for (int i = 0; i < model.size(); i++) {
 			if (!model.hasComplement(i)) {
-				rows.add(i);
-			} else {
-				matches.add(model.getMatch(i));
-				matchRows.add(i);
+				unmatched.add(i);
+			} else if (model.getMatchProbability(i) < 1) {
+				review.add(i);
 			}
 		}
 
-		unmatched = rows;
-		unmatchedButton.setText(count(rows.size(), "row", "rows") + " without match");
-		unmatchedButton.setVisible(names > 0 && rows.size() > 0);
-
-		// checking how well each match fits its file takes a while for long lists
-		if (reviewWorker != null) {
-			reviewWorker.cancel(true);
-		}
-		reviewWorker = new SwingWorker<List<Integer>, Void>() {
-
-			@Override
-			protected List<Integer> doInBackground() throws Exception {
-				List<Integer> result = new ArrayList<Integer>();
-				for (int i = 0; i < matches.size() && !isCancelled(); i++) {
-					if (probability.applyAsDouble(matches.get(i)) < 1) {
-						result.add(matchRows.get(i));
-					}
-				}
-				return result;
-			}
-
-			@Override
-			protected void done() {
-				if (isCancelled() || reviewWorker != this) {
-					return;
-				}
-
-				try {
-					review = get();
-				} catch (Exception e) {
-					debug.log(Level.WARNING, e, e::toString);
-					review = new ArrayList<Integer>();
-				}
-
-				reviewButton.setText(count(review.size(), "match", "matches") + " to check");
-				reviewButton.setVisible(review.size() > 0);
-			}
-		};
-		reviewWorker.execute();
+		unmatchedButton.setText(count(unmatched.size(), "row", "rows") + " without match");
+		unmatchedButton.setVisible(names > 0 && unmatched.size() > 0);
+		reviewButton.setText(count(review.size(), "match", "matches") + " to check");
+		reviewButton.setVisible(review.size() > 0);
 
 		// the rows have changed, so look for the text again
 		if (!find.getText().isBlank()) {

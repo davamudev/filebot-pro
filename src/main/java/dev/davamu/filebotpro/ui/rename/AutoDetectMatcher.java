@@ -68,6 +68,11 @@ class AutoDetectMatcher implements AutoCompleteMatcher {
 		}
 	}
 
+	@Override
+	public boolean isChosenByUser(File file) {
+		return movie.isChosenByUser(file);
+	}
+
 	private List<Match<File, ?>> match(Group group, Collection<File> files, boolean strict, SortOrder order, Locale locale, boolean autodetection, Component parent) throws Exception {
 		AutoCompleteMatcher m = getMatcher(group);
 		if (m != null) {
