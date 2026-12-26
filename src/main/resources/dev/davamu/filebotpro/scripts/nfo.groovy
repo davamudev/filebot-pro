@@ -25,6 +25,10 @@ def fetchMovieNfo(m, f) {
 			tagline(i.tagline)
 			runtime(i.runtime)
 			id(i.id)
+			uniqueid(type:'tmdb', 'default':'true', i.id)
+			if (i.imdbId) {
+				uniqueid(type:'imdb', 'tt' + i.imdbId.pad(7))
+			}
 
 			i.genres.each{ g ->
 				genre(g)
@@ -61,7 +65,8 @@ def fetchSeriesNfo(m, f) {
 		return
 	}
 
-	def nfoFile = seriesFolder / seriesFolder.name + '.nfo'
+	// media servers only read this name
+	def nfoFile = seriesFolder / 'tvshow.nfo'
 	if (nfoFile.exists()) {
 		log.finest "[SKIP] NFO already exists: $nfoFile"
 		return
@@ -73,10 +78,10 @@ def fetchSeriesNfo(m, f) {
 	def xml = XML {
 		tvshow {
 			if (s.database == 'TheTVDB') {
-				uniqueid(type:'tvdb', s.id)
+				uniqueid(type:'tvdb', 'default':'true', s.id)
 			}
 			if (s.database == 'TheMovieDB::TV') {
-				uniqueid(type:'tmdb', s.id)
+				uniqueid(type:'tmdb', 'default':'true', s.id)
 			}
 
 			title(s.name)
@@ -125,10 +130,10 @@ def fetchEpisodeNfo(m, f) {
 
 			episodedetails {
 				if (s.database == 'TheTVDB') {
-					uniqueid(type:'tvdb', e.id)
+					uniqueid(type:'tvdb', 'default':'true', e.id)
 				}
 				if (s.database == 'TheMovieDB::TV') {
-					uniqueid(type:'tmdb', e.id)
+					uniqueid(type:'tmdb', 'default':'true', e.id)
 				}
 
 				title(e.title)

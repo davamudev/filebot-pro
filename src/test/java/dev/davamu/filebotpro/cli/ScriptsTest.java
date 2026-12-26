@@ -85,4 +85,80 @@ public class ScriptsTest {
 		assertEquals(List.of("Firefly - 1x01 - The Train Job", "Firefly - 1x03 - Our Mrs. Reynolds"), run("fn:miss").lines().filter(line -> line.startsWith("Firefly")).toList());
 	}
 
+	@Test
+	public void nfoOfASeriesGoesIntoTheFolderOfTheSeries() throws Throwable {
+		video("TV/Firefly/Season 01/Firefly - S01E01.mkv", episode(series(180, "Firefly"), 1, 1, "The Train Job"));
+		video("TV/Severance/Severance - S01E01.mkv", episode(series(44933, "Severance"), 1, 1, "Good News About Hell"));
+		video("TV/Chernobyl/Chernobyl - S01E01.mkv", episode(series(30770, "Chernobyl"), 1, 1, "1:23:45"));
+
+		run("fn:nfo");
+
+		for (String name : List.of("Firefly", "Severance", "Chernobyl")) {
+			String nfo = Files.readString(library.resolve("TV").resolve(name).resolve("tvshow.nfo"));
+			assertTrue(nfo.contains("<title>" + name + "</title>"), nfo);
+		}
+		assertFalse(Files.exists(library.resolve("TV/tvshow.nfo")));
+
+		// what is missing is found where it is written
+		assertFalse(run("fn:health", "check=nfo").contains("NFO"), "nothing is missing");
+		Files.delete(library.resolve("TV/Severance/tvshow.nfo"));
+		String missing = run("fn:health", "check=nfo");
+		assertTrue(missing.contains(library.resolve("TV/Severance").toString()), missing);
+		assertFalse(missing.contains("Firefly"), missing);
+	}
+
+	@Test
+	public void aCrossoverDoesNotTakeTheFolderAway() throws Throwable {
+		video("TV/Arrow/Arrow - S01E01.mkv", episode(series(4, "Arrow"), 1, 1, "Pilot"));
+		video("TV/Arrow/The Flash - S01E01.mkv", episode(series(13, "The Flash"), 1, 1, "Pilot"));
+
+		// the same series with its name in another language
+		video("TV/Mis Dragones/1.mkv", episode(series(82, "Game of Thrones"), 1, 1, "Winter Is Coming"));
+		video("TV/Mis Dragones/2.mkv", episode(series(82, "Juego de tronos"), 1, 2, "El camino real"));
+
+		run("fn:nfo");
+
+		assertTrue(Files.readString(library.resolve("TV/Arrow/tvshow.nfo")).contains("<title>Arrow</title>"));
+		assertTrue(Files.exists(library.resolve("TV/Mis Dragones/tvshow.nfo")));
+	}
+
+	@Test
+	public void theRootOfALibraryBelongsToNoSeries() throws Throwable {
+		// a library with a name that is not known, and an episode that is not in a folder
+		video("Mis Series/Firefly/Season 01/Firefly - S01E01.mkv", episode(series(180, "Firefly"), 1, 1, "The Train Job"));
+		video("Mis Series/Severance - S01E01.mkv", episode(series(44933, "Severance"), 1, 1, "Good News About Hell"));
+		video("Mis Series/Season 01/Chernobyl - S01E01.mkv", episode(series(30770, "Chernobyl"), 1, 1, "1:23:45"));
+
+		run("fn:nfo");
+
+		assertTrue(Files.exists(library.resolve("Mis Series/Firefly/tvshow.nfo")));
+		assertFalse(Files.exists(library.resolve("Mis Series/tvshow.nfo")));
+	}
+
+	@Test
+	public void seasonsWithAnyName() throws Throwable {
+		SeriesInfo series = series(27436, "Money Heist");
+		video("Mis Series/La casa de papel/El atraco/1.mkv", episode(series, 1, 1, "Efectuar lo acordado"));
+		video("Mis Series/La casa de papel/La fuga/1.mkv", episode(series, 2, 1, "Se acabaron las máscaras"));
+
+		run("fn:nfo");
+
+		assertTrue(Files.exists(library.resolve("Mis Series/La casa de papel/tvshow.nfo")));
+		assertFalse(Files.exists(library.resolve("Mis Series/La casa de papel/La fuga/tvshow.nfo")));
+	}
+
+	@Test
+	public void seriesWithoutAFolderGetNoNfo() throws Throwable {
+		video("Downloads/Severance - S01E01.mkv", episode(series(44933, "Severance"), 1, 1, "Good News About Hell"));
+		video("New/Severance - S01E01.mkv", episode(series(44933, "Severance"), 1, 1, "Good News About Hell"));
+		video("New/Chernobyl - S01E01.mkv", episode(series(30770, "Chernobyl"), 1, 1, "1:23:45"));
+
+		run("fn:nfo");
+
+		try (var files = Files.walk(library)) {
+			assertEquals(List.of(), files.filter(f -> f.toString().endsWith(".nfo")).toList());
+		}
+		assertFalse(run("fn:health", "check=nfo,artwork").contains("Series folders"));
+	}
+
 }

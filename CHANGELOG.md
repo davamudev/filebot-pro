@@ -62,6 +62,7 @@ All notable changes to FileBot Pro.
 - Rename panel: anime matched by absolute episode number is no longer shaded in red.
 - Rename panel: the action (e.g. Copy or Hardlink) and the extension mode are kept when the application starts again.
 - `fn:miss` lists missing episodes again instead of stopping with an error.
+- The NFO file of a series is named `tvshow.nfo`, so that Kodi and Jellyfin read it.
 - Artwork and NFO files of a series without season folders go into the folder of the series.
 
 ## [1.5.0] - 2026-11-26

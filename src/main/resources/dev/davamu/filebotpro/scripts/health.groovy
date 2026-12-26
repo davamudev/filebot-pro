@@ -90,7 +90,7 @@ videos.each{ f ->
 			if ('artwork' in checks && ![seriesFolder, f.dir].any{ hasFile(it, ['poster.jpg', 'folder.jpg', 'cover.jpg']) }) {
 				issues['Series folders without a poster (--apply artwork)'] << seriesFolder
 			}
-			if ('nfo' in checks && !hasFile(seriesFolder, ['tvshow.nfo', seriesFolder.name + '.nfo'])) {
+			if ('nfo' in checks && !hasFile(seriesFolder, ['tvshow.nfo'])) {
 				issues['Series folders without an NFO file (--apply nfo)'] << seriesFolder
 			}
 		}
