@@ -97,6 +97,32 @@ tamaño cuando varios titles duran lo mismo:
 
 Los titles "Play All" y los que no están en TheDiscDB se emparejan como siempre.
 
+### Versiones y partes de una película
+
+Varios archivos de la misma película se distinguen por sus nombres:
+
+- **Ediciones**: `Extended`, `Director's Cut`, `Uncut`, `IMAX` y otras, en el nombre del archivo o de su carpeta. Las
+  palabras del título no cuentan, por ejemplo en *Uncut Gems*.
+- **Resoluciones** de la misma edición, por ejemplo un archivo en 1080p y otro en 2160p.
+- **Partes**: `CD1`, `Disc 1`, `DVD1`, `Part 1` o `pt1`. Sin una marca así, los archivos de la misma edición con los
+  mismos códecs y resolución también son partes.
+
+`{plex}`, `{kodi}`, `{jellyfin}` y `{emby}` las escriben como espera cada servidor:
+
+| | Plex y Kodi | Jellyfin y Emby |
+| --- | --- | --- |
+| Edición extendida | `Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}` | `Avatar (2009)/Avatar (2009) - Extended` |
+| Dos resoluciones | `Avatar (2009)/Avatar (2009) - 2160p` | `Avatar (2009)/Avatar (2009) - 2160p` |
+| Dos partes | `Avatar (2009)/Avatar (2009) CD1` | `Avatar (2009)/Avatar (2009) CD1` |
+
+- La resolución solo se añade si dos archivos recibirían el mismo nombre, y un archivo que ya tiene su nombre nuevo lo
+  conserva.
+- **Preferencias** › **Emparejado** › **Ediciones de películas en los nombres nuevos** permite omitir la edición
+  salvo que haya varias versiones de la película entre los archivos.
+- Plex muestra las ediciones con Plex Pass. Kodi las lee desde la versión 22.
+- En un formato propio, añade [`{edition}`](/es/formats/bindings/#información-de-la-versión), por ejemplo
+  `{n} ({y}){' - '+edition}{' CD'+pi}`. Sin ella, las dos ediciones reciben el mismo nombre y solo se renombra una.
+
 Para emparejar o volver a emparejar solo algunos archivos, selecciónalos y haz clic derecho sobre la selección (o usa
 **Emparejar …** en el menú de un solo archivo). Los demás archivos conservan su coincidencia.
 

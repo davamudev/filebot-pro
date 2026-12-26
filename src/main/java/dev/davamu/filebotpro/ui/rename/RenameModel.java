@@ -10,10 +10,11 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.util.AbstractMap;
+import java.util.AbstractSet;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -203,13 +204,25 @@ public class RenameModel extends MatchModel<Object, File> {
 
 			@Override
 			public Set<Entry<File, Object>> entrySet() {
-				Set<Entry<File, Object>> context = new LinkedHashSet<Entry<File, Object>>();
+				// many formats look at all files for each file, so this has to be fast
+				List<Entry<File, Object>> context = new ArrayList<Entry<File, Object>>();
 				for (Match<Object, File> it : matches()) {
 					if (it.getValue() != null && it.getCandidate() != null) {
 						context.add(new SimpleImmutableEntry<File, Object>(it.getCandidate(), it.getValue()));
 					}
 				}
-				return context;
+				return new AbstractSet<Entry<File, Object>>() {
+
+					@Override
+					public Iterator<Entry<File, Object>> iterator() {
+						return context.iterator();
+					}
+
+					@Override
+					public int size() {
+						return context.size();
+					}
+				};
 			}
 		};
 	}

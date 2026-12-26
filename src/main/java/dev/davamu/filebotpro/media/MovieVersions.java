@@ -13,7 +13,9 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -35,6 +37,8 @@ public final class MovieVersions {
 
 	// the version that needs no name
 	private static final Pattern THEATRICAL = compile("(?<![\\p{L}\\p{N}])Theatrical(?![\\p{L}\\p{N}])", CASE_INSENSITIVE);
+
+	private static final Pattern RESOLUTION = compile("(?<![\\p{L}\\p{N}])(?:((?:4320|2160|1440|1080|720|576|480)p)|4K|UHD)(?![\\p{L}\\p{N}])", CASE_INSENSITIVE);
 
 	private static final Pattern NOT_A_WORD = compile("[^\\p{L}\\p{N}]+");
 
@@ -149,19 +153,34 @@ public final class MovieVersions {
 	}
 
 	/**
-	 * @return the files of the movie in groups, and all files of a group are parts of the movie if there is more than one
+	 * @return e.g. 2160p, if the name of the file or of its folder says so
+	 */
+	public static String getResolution(File file) {
+		return Stream.of(file, file.getParentFile()).filter(f -> f != null).map(File::getName).map(RESOLUTION::matcher).filter(Matcher::find).map(m -> m.group(1) != null ? m.group(1).toLowerCase() : "2160p").findFirst().orElse(null);
+	}
+
+	/**
+	 * @return the files of the movie in groups: each version of the movie has its own, and all files of a group are parts of the movie if there is more than one
 	 */
 	public static List<List<File>> groupMovieFiles(Movie movie, Collection<File> files) {
 		List<List<File>> groups = new ArrayList<List<File>>();
-		mapByExtension(files).values().forEach(group -> {
-			// files that are numbered are parts, even if their resolution differs
-			if (group.size() > 1 && isNumbered(movie, group)) {
-				groups.add(group.stream().sorted(comparing(f -> getPartNumber(movie, f))).collect(toList()));
-			} else {
-				groups.addAll(groupByMediaCharacteristics(group));
+		for (List<File> filesByExtension : mapByExtension(files).values()) {
+			for (List<File> filesByEdition : groupBy(filesByExtension, f -> getEdition(movie, f))) {
+				// files that are numbered are parts, even if their resolution differs
+				for (List<File> group : isNumbered(movie, filesByEdition) ? singletonList(filesByEdition) : groupBy(filesByEdition, MovieVersions::getResolution)) {
+					if (isNumbered(movie, group)) {
+						groups.add(group.stream().sorted(comparing(f -> getPartNumber(movie, f))).collect(toList()));
+					} else {
+						groups.addAll(groupByMediaCharacteristics(group));
+					}
+				}
 			}
-		});
+		}
 		return groups;
+	}
+
+	private static Collection<List<File>> groupBy(List<File> files, Function<File, String> key) {
+		return files.size() < 2 ? singletonList(files) : files.stream().collect(groupingBy(f -> String.valueOf(key.apply(f)).toLowerCase(), LinkedHashMap::new, toList())).values();
 	}
 
 	/**

@@ -20,7 +20,6 @@ import java.io.FileFilter;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -725,13 +724,19 @@ public class CmdlineOperations implements CmdlineInterface {
 	}
 
 	private Map<File, Object> getContext(List<Match<File, ?>> matches) {
-		return new AbstractMap<File, Object>() {
+		return unmodifiableMap(matches.stream().collect(toMap(it -> it.getValue(), it -> (Object) it.getCandidate(), (a, b) -> a, LinkedHashMap::new)));
+	}
 
-			@Override
-			public Set<Entry<File, Object>> entrySet() {
-				return matches.stream().collect(toMap(it -> it.getValue(), it -> (Object) it.getCandidate(), (a, b) -> a, LinkedHashMap::new)).entrySet();
+	private static String getDefaultName(Object object, File file, Map<File, Object> context) {
+		String name = object.toString();
+		if (object instanceof Movie) {
+			// e.g. Avatar (2009) - Extended [CD1], if there are several versions of the movie
+			String title = ((Movie) object).getNameWithYear();
+			if (name.startsWith(title)) {
+				name = new MediaBindingBean(object, file, context).getMovieVersion(false).appendTo(title) + name.substring(title.length());
 			}
-		};
+		}
+		return validateFileName(name);
 	}
 
 	private File getDestinationFile(File original, String newName, File outputDir) {
@@ -767,11 +772,12 @@ public class CmdlineOperations implements CmdlineInterface {
 	private Map<File, File> formatMatches(List<Match<File, ?>> matches, ExpressionFileFormat format, File outputDir) throws Exception {
 		// map old files to new paths by applying formatting and validating filenames
 		Map<File, File> renameMap = new LinkedHashMap<File, File>();
+		Map<File, Object> context = getContext(matches);
 
 		for (Match<File, ?> match : matches) {
 			File file = match.getValue();
 			Object object = match.getCandidate();
-			String destinationPath = format != null ? format.format(new MediaBindingBean(object, file, getContext(matches))) : validateFileName(object.toString());
+			String destinationPath = format != null ? format.format(new MediaBindingBean(object, file, context)) : getDefaultName(object, file, context);
 
 			renameMap.put(file, getDestinationFile(file, destinationPath, outputDir));
 		}
@@ -966,6 +972,13 @@ public class CmdlineOperations implements CmdlineInterface {
 							continue;
 						}
 
+						// the format does not tell the editions of a movie apart
+						if (action != ConflictAction.INDEX && isOtherEdition(source, destination, metaInfo, renameLog)) {
+							log.warning(format("Skipped [%s] because another edition of the movie has just been renamed to [%s] (use {edition} in the format to keep both)", source, destination));
+							report(source, destination, renameAction, SKIPPED, "another edition has this name", matchInfo.get(source));
+							continue;
+						}
+
 						// delete existing destination path if necessary
 						if (action == ConflictAction.OVERRIDE || (action == ConflictAction.AUTO && VideoQuality.isBetter(source, destination))) {
 							log.fine(format("[%s] Delete [%s]", action, destination));
@@ -1056,6 +1069,19 @@ public class CmdlineOperations implements CmdlineInterface {
 		}
 
 		return new ArrayList<File>(renameLog.values());
+	}
+
+	/**
+	 * @return true if this run has renamed another edition of the same movie to that path
+	 */
+	private static boolean isOtherEdition(File source, File destination, Map<File, Object> metaInfo, Map<File, File> renameLog) {
+		if (!(metaInfo.get(source) instanceof Movie)) {
+			return false;
+		}
+		return renameLog.entrySet().stream().filter(it -> it.getValue().equals(destination) && metaInfo.get(it.getKey()) instanceof Movie).anyMatch(it -> {
+			String edition = MovieVersions.getEdition((Movie) metaInfo.get(source), source), other = MovieVersions.getEdition((Movie) metaInfo.get(it.getKey()), it.getKey());
+			return !String.valueOf(edition).equalsIgnoreCase(String.valueOf(other));
+		});
 	}
 
 	private void restoreOverridden(File overridden, File destination) {

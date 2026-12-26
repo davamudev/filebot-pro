@@ -7,7 +7,9 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import dev.davamu.filebotpro.Corpus;
+import dev.davamu.filebotpro.format.ExpressionFormat;
+import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.web.Movie;
 
 /**
@@ -48,6 +52,46 @@ public class MovieVersionsTest {
 		assertNull(MovieVersions.getEdition(new Movie("Avatar", 2009), avatar));
 	}
 
+	static Stream<Arguments> names() {
+		return Corpus.read("movie-version-names.tsv", 3);
+	}
+
+	private String getNewNames(String format, String files) throws Exception {
+		Movie movie = new Movie("Avatar", new String[0], 2009, 499549, 19995, null);
+		Map<File, Object> context = new LinkedHashMap<File, Object>();
+		for (List<File> group : MovieVersions.groupMovieFiles(movie, Stream.of(files.split(" [|] ")).map(f -> folder.resolve(f).toFile()).collect(toList()))) {
+			List<Movie> parts = MovieVersions.getMovieParts(movie, group);
+			for (int i = 0; i < group.size(); i++) {
+				context.put(group.get(i), parts.get(i));
+			}
+		}
+
+		List<String> names = new ArrayList<String>();
+		for (String name : files.split(" [|] ")) {
+			File file = folder.resolve(name).toFile();
+			names.add(new ExpressionFormat(format).format(new MediaBindingBean(context.get(file), file, context)).replace('\\', '/').replaceFirst("^Movies/", ""));
+		}
+		return String.join(" | ", names);
+	}
+
+	@ParameterizedTest(name = "{0}: {1}")
+	@MethodSource("names")
+	public void names(String format, String files, String names) throws Exception {
+		assertEquals(names, getNewNames(format, files));
+	}
+
+	@Test
+	public void editionsOnlyToTellVersionsApart() throws Exception {
+		System.setProperty(MovieVersion.EDITIONS, "versions");
+		try {
+			assertEquals("Avatar (2009)/Avatar (2009)", getNewNames("{plex}", "Avatar.2009.Extended.mkv"));
+			assertEquals("Avatar (2009)/Avatar (2009) | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}", getNewNames("{plex}", "Avatar.2009.mkv | Avatar.2009.Extended.mkv"));
+			assertEquals("Avatar (2009)/Avatar (2009) - 1080p | Avatar (2009)/Avatar (2009) - 2160p", getNewNames("{plex}", "Avatar.2009.Extended.1080p.mkv | Avatar.2009.Extended.2160p.mkv"));
+		} finally {
+			System.clearProperty(MovieVersion.EDITIONS);
+		}
+	}
+
 	static Stream<Arguments> parts() {
 		return Corpus.read("movie-parts.tsv", 4);
 	}
@@ -68,7 +112,12 @@ public class MovieVersionsTest {
 			// the names do not tell, so these are parts because they look the same
 			"Avatar.2009.a.avi, Avatar.2009.b.avi | Avatar (2009) [CD1], Avatar (2009) [CD2]", //
 			"Avatar.2009.CD1.avi, Avatar.2009.avi | Avatar (2009) [CD1], Avatar (2009) [CD2]", //
-			"Avatar.2009.CD1.avi, Avatar.2009.part1.avi | Avatar (2009) [CD1], Avatar (2009) [CD2]" //
+			"Avatar.2009.CD1.avi, Avatar.2009.part1.avi | Avatar (2009) [CD1], Avatar (2009) [CD2]", //
+			// two editions are not two parts
+			"Avatar.2009.avi, Avatar.2009.Extended.avi | Avatar (2009), Avatar (2009)", //
+			"Avatar.2009.1080p.avi, Avatar.2009.2160p.avi | Avatar (2009), Avatar (2009)", //
+			"Avatar.2009.1080p.CD1.avi, Avatar.2009.1080p.CD2.avi, Avatar.2009.720p.CD1.avi, Avatar.2009.720p.CD2.avi | Avatar (2009) [CD1], Avatar (2009) [CD2], Avatar (2009) [CD1], Avatar (2009) [CD2]", //
+			"Avatar.2009.Extended.CD1.avi, Avatar.2009.Extended.CD2.avi, Avatar.2009.avi | Avatar (2009) [CD1], Avatar (2009) [CD2], Avatar (2009)" //
 	})
 	public void groups(String files, String movies) {
 		Movie movie = new Movie("Avatar", 2009);

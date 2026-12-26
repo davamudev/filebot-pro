@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.format;
 import java.io.File;
 import java.util.function.UnaryOperator;
 
+import dev.davamu.filebotpro.media.MovieVersion;
 import dev.davamu.filebotpro.media.NamingStandard;
 
 /**
@@ -16,33 +17,31 @@ public class StandardPath extends File {
 	private final transient Object info;
 	private final String suffix;
 	private final boolean year;
+	private final transient MovieVersion version;
 
 	// e.g. move disc extras into the extras folder of the movie (or the identity function)
 	private final transient UnaryOperator<String> location;
 
-	public StandardPath(String path, NamingStandard standard, Object info, String suffix) {
-		this(path, standard, info, suffix, UnaryOperator.identity());
+	public StandardPath(String path, NamingStandard standard, Object info, String suffix, MovieVersion version, UnaryOperator<String> location) {
+		this(path, standard, info, suffix, false, version, location);
 	}
 
-	public StandardPath(String path, NamingStandard standard, Object info, String suffix, UnaryOperator<String> location) {
-		this(path, standard, info, suffix, false, location);
-	}
-
-	private StandardPath(String path, NamingStandard standard, Object info, String suffix, boolean year, UnaryOperator<String> location) {
+	private StandardPath(String path, NamingStandard standard, Object info, String suffix, boolean year, MovieVersion version, UnaryOperator<String> location) {
 		super(location.apply(path) + suffix);
 		this.standard = standard;
 		this.info = info;
 		this.suffix = suffix;
 		this.year = year;
+		this.version = version;
 		this.location = location;
 	}
 
 	public File getId() {
-		return new File(location.apply(standard.getPath(info, true, year)) + suffix);
+		return new File(location.apply(standard.getPath(info, true, year, version)) + suffix);
 	}
 
 	public StandardPath getYear() {
-		return new StandardPath(standard.getPath(info, false, true), standard, info, suffix, true, location);
+		return new StandardPath(standard.getPath(info, false, true, version), standard, info, suffix, true, version, location);
 	}
 
 }

@@ -1776,6 +1776,18 @@ Marcar las películas que conviene revisar
 Those whose title or year does not fit the name of the file or of its folder.
 Las que tienen un título o un año que no encaja con el nombre del archivo o de su carpeta.
 
+Editions of movies in new names
+Ediciones de películas en los nombres nuevos
+
+How {plex}, {jellyfin}, {emby} and {kodi} tell the extended version of a movie from the theatrical one.
+Así {plex}, {jellyfin}, {emby} y {kodi} distinguen la versión extendida de una película de la de cine.
+
+Always
+Siempre
+
+Only if there are several versions
+Solo si hay varias versiones
+
 Date of videos among photos
 Fecha de los vídeos junto a las fotos
 

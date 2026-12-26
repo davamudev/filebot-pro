@@ -44,6 +44,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -66,6 +67,7 @@ import dev.davamu.filebotpro.media.FFProbe;
 import dev.davamu.filebotpro.media.ImageMetadata;
 import dev.davamu.filebotpro.media.LocalDatasource.PhotoFile;
 import dev.davamu.filebotpro.media.MetaAttributes;
+import dev.davamu.filebotpro.media.MovieVersion;
 import dev.davamu.filebotpro.media.MovieVersions;
 import dev.davamu.filebotpro.media.NamingStandard;
 import dev.davamu.filebotpro.media.VideoFormat;
@@ -770,8 +772,7 @@ public class MediaBindingBean {
 
 	@Define("edition")
 	public String getEdition() {
-		// the folder of a disc (e.g. BDMV), and not one of the files in it
-		return infoObject instanceof Movie ? MovieVersions.getEdition(getMovie(), getMediaFile().isDirectory() ? getMediaFile() : getInferredMediaFile()) : null;
+		return infoObject instanceof Movie ? MovieVersions.getEdition(getMovie(), getMovieFile()) : null;
 	}
 
 	@Define("s3d")
@@ -1532,7 +1533,8 @@ public class MediaBindingBean {
 	}
 
 	private StandardPath getStandardPath(NamingStandard standard) {
-		String path = standard.getPath(infoObject);
+		MovieVersion version = getMovieVersion(!"versions".equals(System.getProperty(MovieVersion.EDITIONS)));
+		String path = standard.getPath(infoObject, false, false, version);
 		if (path == null) {
 			return undefined("path");
 		}
@@ -1548,13 +1550,90 @@ public class MediaBindingBean {
 		if (disc != null && disc.isExtra()) {
 			String extra = standard.getExtrasFolder(disc.getType()) + "/" + validateFileName(disc.getName().isBlank() ? disc.getType() + " " + disc.getIndex() : disc.getName());
 			boolean seriesFolder = infoObject instanceof Episode && disc.getSeason() == null && !getEpisode().isAnime();
-			return new StandardPath(path, standard, infoObject, suffix == null ? "" : suffix, p -> {
+			return new StandardPath(path, standard, infoObject, suffix == null ? "" : suffix, version, p -> {
 				File folder = seriesFolder ? new File(p).getParentFile().getParentFile() : new File(p).getParentFile();
 				return new File(folder, extra).getPath();
 			});
 		}
 
-		return new StandardPath(path, standard, infoObject, suffix == null ? "" : suffix);
+		return new StandardPath(path, standard, infoObject, suffix == null ? "" : suffix, version, UnaryOperator.identity());
+	}
+
+	/**
+	 * What tells this file apart from the other files of the same movie
+	 *
+	 * @param always
+	 *            true for the edition even if there is no other version of the movie
+	 */
+	public MovieVersion getMovieVersion(boolean always) {
+		if (mediaFile == null || !(infoObject instanceof Movie)) {
+			return MovieVersion.NONE;
+		}
+
+		Movie movie = new Movie(getMovie()); // the parts are the same movie
+		File file = getMovieFile();
+		String edition = MovieVersions.getEdition(movie, file);
+		String resolution = null;
+		boolean otherEdition = false, otherResolution = false;
+
+		if (context != null) {
+			for (Entry<File, ?> it : context.entrySet()) {
+				File other = it.getKey();
+				if (!movie.equals(it.getValue()) || other.equals(file) || !isMovieFile(other)) {
+					continue;
+				}
+
+				if (!String.valueOf(edition).equalsIgnoreCase(String.valueOf(MovieVersions.getEdition(movie, other)))) {
+					otherEdition = true;
+				} else if (!otherResolution && getPartIndex(infoObject) == getPartIndex(it.getValue()) && String.valueOf(FileUtilities.getExtension(file)).equalsIgnoreCase(String.valueOf(FileUtilities.getExtension(other)))) {
+					if (resolution == null) {
+						resolution = getResolution(file);
+					}
+					otherResolution = !Objects.equals(resolution, getResolution(other)) && isSameLength(file, other);
+				}
+			}
+		}
+
+		return new MovieVersion(always || otherEdition ? edition : null, otherResolution ? resolution : null, otherEdition || otherResolution, file.isDirectory() ? file.getName() : FileUtilities.getName(file));
+	}
+
+	/**
+	 * The video, also of subtitles or artwork, or the folder of a disc (e.g. BDMV) and not one of the files in it
+	 */
+	private File getMovieFile() {
+		return getMediaFile().isDirectory() ? getMediaFile() : getInferredMediaFile();
+	}
+
+	private static boolean isMovieFile(File file) {
+		if ((!VIDEO_FILES.accept(file) && !file.isDirectory()) || getClutterFileFilter().accept(file)) {
+			return false;
+		}
+		DiscTitles.Title disc = DiscTitles.getTitle(file);
+		return disc == null || !disc.isExtra();
+	}
+
+	private static int getPartIndex(Object movie) {
+		return movie instanceof MoviePart ? ((MoviePart) movie).getPartIndex() : 0;
+	}
+
+	private String getResolution(File file) {
+		try {
+			return new MediaBindingBean(infoObject, file).getVideoFormat();
+		} catch (Exception e) {
+			return MovieVersions.getResolution(file); // not a file that can be read
+		}
+	}
+
+	/**
+	 * The making of a movie, or a trailer, is not another version of it
+	 */
+	private boolean isSameLength(File file, File other) {
+		try {
+			long a = new MediaBindingBean(infoObject, file).getSeconds(), b = new MediaBindingBean(infoObject, other).getSeconds();
+			return Math.min(a, b) >= Math.max(a, b) * 0.75;
+		} catch (Exception e) {
+			return true; // cannot tell
+		}
 	}
 
 	@Define("disc")
@@ -1888,6 +1967,11 @@ public class MediaBindingBean {
 				}
 				if (matches.size() > 0) {
 					File match = CompanionFiles.getMediaFile(file, matches);
+					if (match == null && matches.size() > 1 && infoObject instanceof Movie) {
+						// subtitles of a certain edition
+						String edition = MovieVersions.getEdition(getMovie(), file);
+						match = matches.stream().filter(f -> Objects.equals(edition, MovieVersions.getEdition(getMovie(), f))).findFirst().orElse(null);
+					}
 					return match != null ? match : matches.get(0);
 				}
 			}

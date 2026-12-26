@@ -1,0 +1,47 @@
+# New names of several files of the same movie, Avatar (2009).
+# Columns (tab separated): format, files (separated by " | ", in the order of their part numbers), new names without the folder "Movies" (in the same order).
+
+# one file has the name it has always had, unless its name says which edition it is
+{plex}	Avatar.2009.1080p.mkv	Avatar (2009)/Avatar (2009)
+{plex}	Avatar.2009.Extended.mkv	Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}
+{plex.id}	Avatar.2009.Extended.mkv	Avatar (2009) {tmdb-19995} {edition-Extended}/Avatar (2009) {edition-Extended}
+{kodi}	Avatar.2009.Extended.mkv	Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}
+{kodi.id}	Avatar.2009.Extended.mkv	Avatar (2009) {tmdb=19995} {edition-Extended}/Avatar (2009) {edition-Extended}
+{jellyfin}	Avatar.2009.Extended.mkv	Avatar (2009)/Avatar (2009) - Extended
+{jellyfin.id}	Avatar.2009.Extended.mkv	Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] - Extended
+{emby}	Avatar.2009.Extended.mkv	Avatar (2009)/Avatar (2009) - Extended
+{jellyfin.id}	Avatar.2009.mkv	Avatar (2009) [tmdbid-19995]/Avatar (2009)
+{plex}	Avatar.2009.Extended.CD1.mkv | Avatar.2009.Extended.CD2.mkv	Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} CD1 | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} CD2
+
+# two editions
+{plex}	Avatar.2009.mkv | Avatar.2009.Extended.mkv	Avatar (2009)/Avatar (2009) | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}
+{jellyfin}	Avatar.2009.mkv | Avatar.2009.Extended.mkv	Avatar (2009)/Avatar (2009) | Avatar (2009)/Avatar (2009) - Extended
+{jellyfin.id}	Avatar.2009.mkv | Avatar.2009.Extended.mkv	Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] | Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] - Extended
+{plex}	Avatar.2009.Extended.CD1.avi | Avatar.2009.Extended.CD2.avi | Avatar.2009.avi	Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} CD1 | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} CD2 | Avatar (2009)/Avatar (2009)
+
+# two resolutions of the same edition
+{plex}	Avatar.2009.1080p.mkv | Avatar.2009.2160p.mkv	Avatar (2009)/Avatar (2009) - 1080p | Avatar (2009)/Avatar (2009) - 2160p
+{jellyfin}	Avatar.2009.1080p.mkv | Avatar.2009.4K.mkv	Avatar (2009)/Avatar (2009) - 1080p | Avatar (2009)/Avatar (2009) - 2160p
+{jellyfin}	Avatar.2009.Extended.1080p.mkv | Avatar.2009.Extended.2160p.mkv	Avatar (2009)/Avatar (2009) - Extended 1080p | Avatar (2009)/Avatar (2009) - Extended 2160p
+{plex}	Avatar.2009.Extended.1080p.mkv | Avatar.2009.Extended.2160p.mkv	Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} - 1080p | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} - 2160p
+{plex}	Avatar.2009.1080p.mkv | Avatar.2009.Extended.2160p.mkv	Avatar (2009)/Avatar (2009) | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}
+
+# a file that has its name already keeps it
+{plex}	Avatar (2009).mkv | Avatar.2009.2160p.mkv	Avatar (2009)/Avatar (2009) | Avatar (2009)/Avatar (2009) - 2160p
+{jellyfin}	Avatar (2009) - Extended.mkv | Avatar.2009.Extended.2160p.mkv	Avatar (2009)/Avatar (2009) - Extended | Avatar (2009)/Avatar (2009) - Extended 2160p
+
+# not two files with the same name
+{plex}	Avatar.2009.1080p.mkv | Avatar.2009.2160p.mp4	Avatar (2009)/Avatar (2009) | Avatar (2009)/Avatar (2009)
+
+# renaming again changes nothing
+{plex}	Avatar (2009) - 1080p.mkv | Avatar (2009) - 2160p.mkv	Avatar (2009)/Avatar (2009) - 1080p | Avatar (2009)/Avatar (2009) - 2160p
+{plex}	Avatar (2009) {edition-Director's Cut}.mkv	Avatar (2009) {edition-Director's Cut}/Avatar (2009) {edition-Director's Cut}
+{plex}	Avatar (2009) {edition-Fan Edit} CD1.mkv | Avatar (2009) {edition-Fan Edit} CD2.mkv	Avatar (2009) {edition-Fan Edit}/Avatar (2009) {edition-Fan Edit} CD1 | Avatar (2009) {edition-Fan Edit}/Avatar (2009) {edition-Fan Edit} CD2
+{jellyfin.id}	Avatar (2009) [tmdbid-19995].mkv | Avatar (2009) [tmdbid-19995] - Extended.mkv	Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] | Avatar (2009) [tmdbid-19995]/Avatar (2009) [tmdbid-19995] - Extended
+
+# formats of your own
+{n} ({y}){' - '+edition}	Avatar.2009.mkv | Avatar.2009.Extended.mkv	Avatar (2009) | Avatar (2009) - Extended
+
+# subtitles go with their own version
+{plex}	Avatar.2009.mkv | Avatar.2009.Extended.mkv | Avatar.2009.Extended.en.srt	Avatar (2009)/Avatar (2009) | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} | Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}.eng
+{jellyfin}	Avatar.2009.1080p.mkv | Avatar.2009.2160p.mkv | Avatar.2009.2160p.en.srt	Avatar (2009)/Avatar (2009) - 1080p | Avatar (2009)/Avatar (2009) - 2160p | Avatar (2009)/Avatar (2009) - 2160p.eng

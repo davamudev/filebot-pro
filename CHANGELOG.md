@@ -14,6 +14,7 @@ All notable changes to FileBot Pro.
 ### Changed
 
 - `fn:watcher` also renames the files that are already in its folders when it starts. `--def existing=n` leaves them alone.
+- `{plex}`, `{jellyfin}`, `{emby}` and `{kodi}` keep the edition of a movie in its name (**Preferences** › **Matching**).
 
 ### Fixed
 
@@ -33,6 +34,7 @@ All notable changes to FileBot Pro.
 - Rename panel: **Override** never deletes a file whose new name leads to the same file, e.g. on a network drive.
 - Subtitles are named after their own version of a movie or episode if there are several in a folder.
 - Files marked CD1, Part 1 or Disc 1 are parts of the same movie even if their resolution differs.
+- Two editions of a movie are no longer renamed as CD1 and CD2, and two resolutions no longer get the same name.
 
 ## [Unreleased]
 

@@ -66,6 +66,16 @@ public class NamingStandard {
 	public static final NamingStandard EMBY = new NamingStandard() {
 
 		@Override
+		protected String getMovieFolder(Movie m, boolean ids, MovieVersion version) {
+			return getSharedMovieFolder(m, ids);
+		}
+
+		@Override
+		protected String getMovieName(Movie m, boolean ids, MovieVersion version) {
+			return getMovieNameInSharedFolder(m, ids, version);
+		}
+
+		@Override
 		public String formatIdTag(String database, String id) {
 			return "[" + database + "id-" + id + "]";
 		}
@@ -82,6 +92,16 @@ public class NamingStandard {
 	 * https://jellyfin.org/docs/general/server/media/shows/
 	 */
 	public static final NamingStandard JELLYFIN = new NamingStandard() {
+
+		@Override
+		protected String getMovieFolder(Movie m, boolean ids, MovieVersion version) {
+			return getSharedMovieFolder(m, ids);
+		}
+
+		@Override
+		protected String getMovieName(Movie m, boolean ids, MovieVersion version) {
+			return getMovieNameInSharedFolder(m, ids, version);
+		}
 
 		@Override
 		public String getSeriesFolder(Episode e) {
@@ -140,10 +160,18 @@ public class NamingStandard {
 	 *            use Series Name (Year) for the series folder and episode file name (movies always include the year)
 	 */
 	public String getPath(Object o, boolean ids, boolean year) {
+		return getPath(o, ids, year, MovieVersion.NONE);
+	}
+
+	/**
+	 * @param version
+	 *            what tells the file apart from other files of the same movie
+	 */
+	public String getPath(Object o, boolean ids, boolean year, MovieVersion version) {
 		if (o instanceof Episode)
 			return getPath((Episode) o, ids, year);
 		if (o instanceof Movie)
-			return getPath((Movie) o, ids);
+			return getPath((Movie) o, ids, version);
 		if (o instanceof AudioTrack)
 			return getPath((AudioTrack) o);
 
@@ -180,17 +208,50 @@ public class NamingStandard {
 	}
 
 	public String getPath(Movie m, boolean ids) {
-		// Movie
-		String name = m.getNameWithYear();
+		return getPath(m, ids, MovieVersion.NONE);
+	}
 
+	public String getPath(Movie m, boolean ids, MovieVersion version) {
 		// Movie (multi-part)
-		if (m instanceof MoviePart) {
-			name = String.format("%s CD%d", name, ((MoviePart) m).getPartIndex());
+		String part = m instanceof MoviePart ? " CD" + ((MoviePart) m).getPartIndex() : "";
+
+		version = version.withoutResolutionIfNamed(path(getMovieName(m, ids, version.withoutResolution()) + part));
+		return path(getMovieFolder(), getMovieFolder(m, ids, version), getMovieName(m, ids, version) + part);
+	}
+
+	/**
+	 * Each edition has its own folder, and files of the same edition with another resolution share it, e.g. Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended} - 2160p
+	 *
+	 * https://support.plex.tv/articles/multiple-editions/
+	 */
+	protected String getMovieFolder(Movie m, boolean ids, MovieVersion version) {
+		return getSharedMovieFolder(m, ids) + getEditionTag(version);
+	}
+
+	protected String getMovieName(Movie m, boolean ids, MovieVersion version) {
+		String name = m.getNameWithYear() + getEditionTag(version);
+		return version.resolution() == null ? name : name + " - " + version.resolution();
+	}
+
+	private static String getEditionTag(MovieVersion version) {
+		return version.edition() == null ? "" : " {edition-" + truncateText(version.edition(), EDITION_MAX_LENGTH) + "}";
+	}
+
+	/**
+	 * All versions of a movie are in the same folder and begin with its name, e.g. Avatar (2009)/Avatar (2009) - Extended 2160p
+	 *
+	 * https://jellyfin.org/docs/general/server/media/movies/
+	 */
+	protected String getMovieNameInSharedFolder(Movie m, boolean ids, MovieVersion version) {
+		String label = version.getLabel();
+		if (label.isEmpty()) {
+			return version.several() ? getSharedMovieFolder(m, ids) : m.getNameWithYear();
 		}
+		return getSharedMovieFolder(m, ids) + " - " + label;
+	}
 
-		String movieFolder = ids ? appendIdTag(m.getNameWithYear(), getMovieIdTag(m)) : m.getNameWithYear();
-
-		return path(getMovieFolder(), movieFolder, name);
+	protected String getSharedMovieFolder(Movie m, boolean ids) {
+		return ids ? appendIdTag(m.getNameWithYear(), getMovieIdTag(m)) : m.getNameWithYear();
 	}
 
 	public String getMovieIdTag(Movie m) {
@@ -334,5 +395,8 @@ public class NamingStandard {
 	}
 
 	public static final int TITLE_MAX_LENGTH = 150;
+
+	// Plex ignores longer ones
+	private static final int EDITION_MAX_LENGTH = 32;
 
 }

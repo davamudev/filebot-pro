@@ -93,6 +93,31 @@ titles last the same:
 
 Play All titles and titles that are not in TheDiscDB are matched as usual.
 
+### Versions and parts of a movie
+
+Several files of the same movie are told apart by their names:
+
+- **Editions**: `Extended`, `Director's Cut`, `Uncut`, `IMAX` and so on, in the name of the file or of its folder. Words
+  of the title do not count, e.g. in *Uncut Gems*.
+- **Resolutions** of the same edition, e.g. a 1080p and a 2160p file.
+- **Parts**: `CD1`, `Disc 1`, `DVD1`, `Part 1` or `pt1`. Without such a mark, files of the same edition with the same
+  codecs and resolution are parts as well.
+
+`{plex}`, `{kodi}`, `{jellyfin}` and `{emby}` write them as each media server expects:
+
+| | Plex and Kodi | Jellyfin and Emby |
+| --- | --- | --- |
+| Extended edition | `Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}` | `Avatar (2009)/Avatar (2009) - Extended` |
+| Two resolutions | `Avatar (2009)/Avatar (2009) - 2160p` | `Avatar (2009)/Avatar (2009) - 2160p` |
+| Two parts | `Avatar (2009)/Avatar (2009) CD1` | `Avatar (2009)/Avatar (2009) CD1` |
+
+- The resolution is only added if two files would get the same name, and a file that has its new name already keeps it.
+- **Preferences** › **Matching** › **Editions of movies in new names** leaves the edition out unless there are several
+  versions of the movie among the files.
+- Plex shows editions with a Plex Pass. Kodi reads them since version 22.
+- In a format of your own, add [`{edition}`](/formats/bindings/#release-information), e.g.
+  `{n} ({y}){' - '+edition}{' CD'+pi}`. Without it both editions get the same name, and only one of them is renamed.
+
 To match or re-match only some files, select them and right-click the selection (or use **Match …** in the menu of a
 single file). The other files keep their matches.
 

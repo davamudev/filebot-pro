@@ -176,6 +176,7 @@ Guessed from the original file name and folder.
 | `emby` | Standard Emby path |
 | `jellyfin` | Standard Jellyfin path, with the year in the series folder |
 | `plex.id`, `kodi.id`, `emby.id`, `jellyfin.id` | The same path with the database id in the movie or series folder, so the media server does not have to guess: `Movies/The Matrix (1999) {tmdb-603}/The Matrix (1999)`, with Kodi `{tmdb=603}` and with Emby and Jellyfin `[tmdbid-603]` |
+| `plex`, `kodi`, `emby`, `jellyfin` with an edition | Movies whose file name tells their [edition](/tools/rename/#versions-and-parts-of-a-movie): `Movies/Avatar (2009) {edition-Extended}/Avatar (2009) {edition-Extended}`, with Emby and Jellyfin `Movies/Avatar (2009)/Avatar (2009) - Extended` |
 | `plex.year`, `kodi.year`, `emby.year`, `jellyfin.year` | The same path with Series Name (Year) in the series folder and episode names: `TV Shows/Doctor Who (2005)/Season 01/Doctor Who (2005) - S01E01 - Rose`. Combine it with ids as `{plex.year.id}` |
 | `disc` | Title of a disc rip identified with TheDiscDB (e.g. `title_t01.mkv` by MakeMKV): `{disc.type}` (`Episode`, `MainMovie`, `Extra`, `Featurette`, `DeletedScene`, `Trailer`, `Interview`, ...), `{disc.title}`, `{disc.extra}`, `{disc.folder}` (Plex extras folder, e.g. `Featurettes`), `{disc.disc}`, `{disc.index}`, `{disc.release}`. With `{plex}`, `{jellyfin}`, `{emby}` and `{kodi}`, extras go to the extras folder of the movie, season or series: `Movies/The Matrix (1999)/Featurettes/The Burly Man Chronicles` |
 | `i` | Position of the item in the list |
