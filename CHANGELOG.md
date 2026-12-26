@@ -69,6 +69,8 @@ All notable changes to FileBot Pro.
 - `--apply srt` only changes the text encoding of SubRip files, and no longer removes styles or lines.
 - `fn:watcher -extract` keeps the files of archives with the same file names apart.
 - Extracting with `--conflict override` never changes other hard links to the file that it replaces.
+- Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
+- `-revert` brings back upper and lower case in names.
 
 ## [Unreleased]
 

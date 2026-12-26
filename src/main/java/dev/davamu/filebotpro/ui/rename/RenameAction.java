@@ -461,11 +461,20 @@ class RenameAction extends AbstractAction {
 			}
 		}
 
+		// a copy may have been changed since, e.g. by the tags that are written after renaming
+		if ((action == StandardRenameAction.COPY || action == StandardRenameAction.DUPLICATE || action == StandardRenameAction.CLONE) && current.isFile() && original.isFile()) {
+			UserFiles.trash(current);
+			xattr.invalidate(current);
+			return original;
+		}
+
 		File file = StandardRenameAction.revert(current, original);
 
 		// the stored match belongs to the new name
 		xattr.invalidate(current, file);
-		xattr.clear(file);
+		if (isMissing(current)) {
+			xattr.clear(file);
+		}
 		return file;
 	}
 
