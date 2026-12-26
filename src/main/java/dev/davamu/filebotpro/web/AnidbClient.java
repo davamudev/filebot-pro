@@ -146,9 +146,11 @@ public class AnidbClient extends AbstractEpisodeListProvider implements ArtworkP
 				SimpleDate airdate = SimpleDate.parse(getTextContent("airdate", node));
 				Integer runtime = matchInteger(getTextContent("length", node)); // minutes
 				String title = selectString(".//title[@lang='" + getLanguageCode(locale) + "']", node);
+				String englishTitle = selectString(".//title[@lang='en']", node);
 				if (title.isEmpty()) { // English language fall-back
-					title = selectString(".//title[@lang='en']", node);
+					title = englishTitle;
 				}
+				title = getTranslatedTitle(title, englishTitle, number);
 
 				if (type == 1) {
 					// adjust for forced absolute numbering (if possible)

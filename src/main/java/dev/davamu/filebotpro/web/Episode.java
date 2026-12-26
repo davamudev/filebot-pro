@@ -110,6 +110,10 @@ public class Episode implements Serializable {
 		return runtime;
 	}
 
+	void setTitle(String title) {
+		this.title = title;
+	}
+
 	public String getEnglishTitle() {
 		return englishTitle;
 	}

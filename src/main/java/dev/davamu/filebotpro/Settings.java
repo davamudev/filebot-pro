@@ -127,6 +127,13 @@ public final class Settings {
 		return !"false".equalsIgnoreCase(System.getProperty("useMediaParser"));
 	}
 
+	/**
+	 * English titles for episodes that the database has no translated title for
+	 */
+	public static boolean useEnglishTitles() {
+		return !"false".equalsIgnoreCase(System.getProperty("useEnglishTitles"));
+	}
+
 	public static boolean useLocalIndex() {
 		return !"false".equalsIgnoreCase(System.getProperty("useLocalIndex"));
 	}

@@ -51,6 +51,7 @@ public class PreferencesModel {
 				Option.folder("dev.davamu.filebotpro.xattr.store", "Keep that data in a folder", "For disks that cannot store data on files. Empty: on the files themselves."), //
 				Option.on("useMediaParser", OFF, "Read the media properties of files", "Resolution, codecs and duration, for formats and for telling movies and episodes apart."), //
 				Option.on("useLocalIndex", OFF, "Use the bundled lists of movies and series", "Recognizes titles in file names without going online."), //
+				Option.on("useEnglishTitles", OFF, "Use the English title of episodes that are not translated", "Instead of a title that only tells the number, e.g. Episodio 3."), //
 				Option.on(RenameModel.MOVIE_WARNINGS, OFF, "Mark movies that should be checked", "Those whose title or year does not fit the name of the file or of its folder."), //
 				Option.choice("dev.davamu.filebotpro.media.parser", "Media parser", "MediaInfo is included. ffprobe needs FFmpeg to be installed.", "", "MediaInfo", "ffprobe", "ffprobe"), //
 				Option.choice(ImageMetadata.VIDEO_DATE, "Date of videos among photos", "Most devices store it in UTC, and some cameras as the time on their clock. Nothing in the file tells them apart.", "", "UTC", "camera", "Clock of the camera", "ignore", "Leave videos out"), //

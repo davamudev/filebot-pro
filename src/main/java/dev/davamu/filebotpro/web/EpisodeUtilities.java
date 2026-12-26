@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.web;
 import static java.util.Arrays.*;
 import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.WebServices.*;
 
 import java.util.Collection;
@@ -11,9 +12,37 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class EpisodeUtilities {
+
+	// the word for episode, and not the ones for part, chapter or day, which are real titles (e.g. Capítulo 3 for Chapter Three)
+	private static final String EPISODE = "(?:[eéэе]p[ií][sz][oó]d\\p{L}*|ep\\.?|folge|aflevering|avsnitt|afsnit|jakso|odcinek|d[ií]l|b[oö]l[uü]m|t[aậ]p|επεισόδιο|эпизод|епизод|епізод|серия|серія|פרק|الحلقة|قسمت|एपिसोड|ตอนที่|エピソード|에피소드)";
+
+	// e.g. Episodio 3, 3. Bölüm, 第3話 or 에피소드 3
+	private static final Pattern GENERIC_TITLE = Pattern.compile(EPISODE + "\\s*[#№]?\\s*(\\p{Nd}{1,6})|(\\p{Nd}{1,6})\\.?\\s*" + EPISODE + "|[第제]?\\s*(\\p{Nd}{1,6})\\s*[話话集回화회]", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+	/**
+	 * The title says nothing but the number of the episode, which is what databases return if there is no translation
+	 */
+	static boolean isGenericTitle(String title, Integer number) {
+		if (title == null || title.isBlank() || title.equals("TBA")) {
+			return true;
+		}
+
+		Matcher m = GENERIC_TITLE.matcher(title.strip());
+		return number != null && m.matches() && number == Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3));
+	}
+
+	/**
+	 * @return the title, or the English title if there is no translation (and the user wants it)
+	 */
+	static String getTranslatedTitle(String title, String englishTitle, Integer number) {
+		// Episode Three tells as little as Episodio 3
+		return useEnglishTitles() && isGenericTitle(title, number) && !isGenericTitle(englishTitle, number) && !englishTitle.matches("(?i)episode [\\w-]+") ? englishTitle : title;
+	}
 
 	public static boolean isInstance(Datasource db, Episode e) {
 		return e != null && isInstance(db, e.getSeriesInfo());

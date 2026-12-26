@@ -351,7 +351,7 @@ public class TheTVDBClient extends AbstractEpisodeListProvider implements Artwor
 			for (Map<?, ?> it : getEpisodeRecords(seriesId, seasonType, language)) {
 				Integer id = getInteger(it, "id");
 				String name = getString(it, "name");
-				if (id != null && name != null) {
+				if (id != null && name != null && !name.isBlank()) {
 					titles.put(id, name);
 				}
 			}
@@ -408,6 +408,9 @@ public class TheTVDBClient extends AbstractEpisodeListProvider implements Artwor
 			// default numbering
 			Integer episodeNumber = getInteger(it, "number");
 			Integer seasonNumber = getInteger(it, "seasonNumber");
+
+			// the last titles are the English ones
+			episodeName = getTranslatedTitle(episodeName, titles.get(titles.size() - 1).get(id), episodeNumber);
 
 			// adjust for forced absolute numbering (if possible)
 			if (sortOrder == SortOrder.Absolute && absoluteNumber != null && absoluteNumber > 0) {

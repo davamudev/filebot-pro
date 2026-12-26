@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.web;
 
 import static java.util.Arrays.*;
+import static dev.davamu.filebotpro.Settings.*;
 
 import java.io.Serializable;
 import java.time.Duration;
@@ -93,7 +94,8 @@ public abstract class AbstractEpisodeListProvider implements EpisodeListProvider
 	}
 
 	protected TypedCache<SeriesData> getDataCache(SortOrder order, Locale language) {
-		return getCache("data_" + order.ordinal() + "_" + language).cast(SeriesData.class);
+		// the titles depend on the setting
+		return getCache("data_" + order.ordinal() + "_" + language + (useEnglishTitles() ? "_titles" : "")).cast(SeriesData.class);
 	}
 
 	protected static class SeriesData implements Serializable {

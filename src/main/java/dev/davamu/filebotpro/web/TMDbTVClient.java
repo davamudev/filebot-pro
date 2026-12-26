@@ -4,11 +4,14 @@ import static java.util.Arrays.*;
 import static java.util.Collections.*;
 import static java.util.Comparator.*;
 import static java.util.stream.Collectors.*;
+import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.util.JsonUtilities.*;
+import static dev.davamu.filebotpro.web.EpisodeUtilities.*;
 
 import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -155,22 +158,24 @@ public class TMDbTVClient extends AbstractEpisodeListProvider implements Artwork
 	}
 
 	/**
-	 * Add the English titles of localized episodes, so files named after them (e.g. Show - 1x07 - The Breaking Point) still match by title
+	 * Add the English titles of localized episodes, so files named after them (e.g. Show - 1x07 - The Breaking Point) still match by title. Episodes without a translation
+	 * take the English title.
 	 */
 	protected void setEnglishTitles(List<Episode> episodes, Stream<Map<?, ?>> englishEpisodes) {
-		Map<Integer, String> titles = new LinkedHashMap<Integer, String>();
+		Map<Integer, Map<?, ?>> english = new HashMap<Integer, Map<?, ?>>();
 		englishEpisodes.forEach(it -> {
 			Integer id = getInteger(it, "id");
 			String title = getString(it, "name");
 			if (id != null && title != null && !title.isBlank()) {
-				titles.putIfAbsent(id, title);
+				english.putIfAbsent(id, it);
 			}
 		});
 
 		for (Episode e : episodes) {
-			String title = titles.get(e.getId());
-			if (title != null && !title.equals(e.getTitle())) {
-				e.setEnglishTitle(title);
+			Map<?, ?> it = english.get(e.getId());
+			if (it != null && !getString(it, "name").equals(e.getTitle())) {
+				e.setEnglishTitle(getString(it, "name"));
+				e.setTitle(getTranslatedTitle(e.getTitle(), e.getEnglishTitle(), getInteger(it, "episode_number")));
 			}
 		}
 	}
@@ -446,6 +451,11 @@ public class TMDbTVClient extends AbstractEpisodeListProvider implements Artwork
 		String overview = getString(data, "overview");
 		SimpleDate airdate = getStringValue(data, "air_date", SimpleDate::parse);
 		URL image = getStringValue(data, "still_path", tmdb::resolveImage);
+
+		// the same title as in the episode list
+		if (!isEnglish(locale) && useEnglishTitles() && isGenericTitle(title, number)) {
+			title = getTranslatedTitle(title, getString(tmdb.request("tv/" + seriesId + "/season/" + season + "/episode/" + number, emptyMap(), Locale.US), "name"), number);
+		}
 
 		List<Person> people = getPeople(data, "crew", "guest_stars");
 
