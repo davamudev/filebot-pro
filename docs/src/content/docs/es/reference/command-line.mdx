@@ -105,7 +105,7 @@ Estos scripts vienen dentro de la aplicación, así que no se descarga nada. Tie
 | `fn:subshift` | Adelanta o retrasa las líneas de los archivos de subtítulos: `--def offset=-1500` (milisegundos) u `offset=2.5s`. Para otra velocidad, `speed=25/23.976`, o `sync=3@12.5,250@21:04` si la línea 3 va en el segundo 12,5 y la 250 en 21:04. Solo cambian los tiempos, y el original se guarda como `~nombre.bak` (`backup=n` para no guardarlo, `restore=y` para recuperarlo). `--action test` solo muestra los tiempos nuevos |
 | `fn:artwork`, `fn:nfo` | Carátulas y archivos NFO para centros multimedia, de archivos renombrados con FileBot Pro (leen sus metadatos guardados) |
 | `fn:artwork.tmdb`, `fn:artwork.tvdb` | Carátulas y archivos NFO de carpetas completas de películas o series, buscadas por el nombre de la carpeta (o `--q`) en TheMovieDB o TheTVDB |
-| `fn:miss` | Lista los episodios que faltan en una biblioteca, según las coincidencias guardadas en los archivos. `--def unaired=y` incluye los que aún no se han emitido |
+| `fn:miss` | Lista los episodios que faltan en una biblioteca, según las coincidencias guardadas en los archivos. `--def unaired=y` incluye los que aún no se han emitido, y `collections=y` las películas que faltan en sus sagas |
 | `fn:duplicates` | Lista archivos duplicados (`--mode binary --action hardlink` sustituye las copias idénticas por enlaces duros, así ocupan espacio una sola vez) |
 | `fn:health` | Revisa una biblioteca y lista lo que falta, sin cambiar nada: consulta [revisar una biblioteca](#revisar-una-biblioteca) |
 | `fn:trakt` | Inicia sesión en Trakt para `--apply trakt`: consulta [Colección de Trakt](#colección-de-trakt) |

@@ -20,6 +20,7 @@ All notable changes to FileBot Pro.
 - `{doviProfile}` in formats: the Dolby Vision profile of a video, e.g. 5, 7 or 8.1.
 - Rename panel: **Clear Attributes …** removes the match and the original name that are stored on a file.
 - Movies are recognized by the ids in the tags of mkv files, as `--apply metadata` writes them (**Preferences** › **Matching**).
+- `fn:miss --def collections=y` lists the movies that are missing in their collections.
 
 ### Changed
 

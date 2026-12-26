@@ -6,10 +6,12 @@
  *
  *   filebot-pro -script fn:miss "/media/TV Shows"
  *
- *   --def unaired=y  also episodes that have not been aired yet
+ *   --def unaired=y      also episodes that have not been aired yet
+ *   --def collections=y  also the movies that are missing in a collection, e.g. The Matrix Reloaded (looks up every movie)
  */
 
 def listUnaired = any{ unaired.toBoolean() }{ false }
+def listCollections = any{ collections.toBoolean() }{ false }
 
 
 // sanity checks
@@ -20,6 +22,7 @@ if (args.size() == 0) {
 
 def episodes = []
 def shows = [] as LinkedHashSet
+def movies = [] as LinkedHashSet
 
 args.getFiles().each{ f ->
 	if (f.isVideo()) {
@@ -36,13 +39,18 @@ args.getFiles().each{ f ->
 			} else {
 				episodes += episode
 			}
+		} else if (episode instanceof Movie) {
+			movies << new Movie(episode)
 		}
 	}
 }
 
 
-if (episodes.size() == 0) {
+if (episodes.size() == 0 && movies.size() == 0) {
 	die "No xattr tagged files"
+}
+if (episodes.size() == 0 && !listCollections) {
+	die "No episodes, only movies: use --def collections=y to list the movies that are missing in their collections"
 }
 
 
@@ -66,11 +74,33 @@ def episodeList = shows.collectMany{
 def missingEpisodes = episodeList - episodes
 
 
-if (missingEpisodes.size() == 0) {
+if (missingEpisodes.size() == 0 && episodes.size() > 0) {
 	log.finest "No missing episodes"
 }
 
 
 missingEpisodes.each{
 	println it
+}
+
+
+// print missing movies
+if (listCollections) {
+	def known = [] as Set
+	// some movies only have an id of IMDb
+	movies = movies.collect{ m -> m.tmdbId > 0 || m.imdbId <= 0 ? m : any{ TheMovieDB.getMovieDescriptor(m, m.language ?: Locale.ENGLISH) }{ m } } as LinkedHashSet
+	movies.findAll{ it.tmdbId > 0 }.each{ m ->
+		if (m in known) {
+			return
+		}
+		def locale = m.language ?: Locale.ENGLISH
+		def collection = any{ TheMovieDB.getCollection(m.tmdbId, locale) }{ [] }.collect{ new Movie(it) }
+		collection.findAll{ !(it in known) && !(it in movies) && it.year <= Year.now().value }.each{ part ->
+			// only the year is known
+			if (part.year < Year.now().value || any{ isPast(TheMovieDB.getMovieInfo(part, locale, false).released) }{ false }) {
+				println part
+			}
+		}
+		known += collection
+	}
 }

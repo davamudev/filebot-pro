@@ -307,6 +307,9 @@ public class TMDbClient implements MovieIdentificationService, ArtworkProvider {
 		Object movieResponse = request("movie/" + id, emptyMap(), locale);
 		Map<?, ?> collectionObject = getMap(movieResponse, "belongs_to_collection");
 		Integer collectionId = getInteger(collectionObject, "id");
+		if (collectionId == null) {
+			throw new FileNotFoundException("Movie does not belong to any collection: " + id);
+		}
 		Object collectionResponse = request("collection/" + collectionId, emptyMap(), locale);
 
 		return streamJsonObjects(collectionResponse, "parts").filter(it -> null != getString(it, "release_date")).sorted(comparing(it -> getString(it, "release_date"))).map(it -> {

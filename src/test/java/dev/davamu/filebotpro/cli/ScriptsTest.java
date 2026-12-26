@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +18,8 @@ import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.Cache;
+import dev.davamu.filebotpro.CacheType;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.media.XattrMetaInfo;
 import dev.davamu.filebotpro.web.Episode;
@@ -114,6 +117,47 @@ public class ScriptsTest {
 
 	private static Episode aired(SeriesInfo show, int episode, SimpleDate date) {
 		return new Episode(show.getName(), 1, episode, "Title " + episode, null, null, date, 1000 + episode, show);
+	}
+
+	@Test
+	public void missNeedsToKnowThatMoviesAreMeant() throws Throwable {
+		video("Avatar (2009)/Avatar (2009).mkv", new Movie("Avatar", 2009));
+		assertTrue(assertThrows(ScriptDeath.class, () -> run("fn:miss")).getMessage().contains("collections=y"));
+
+		// nothing is looked up without an id
+		run("fn:miss", "collections=y");
+	}
+
+	/**
+	 * As if TheMovieDB had been asked before
+	 */
+	private static void answer(String resource, String json) {
+		Cache.getCache(WebServices.TheMovieDB.getName() + "_en", CacheType.Monthly).put(resource, json.replace('\'', '"'));
+	}
+
+	@Test
+	public void missListsTheMoviesOfACollection() throws Throwable {
+		int year = LocalDate.now().getYear();
+		answer("movie/603", "{'id': 603, 'title': 'The Matrix', 'belongs_to_collection': {'id': 2344}}");
+		answer("movie/tt0234215", "{'id': 604, 'imdb_id': 'tt0234215', 'title': 'The Matrix Reloaded', 'release_date': '2003-05-15', 'belongs_to_collection': {'id': 2344}}");
+		answer("movie/604", "{'id': 604, 'title': 'The Matrix Reloaded', 'belongs_to_collection': {'id': 2344}}");
+		answer("movie/9001", "{'id': 9001, 'title': 'The Matrix Today', 'release_date': '" + LocalDate.now() + "'}");
+		answer("movie/9002", "{'id': 9002, 'title': 'The Matrix Tomorrow', 'release_date': '" + year + "-12-32'}");
+		answer("movie/680", "{'id': 680, 'title': 'Pulp Fiction', 'belongs_to_collection': null}");
+		answer("collection/2344", "{'id': 2344, 'parts': [" //
+				+ "{'id': 603, 'title': 'The Matrix', 'release_date': '1999-03-31'}, " //
+				+ "{'id': 604, 'title': 'The Matrix Reloaded', 'release_date': '2003-05-15'}, " //
+				+ "{'id': 605, 'title': 'The Matrix Revolutions', 'release_date': '2003-11-05'}, " //
+				+ "{'id': 9001, 'title': 'The Matrix Today', 'release_date': '" + LocalDate.now() + "'}, " //
+				+ "{'id': 9002, 'title': 'The Matrix Tomorrow', 'release_date': '" + year + "-12-32'}, " //
+				+ "{'id': 9003, 'title': 'The Matrix Next Year', 'release_date': '" + (year + 1) + "-01-01'}, " //
+				+ "{'id': 9004, 'title': 'The Matrix Someday', 'release_date': ''}]}");
+
+		video("The Matrix (1999)/The Matrix (1999).mkv", new Movie("The Matrix", null, 1999, 133093, 603, Locale.ENGLISH));
+		video("The Matrix Reloaded (2003)/The Matrix Reloaded (2003).mkv", new Movie("The Matrix Reloaded", 2003, 234215));
+		video("Pulp Fiction (1994)/Pulp Fiction (1994).mkv", new Movie("Pulp Fiction", null, 1994, 110912, 680, Locale.ENGLISH));
+
+		assertEquals(List.of("The Matrix Revolutions (2003)", "The Matrix Today (" + year + ")"), run("fn:miss", "collections=y").lines().filter(line -> line.startsWith("The Matrix")).toList());
 	}
 
 	@Test
