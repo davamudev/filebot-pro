@@ -66,10 +66,14 @@ archivos. Añade dos líneas, `--def` y `poll=60`, para revisar la carpeta cada 
 
 Al arrancar, el vigilante renombra los archivos que ya están en la carpeta, para que no se quede atrás nada de lo que
 llegó mientras estaba parado. Los archivos que ya copió o enlazó no se vuelven a tocar. La carpeta de
-salida, o una que está dentro de ella, se toma por tu biblioteca y entonces solo se renombran los archivos nuevos, salvo
-que la mayoría de los suyos hayan ido hasta ahora a otras carpetas, como los de una carpeta de descargas. Los archivos
-ocultos y las descargas sin terminar (`.part`, `.!qB`, `.crdownload`, `.aria2`) se dejan como están. Los subtítulos de la
-[carpeta `Subs`](/es/tools/rename/#subtítulos-en-una-carpeta-subs) de una descarga esperan a su vídeo y van con él.
+salida se toma por tu biblioteca y entonces solo se renombran los archivos nuevos. Una carpeta que está dentro de ella
+también, salvo que hasta ahora se hayan movido de ella más archivos de los que siguen ahí, como en una carpeta de
+descargas. Los archivos ocultos y las descargas sin terminar (`.part`, `.!qB`, `.crdownload`, `.aria2`) se dejan como
+están.
+
+Los subtítulos de la [carpeta `Subs`](/es/tools/rename/#subtítulos-en-una-carpeta-subs) de una descarga esperan a su
+vídeo y van con él. Si llegan más tarde, reciben el nombre que tiene el vídeo en la biblioteca. Con `-extract`, los
+archivos comprimidos se extraen en la carpeta `Archive` de la carpeta de salida, cada uno en una carpeta propia.
 
 Para vigilar varias carpetas, pon cada una en su línea después de `fn:watcher`. Más opciones, una por línea después de
 `--def`:

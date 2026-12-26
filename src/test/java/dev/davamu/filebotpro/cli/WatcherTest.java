@@ -243,7 +243,18 @@ public class WatcherTest {
 				file("media/downloads/new" + i + ".mkv");
 				Thread.sleep(2000);
 			}
-			Thread.sleep(2500);
+			for (int i = 0; i < 5; i++) {
+				file("media/downloads/more" + i + ".mkv");
+				await(out.resolve("done-more" + i + ".mkv"));
+			}
+			Thread.sleep(500);
+		}
+
+		// files that were there before the watcher started
+		for (String name : files()) {
+			if (name.startsWith("media/downloads/new")) {
+				Files.delete(library.resolve(name));
+			}
 		}
 
 		// it is known by now that this folder is not the library
@@ -277,14 +288,10 @@ public class WatcherTest {
 	@Test
 	@Execution(ExecutionMode.CONCURRENT)
 	public void subtitlesOfASubsFolderWaitForTheirVideo() throws Throwable {
-		SeriesInfo series = new SeriesInfo(WebServices.TVmaze, SortOrder.Airdate, Locale.ENGLISH, 180, SeriesInfo.TYPE_SERIES);
-		series.setName("Firefly");
-		EpisodeCache.put(WebServices.TVmaze, series, IntStream.rangeClosed(1, 14).mapToObj(i -> new Episode("Firefly", 1, i, "Title " + i, i, null, null, 1000 + i, series)).toList());
-
-		String[] options = { "--db", "TVmaze", "--q", "id:180", "--format", "{n}.{s00e00}{subt}" };
+		firefly();
 		for (String action : List.of("move", "copy")) {
 			Path in = Files.createDirectories(library.resolve(action + "/in")), out = Files.createDirectories(library.resolve(action + "/out"));
-			try (AutoCloseable watcher = watch(List.of(in), out, action, options)) {
+			try (AutoCloseable watcher = watch(List.of(in), out, action, FIREFLY)) {
 				file(action + "/in/Firefly.S01E05.mkv");
 				await(out.resolve("Firefly.S01E05.mkv"));
 
@@ -320,7 +327,7 @@ public class WatcherTest {
 
 		// a test run does not count
 		try (AutoCloseable watcher = watch(List.of(in), out, "test", "-extract")) {
-			await(out.resolve("Archive/inside.mkv"));
+			await(out.resolve("Archive/release/inside.mkv"));
 			Thread.sleep(500);
 		}
 		// what it has extracted is renamed by the next one, also if another archive is damaged
@@ -332,12 +339,110 @@ public class WatcherTest {
 		}
 
 		Files.delete(out.resolve("done-inside.mkv"));
-		Files.delete(out.resolve("Archive/inside.mkv"));
+		Files.delete(out.resolve("Archive/release/inside.mkv"));
 		try (AutoCloseable watcher = watch(List.of(in), out, "copy", "-extract")) {
 			file("in/last.mkv");
 			await(out.resolve("done-last.mkv"));
 		}
-		assertFalse(Files.exists(out.resolve("Archive/inside.mkv")));
+		assertFalse(Files.exists(out.resolve("Archive/release/inside.mkv")));
+	}
+
+	private void zip(Path file, String name, String text) throws Exception {
+		try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+			zip.putNextEntry(new ZipEntry(name));
+			zip.write(text.getBytes(UTF_8));
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void archivesWithTheSameFileNames() throws Throwable {
+		for (String action : List.of("hardlink", "move")) {
+			Path in = Files.createDirectories(library.resolve(action + "/in")), out = Files.createDirectories(library.resolve(action + "/out"));
+			try (AutoCloseable watcher = watch(List.of(in), out, action, "-extract", "--format", "{fn} {bytes}")) {
+				zip(in.resolve("first.zip"), "video.mkv", "first");
+				await(out.resolve("video 5.mkv"));
+				zip(in.resolve("second.zip"), "video.mkv", "another video");
+				await(out.resolve("video 13.mkv"));
+				Thread.sleep(1000);
+			}
+			assertEquals("first", Files.readString(out.resolve("video 5.mkv")));
+			assertEquals("another video", Files.readString(out.resolve("video 13.mkv")));
+			assertEquals(action.equals("hardlink"), Files.exists(out.resolve("Archive")), files().toString());
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void aLibraryIsNotTheFolderOfTheDownloads() throws Throwable {
+		for (int i = 1; i <= 5; i++) {
+			file("lib/Movies/keep" + i + ".mkv");
+		}
+		Path lib = library.resolve("lib"), movies = lib.resolve("Movies"), other = Files.createDirectories(library.resolve("other"));
+
+		// one of them has been copied to another drive, and one has been moved there
+		new CmdlineOperations().rename(Map.of(movies.resolve("keep1.mkv").toFile(), library.resolve("usb/keep1.mkv").toFile()), StandardRenameAction.COPY, ConflictAction.FAIL);
+		new CmdlineOperations().rename(Map.of(movies.resolve("keep5.mkv").toFile(), library.resolve("usb/keep5.mkv").toFile()), StandardRenameAction.MOVE, ConflictAction.FAIL);
+
+		for (Path folder : List.of(lib, movies)) {
+			try (AutoCloseable watcher = watch(List.of(folder, other), lib, "move")) {
+				file("other/" + folder.getFileName() + ".mkv");
+				await(lib.resolve("done-" + folder.getFileName() + ".mkv"));
+				Thread.sleep(2500);
+			}
+		}
+		assertEquals(4, files().stream().filter(f -> f.startsWith("lib/Movies/keep")).count(), files().toString());
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void lateSubtitlesDoNotRenameTheirVideo() throws Throwable {
+		firefly();
+
+		// a library that is left alone
+		Path lib = library.resolve("lib"), other = Files.createDirectories(library.resolve("other"));
+		file("lib/Firefly/Firefly 1x02 My own name.mkv");
+		try (AutoCloseable watcher = watch(List.of(lib, other), lib, "move", FIREFLY)) {
+			file("other/Firefly.S01E05.mkv");
+			await(lib.resolve("Firefly.S01E05.mkv"));
+			file("lib/Firefly/Subs/Firefly 1x02 My own name/3_English.srt");
+			file("other/Firefly.S01E06.mkv");
+			await(lib.resolve("Firefly.S01E06.mkv"));
+			Thread.sleep(2500);
+
+			// a video that has been renamed
+			file("lib/Subs/Firefly.S01E05/3_English.srt");
+			await(lib.resolve("Firefly.S01E05.eng.srt"));
+		}
+		assertTrue(files().contains("lib/Firefly/Firefly 1x02 My own name.mkv"), files().toString());
+		assertTrue(files().contains("lib/Firefly/Subs/Firefly 1x02 My own name/3_English.srt"), files().toString());
+
+		// a video that the user has deleted from the library, and one that is there with the name of another format
+		Path in = Files.createDirectories(library.resolve("in")), out = Files.createDirectories(library.resolve("out"));
+		file("in/Firefly.S01E02.mkv");
+		file("in/Firefly.S01E03.mkv");
+		try (AutoCloseable watcher = watch(List.of(in), out, "hardlink", FIREFLY)) {
+			await(out.resolve("Firefly.S01E02.mkv"));
+			await(out.resolve("Firefly.S01E03.mkv"));
+			Thread.sleep(500);
+		}
+		Files.delete(out.resolve("Firefly.S01E02.mkv"));
+		file("in/Subs/Firefly.S01E02/3_English.srt");
+		file("in/Subs/Firefly.S01E03/3_English.srt");
+		try (AutoCloseable watcher = watch(List.of(in), out, "hardlink", "--db", "TVmaze", "--q", "id:180", "--format", "{n} {sxe}")) {
+			await(out.resolve("Firefly.S01E03.eng.srt"));
+			file("in/Firefly.S01E07.mkv");
+			await(out.resolve("Firefly 1x07.mkv"));
+		}
+		assertEquals(List.of("out/Firefly 1x07.mkv", "out/Firefly.S01E03.eng.srt", "out/Firefly.S01E03.mkv"), files().stream().filter(f -> f.startsWith("out")).toList());
+	}
+
+	private static final String[] FIREFLY = { "--db", "TVmaze", "--q", "id:180", "--format", "{n}.{s00e00}{subt}" };
+
+	private static void firefly() throws Exception {
+		SeriesInfo series = new SeriesInfo(WebServices.TVmaze, SortOrder.Airdate, Locale.ENGLISH, 180, SeriesInfo.TYPE_SERIES);
+		series.setName("Firefly");
+		EpisodeCache.put(WebServices.TVmaze, series, IntStream.rangeClosed(1, 14).mapToObj(i -> new Episode("Firefly", 1, i, "Title " + i, i, null, null, 1000 + i, series)).toList());
 	}
 
 	@Test

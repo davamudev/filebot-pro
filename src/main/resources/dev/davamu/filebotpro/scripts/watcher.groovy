@@ -64,8 +64,10 @@ copies = [:]
 waiting = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
 
-// a folder that is in the output folder may be the library itself, or the folder of the downloads: then most of its files have been renamed to another folder
-score = folders.collectEntries{ [it, 0] }
+// files that have been moved into each folder, and to another one
+arrived = folders.collectEntries{ [it, 0] }
+moved = folders.collectEntries{ [it, 0] }
+movedTypes = folders.collectEntries{ [it, [] as Set] }
 history = []
 
 HistorySpooler.instance.completeHistory.sequences().each{ sequence ->
@@ -86,14 +88,26 @@ HistorySpooler.instance.completeHistory.sequences().each{ sequence ->
 		}
 
 		folders.each{ f ->
-			score[f] += to.toPath().startsWith(f.toPath()) ? 1 : from.toPath().startsWith(f.toPath()) ? -1 : 0
+			if (to.toPath().startsWith(f.toPath())) {
+				arrived[f]++
+			} else if (from.toPath().startsWith(f.toPath()) && !from.exists()) {
+				// not e.g. a movie that has been copied from the library to a USB drive
+				moved[f]++
+				movedTypes[f] << from.extension?.toLowerCase()
+			}
 		}
 	}
 }
 
-def isLibrary(File folder) {
-	return folder.canonicalFile.toPath().startsWith(outputFolder.toPath()) && score[folder] >= 0
-}
+/**
+ * A folder in the output folder may be the library itself, or the folder of the downloads: then most of the files that have ever been there have been moved to another folder
+ */
+isLibrary = { File folder ->
+	if (!folder.canonicalFile.toPath().startsWith(outputFolder.canonicalFile.toPath())) {
+		return false
+	}
+	return folder.canonicalFile == outputFolder.canonicalFile || moved[folder] <= arrived[folder] || moved[folder] <= folder.getFiles{ it.extension?.toLowerCase() in movedTypes[folder] }.size()
+}.memoize()
 
 // but a file that has been renamed in the folder of the downloads still has to go into the library
 def downloads = folders.findAll{ it != outputFolder && !isLibrary(it) && it.toPath().startsWith(outputFolder.toPath()) }
@@ -116,6 +130,16 @@ if (_args.extract && archiveLog.isFile()) {
 }
 
 
+/**
+ * Each archive has a folder of its own, because the files in many archives have the same names
+ */
+def getArchiveFolder(File f) {
+	def folder = folders.find{ f.toPath().startsWith(it.toPath()) }
+	def path = folder ? folder.toPath().relativize(f.toPath()) as String : f.name
+	return outputFolder / 'Archive' / path.replaceFirst(/(?i)([.]part\d+)?[.]\w+$/, '')
+}
+
+
 def isNew(File f) {
 	def time = f.lastModified()
 	return processed[f] != time && !(renamed[f] >= time)
@@ -128,6 +152,16 @@ def isNew(File f) {
 def isReplaced(File f) {
 	def copy = copies[f]
 	return processed[f] != f.lastModified() && copy?.isFile() && copy.length() != f.length()
+}
+
+
+/**
+ * @return the video in the library, or null if the video has never been renamed, or if the user has deleted it from the library
+ */
+def getCopy(File video) {
+	def renameLog = getRenameLog()
+	def copy = renameLog[video] ?: copies[video] ?: (renamed[video] == Long.MAX_VALUE || renameLog.containsValue(video) ? video : null)
+	return copy?.isFile() ? copy : null
 }
 
 
@@ -167,9 +201,11 @@ def isInput(File f) {
 
 
 /**
+ * @param names
+ *            new name of each file, or null to look them up
  * @return false if the files could not be renamed
  */
-def process(files) {
+def process(files, names = null) {
 	// log input files
 	files.each{ f -> log.fine "Input: $f" }
 	files.each{ processed[it] = it.lastModified() }
@@ -180,12 +216,12 @@ def process(files) {
 	try {
 		// extract archives to output directory, one by one because one of them may be damaged. An earlier run may have extracted them already.
 		def archives = _args.extract ? files.findAll{ it.archive } : []
-		def extracted = archives.collectEntries{ [it, extract(file: it, output: outputFolder / 'Archive', conflict: 'auto')] }.findAll{ it.value != null }
+		def extracted = archives.collectEntries{ [it, extract(file: it, output: getArchiveFolder(it), conflict: 'auto')] }.findAll{ it.value != null }
 		extracted.values().each{ changes += it }
 
 		// rename input files
 		if (_args.rename) {
-			destinationFiles = rename(file: changes)
+			destinationFiles = names ? rename(map: names) : rename(file: changes)
 		}
 
 		if (destinationFiles == null) {
@@ -210,6 +246,11 @@ def process(files) {
 		}
 		return true
 	} finally {
+		// empty folders that the archives have left behind
+		if (_args.extract && _args.renameAction == StandardRenameAction.MOVE) {
+			files.findAll{ it.archive }.each{ deleteEmptyFolders(getArchiveFolder(it)) }
+		}
+
 		// the new files may be in a folder that is watched, also those that were renamed before one of them failed
 		def renameLog = getRenameLog()
 		changes.collect{ renameLog[it] }.findAll().each{ processed[it] = it.lastModified() }
@@ -227,6 +268,15 @@ def process(files) {
 }
 
 
+def deleteEmptyFolders(File folder) {
+	folder.listFiles()?.findAll{ it.isDirectory() }.each{ deleteEmptyFolders(it) }
+	// a folder that is not empty is not deleted
+	while (folder != outputFolder && folder.toPath().startsWith(outputFolder.toPath()) && java.nio.file.Files.isDirectory(folder.toPath()) && !folder.list() && folder.delete()) {
+		folder = folder.parentFile
+	}
+}
+
+
 def getVideo(File f) {
 	return needsVideo ? SubtitleFolders.getVideo(f) : null
 }
@@ -236,7 +286,7 @@ def processAll(files) {
 	synchronized (lock) {
 		// and what has been waiting for one of these videos
 		def late = waiting.findAll{ getVideo(it) in files }
-		waiting.removeAll(late)
+		waiting.removeAll(files + late)
 
 		def input = (files + late).unique().findAll{ processed[it] != it.lastModified() && isInput(it) }.split{ isNew(it) || isReplaced(it) }
 		input[1].each{ f ->
@@ -245,7 +295,8 @@ def processAll(files) {
 		}
 
 		// subtitles in a Subs folder go together with their video
-		def ready = input[0] as LinkedHashSet
+		def ready = new LinkedHashSet(input[0])
+		def names = [:]
 		input[0].each{ f ->
 			def video = getVideo(f)
 			if (video && !(video in input[0])) {
@@ -254,8 +305,15 @@ def processAll(files) {
 					ready.remove(f)
 					waiting << f
 				} else {
-					// it has been copied or linked before, and is still there
-					ready << video
+					// the video is in the library already, and is not renamed again
+					def copy = getCopy(video)
+					ready.remove(f)
+					if (copy) {
+						names[f] = new File(copy.parentFile, copy.nameWithoutExtension + SubtitleFolders.getTags(f, video) + '.' + f.extension.toLowerCase())
+					} else {
+						log.fine "Skip $f because $video is left alone"
+						processed[f] = f.lastModified()
+					}
 				}
 			}
 		}
@@ -267,6 +325,7 @@ def processAll(files) {
 			def path = folder.relativize(file)
 			path.nameCount > 1 ? folder.resolve(path.getName(0)) : folder
 		}
+		names.groupBy{ it.value.parentFile }.each{ folder, group -> tryLogCatch{ process(group.keySet(), group) } }
 		downloads.each{ folder, group ->
 			if (!tryLogCatch{ process(group) } && group.size() > 1) {
 				// e.g. only one of them is still in use
@@ -349,8 +408,9 @@ def findFiles() {
 		processed.keySet().removeIf{ f -> !(f in files) && (f in failed ? watched : connected).any{ f.toPath().startsWith(it.toPath()) } && !f.exists() }
 	}
 
+	// they are not taken off the list before they are processed, because their video may arrive at this moment
+	waiting.removeIf{ !it.exists() }
 	files += waiting
-	waiting.removeAll(files)
 	return files.findAll{ isNew(it) && isInput(it) }
 }
 

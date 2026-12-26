@@ -67,6 +67,7 @@ All notable changes to FileBot Pro.
 - `fn:subshift` no longer removes styles, positions or lines, and works with WebVTT files.
 - **Export…** applies the timing offset to subtitles that are not converted.
 - `--apply srt` only changes the text encoding of SubRip files, and no longer removes styles or lines.
+- `fn:watcher -extract` keeps the files of archives with the same file names apart.
 - Extracting with `--conflict override` never changes other hard links to the file that it replaces.
 
 ## [Unreleased]
