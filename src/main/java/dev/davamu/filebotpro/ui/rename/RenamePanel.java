@@ -1048,6 +1048,10 @@ public class RenamePanel extends JComponent {
 		setAttributes.setEnabled(value instanceof Episode || value instanceof Movie || value instanceof AudioTrack);
 		actionPopup.add(setAttributes);
 
+		Action clearAttributes = newAction("Clear Attributes …", ResourceManager.getIcon("action.attributes"), evt -> clearAttributes(file));
+		clearAttributes.setEnabled(xattr.getMetaInfo(file) != null || xattr.getOriginalName(file) != null);
+		actionPopup.add(clearAttributes);
+
 		actionPopup.addSeparator();
 
 		actionPopup.add(newAction("Move to Trash", ResourceManager.getIcon("action.clear"), evt -> {
@@ -1067,6 +1071,28 @@ public class RenamePanel extends JComponent {
 		}));
 
 		return actionPopup;
+	}
+
+	/**
+	 * Forget the match and the original name that are stored on the file, e.g. because the match was wrong
+	 */
+	private void clearAttributes(File file) {
+		Object match = xattr.getMetaInfo(file);
+		String originalName = xattr.getOriginalName(file);
+
+		StringBuilder message = new StringBuilder("<html>").append(escapeHTML(String.format(Messages.tr("Remove what FileBot Pro has stored on [%s]?"), file.getName()))).append("<br><br>");
+		if (match != null) {
+			message.append(escapeHTML(String.format(Messages.tr("Match: %s"), match))).append("<br>");
+		}
+		if (originalName != null) {
+			message.append(escapeHTML(String.format(Messages.tr("Original name: %s"), originalName))).append("<br>");
+		}
+		message.append("<br>").append(escapeHTML(Messages.tr("The original name cannot be recovered from the file afterwards."))).append("</html>");
+
+		if (JOptionPane.showConfirmDialog(getWindow(this), message.toString(), "Clear Attributes", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION) {
+			xattr.clear(file);
+			log.info(String.format("Removed the attributes of [%s]", file.getName()));
+		}
 	}
 
 	private void renameFile(File file) {

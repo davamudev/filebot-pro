@@ -18,6 +18,7 @@ All notable changes to FileBot Pro.
 - `fn:subshift` also changes the speed, syncs two lines, brings back the original and shows the new times first with `--action test`.
 - **Adjust Timing …** in the Subtitles and Rename panels fixes subtitles that are early, late or made for another frame rate, with a preview.
 - `{doviProfile}` in formats: the Dolby Vision profile of a video, e.g. 5, 7 or 8.1.
+- Rename panel: **Clear Attributes …** removes the match and the original name that are stored on a file.
 
 ### Changed
 

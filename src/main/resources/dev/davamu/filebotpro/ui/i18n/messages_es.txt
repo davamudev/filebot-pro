@@ -687,6 +687,24 @@ Editar formato
 Edit Match
 Editar coincidencia
 
+Clear Attributes
+Quitar atributos
+
+Remove what FileBot Pro has stored on [%s]?
+¿Quitar lo que FileBot Pro ha guardado en [%s]?
+
+Match: %s
+Coincidencia: %s
+
+Original name: %s
+Nombre original: %s
+
+The original name cannot be recovered from the file afterwards.
+Después no se podrá recuperar el nombre original a partir del archivo.
+
+Removed the attributes of [%s]
+Se han quitado los atributos de [%s]
+
 Choose Episode
 Elegir episodio
 
