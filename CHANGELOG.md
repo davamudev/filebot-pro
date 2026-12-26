@@ -14,6 +14,7 @@ All notable changes to FileBot Pro.
 - **Preferences** › **Subtitles** and `--def forcedSubtitles` choose whether forced and hearing impaired subtitles are downloaded.
 - Subtitles in a `Subs` folder go next to their video and are named by language (**Preferences** › **Subtitles** turns it off).
 - `fn:amc` and `fn:watcher` take the subtitles of the `Subs` folder of a download along with its video.
+- Rename panel: **Choose Episode …** (`Ctrl`+`E`) picks the right episode of a file, and of its subtitles, from the list of the series.
 
 ### Changed
 

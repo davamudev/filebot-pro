@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
@@ -105,6 +107,37 @@ public class RenameModelTest {
 
 		add(matrix.clone(), new File("/media/Movies/The.Matrix.1999.es.srt"));
 		assertEquals("The Matrix (1999).spa", model.names().get(2).get(10, TimeUnit.SECONDS));
+	}
+
+	@Test
+	public void episodesThatTheUserHasPicked() throws Exception {
+		File one = new File("/media/TV/Firefly S01E01.mkv"), wrong = new File("/media/TV/Firefly S01E30.mkv"), first = new File("/media/TV/first.mkv"), second = new File("/media/TV/second.mkv");
+		add(new Episode("Firefly", 1, 1, "Serenity"), one);
+		add(new Episode("Firefly", 1, 7, "Jaynestown"), wrong);
+		add(null, first);
+		add(null, second);
+		assertTrue(probability(1) < 1);
+
+		assertEquals(1, model.choose(wrong, new Episode("Firefly", 1, 3, "Our Mrs. Reynolds")));
+		assertEquals(1, probability(1));
+		assertEquals("Firefly - 1x03 - Our Mrs. Reynolds", model.names().get(1).toString());
+
+		// also after the names have been written again
+		model.setPreserveExtension(false);
+		assertEquals(1, probability(1));
+
+		// a file without a match moves up, and none of the others is lost
+		assertEquals(2, model.choose(second, new Episode("Firefly", 1, 4, "Shindig")));
+		assertEquals(List.of(one, wrong, second, first), model.files());
+		assertEquals(3, model.names().size());
+		assertEquals(3, model.values().size());
+		probability(2);
+		assertEquals(Set.of(one, wrong, second), model.getRenameMap().keySet());
+
+		assertEquals(3, model.choose(first, new Episode("Firefly", 1, 5, "Safe")));
+		probability(3);
+		assertEquals(4, model.getRenameMap().size());
+		assertEquals(-1, model.choose(new File("/media/TV/gone.mkv"), new Episode("Firefly", 1, 5, "Safe")));
 	}
 
 	@Test

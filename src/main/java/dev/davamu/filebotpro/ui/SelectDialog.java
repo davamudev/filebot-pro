@@ -170,7 +170,12 @@ public class SelectDialog<T> extends JDialog {
 
 			@Override
 			public void windowOpened(WindowEvent evt) {
-				invokeLater(searchField::requestFocusInWindow);
+				invokeLater(() -> {
+					searchField.requestFocusInWindow();
+
+					// the list has its size by now
+					list.ensureIndexIsVisible(list.getSelectedIndex());
+				});
 			}
 		});
 
@@ -192,7 +197,7 @@ public class SelectDialog<T> extends JDialog {
 		// keep original order
 		List<T> matches = new ArrayList<T>();
 		for (T value : allOptions) {
-			if (matchesAll(value, words)) {
+			if (matches(value, words)) {
 				matches.add(value);
 			}
 		}
@@ -200,17 +205,29 @@ public class SelectDialog<T> extends JDialog {
 		listModel.clear();
 		listModel.addAll(matches);
 
-		// select first visible item
+		// select first visible item by default
 		if (listModel.isEmpty()) {
 			list.clearSelection();
 		} else {
-			list.setSelectedIndex(0);
-			list.ensureIndexIsVisible(0);
+			int index = getFilterSelection(matches);
+			list.setSelectedIndex(index);
+			list.ensureIndexIsVisible(index);
 		}
 		selectAction.setEnabled(!listModel.isEmpty());
 	}
 
-	private boolean matchesAll(T value, List<String> words) {
+	/**
+	 * @return index of the value that is selected if the filter leaves the given ones
+	 */
+	protected int getFilterSelection(List<T> matches) {
+		return 0;
+	}
+
+	/**
+	 * @param words
+	 *            words that the user has typed, in lower case and without accents
+	 */
+	protected boolean matches(T value, List<String> words) {
 		List<String> texts = new ArrayList<String>();
 		texts.add(normalize(convertValueToString(value)));
 
@@ -244,7 +261,7 @@ public class SelectDialog<T> extends JDialog {
 		return Math.max(1, list.getLastVisibleIndex() - list.getFirstVisibleIndex());
 	}
 
-	private static String normalize(String text) {
+	protected static String normalize(String text) {
 		return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{InCombiningDiacriticalMarks}+", "").toLowerCase(Locale.ROOT);
 	}
 
@@ -317,6 +334,18 @@ public class SelectDialog<T> extends JDialog {
 			html.append("<p style='width:250px; margin:3px'><b>").append(label).append(":</b> ").append(escapeHTML(value.toString())).append("</p>");
 		}
 		return html;
+	}
+
+	public void setSelectedValue(T value) {
+		list.setSelectedValue(value, true);
+	}
+
+	protected JTextField getSearchField() {
+		return searchField;
+	}
+
+	protected JList<T> getList() {
+		return list;
 	}
 
 	public JLabel getMessageLabel() {

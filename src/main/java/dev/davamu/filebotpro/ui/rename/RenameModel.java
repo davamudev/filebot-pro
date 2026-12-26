@@ -80,6 +80,31 @@ public class RenameModel extends MatchModel<Object, File> {
 	}
 
 	/**
+	 * Give a file the match that the user has picked by hand. A file without a match moves up to the ones that have one.
+	 *
+	 * @return the row of the file, or -1 if it is not in the list any more
+	 */
+	public int choose(File file, Object value) {
+		int index = files().indexOf(file);
+		if (index < 0) {
+			return -1;
+		}
+
+		int row = Math.min(index, values().size());
+		Match<Object, File> match = new Match<Object, File>(value, file);
+		if (row < index) {
+			// both rows change, because the lists do not support a match that is added in the middle
+			Match<Object, File> other = getMatch(row);
+			matches().set(row, match);
+			matches().set(index, other);
+		} else {
+			matches().set(row, match);
+		}
+		confirm(match);
+		return row;
+	}
+
+	/**
 	 * How well the file fits its match: 1 for a good match (or if it is not known yet), less for a match that should be checked
 	 */
 	public float getMatchProbability(int index) {

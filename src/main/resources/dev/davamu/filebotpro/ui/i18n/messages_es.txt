@@ -612,6 +612,30 @@ Editar formato
 Edit Match
 Editar coincidencia
 
+Choose Episode
+Elegir episodio
+
+Filter by number or title
+Filtra por número o título
+
+Special
+Especial
+
+Also for 1 file with the same name
+También para 1 archivo con el mismo nombre
+
+Also for %d files with the same name
+También para %d archivos con el mismo nombre
+
+Choose Episode works on one file at a time.
+Elegir episodio funciona con un archivo cada vez.
+
+Choose Episode is not available for this match.
+Elegir episodio no está disponible para esta coincidencia.
+
+Choose Episode needs the series of the file: match it first.
+Elegir episodio necesita la serie del archivo: empareja el archivo primero.
+
 Edit Name
 Editar nombre
 

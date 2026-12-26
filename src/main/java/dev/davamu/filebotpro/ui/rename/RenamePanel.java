@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.ui.rename;
 import static java.awt.event.KeyEvent.*;
 import static java.util.Collections.*;
 import static java.util.Comparator.*;
+import static java.util.stream.Collectors.*;
 import static javax.swing.KeyStroke.*;
 import static javax.swing.SwingUtilities.*;
 import static dev.davamu.filebotpro.Logging.*;
@@ -47,6 +48,7 @@ import java.util.concurrent.CancellationException;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
+import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -93,12 +95,14 @@ import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.format.MediaBindingBean;
+import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.LocalDatasource;
 import dev.davamu.filebotpro.media.MetaAttributes;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.ui.PostProcessFeatures;
 import dev.davamu.filebotpro.ui.SelectDialog;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
 import dev.davamu.filebotpro.ui.transfer.BackgroundFileTransferablePolicy;
@@ -122,7 +126,9 @@ import dev.davamu.filebotpro.web.EpisodeListProvider;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieFormat;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
+import dev.davamu.filebotpro.web.MultiEpisode;
 import dev.davamu.filebotpro.web.MusicIdentificationService;
+import dev.davamu.filebotpro.web.SeriesInfo;
 import dev.davamu.filebotpro.web.SortOrder;
 import dev.davamu.filebotpro.util.ui.EmptyState;
 import com.formdev.flatlaf.FlatClientProperties;
@@ -490,6 +496,11 @@ public class RenamePanel extends JComponent {
 				editMatch(i);
 			}
 		});
+		installAction(this, WHEN_IN_FOCUSED_WINDOW, CHOOSE_EPISODE_KEY, newAction("Choose Episode", evt -> {
+			if (!isTextInputFocused()) {
+				chooseEpisode();
+			}
+		}));
 		installAction(this, WHEN_IN_FOCUSED_WINDOW, EDIT_NAMES_KEY, newAction("Edit All Names", evt -> {
 			if (!isTextInputFocused()) {
 				editNames();
@@ -570,6 +581,10 @@ public class RenamePanel extends JComponent {
 		editMatch.setEnabled(file != null && getEditMatcher(value) != null);
 		actionPopup.add(editMatch);
 
+		if (value instanceof Episode) {
+			actionPopup.add(createChooseEpisodeAction(index));
+		}
+
 		Action editName = newAction("Edit Name", ResourceManager.getIcon("action.edit"), evt -> editName(index));
 		editName.putValue(Action.ACCELERATOR_KEY, EDIT_NAME_KEY);
 		editName.setEnabled(file != null);
@@ -627,6 +642,7 @@ public class RenamePanel extends JComponent {
 	private static final KeyStroke OPEN_KEY = getKeyStroke(VK_O, MENU_SHORTCUT);
 	private static final KeyStroke REVEAL_KEY = getKeyStroke(VK_L, MENU_SHORTCUT);
 	private static final KeyStroke EDIT_MATCH_KEY = getKeyStroke(VK_M, MENU_SHORTCUT);
+	private static final KeyStroke CHOOSE_EPISODE_KEY = getKeyStroke(VK_E, MENU_SHORTCUT);
 	private static final KeyStroke EDIT_NAME_KEY = getKeyStroke(VK_N, MENU_SHORTCUT);
 	private static final KeyStroke EDIT_NAMES_KEY = getKeyStroke(VK_N, MENU_SHORTCUT | SHIFT_DOWN_MASK);
 	private static final KeyStroke UNDO_KEY = getKeyStroke(VK_Z, MENU_SHORTCUT);
@@ -714,6 +730,181 @@ public class RenamePanel extends JComponent {
 		namesList.firePropertyChange(LOADING_PROPERTY, false, true);
 		matchWorker = worker;
 		worker.execute();
+	}
+
+	private Action createChooseEpisodeAction(int index) {
+		Action choose = newAction("Choose Episode …", ResourceManager.getIcon("action.search"), evt -> chooseEpisode(index));
+		choose.putValue(Action.ACCELERATOR_KEY, CHOOSE_EPISODE_KEY);
+		choose.setEnabled(!matching && getSeriesEpisode(index) != null);
+		return choose;
+	}
+
+	/**
+	 * Choose the episode of the selected file
+	 */
+	private void chooseEpisode() {
+		List<File> files = getSelectedFiles();
+		if (files.isEmpty() || matching) {
+			return;
+		}
+		if (files.size() > 1) {
+			log.info("Choose Episode works on one file at a time.");
+			return;
+		}
+
+		int index = renameModel.files().indexOf(files.get(0));
+		if (getSeriesEpisode(index) != null) {
+			chooseEpisode(index);
+		} else if (renameModel.getMatch(index).getValue() != null) {
+			log.info("Choose Episode is not available for this match.");
+		} else {
+			log.info("Choose Episode needs the series of the file: match it first.");
+		}
+	}
+
+	/**
+	 * @return an episode of the series that the file belongs to, or null if the episodes of the series cannot be listed
+	 */
+	private Episode getSeriesEpisode(int index) {
+		Match<Object, File> match = index < 0 ? null : renameModel.getMatch(index);
+		if (match == null || match.getCandidate() == null) {
+			return null;
+		}
+		if (match.getValue() != null) {
+			return hasEpisodeList(match.getValue()) ? (Episode) match.getValue() : null;
+		}
+
+		// a file without a match: the series of the files in the same folder, or else of all files, if there is only one
+		Map<SeriesInfo, Episode> folder = new HashMap<SeriesInfo, Episode>(), all = new HashMap<SeriesInfo, Episode>();
+		for (Match<Object, File> it : renameModel.matches()) {
+			Object value = it.getValue() instanceof MultiEpisode ? ((MultiEpisode) it.getValue()).getFirst() : it.getValue();
+			if (it.getCandidate() != null && hasEpisodeList(value)) {
+				Episode episode = (Episode) value;
+				all.put(episode.getSeriesInfo(), episode);
+				if (Objects.equals(it.getCandidate().getParentFile(), match.getCandidate().getParentFile())) {
+					folder.put(episode.getSeriesInfo(), episode);
+				}
+			}
+		}
+		Map<SeriesInfo, Episode> series = folder.isEmpty() ? all : folder;
+		return series.size() == 1 ? series.values().iterator().next() : null;
+	}
+
+	private static boolean hasEpisodeList(Object value) {
+		if (!(value instanceof Episode) || value instanceof MultiEpisode) {
+			return false;
+		}
+		SeriesInfo series = ((Episode) value).getSeriesInfo();
+		return series != null && series.getId() != null && WebServices.getEpisodeListProvider(series.getDatabase()) != null;
+	}
+
+	/**
+	 * Pick the episode of a file from the list of its series
+	 */
+	private void chooseEpisode(int index) {
+		Match<Object, File> match = renameModel.getMatch(index);
+		Episode episode = getSeriesEpisode(index);
+		SeriesInfo series = episode.getSeriesInfo();
+		EpisodeListProvider db = WebServices.getEpisodeListProvider(series.getDatabase());
+
+		// as it has been matched, or else the numbers would be other ones. The region of the language is not known (e.g. pt of pt-BR).
+		SortOrder order = series.getOrder() == null ? SortOrder.Airdate : SortOrder.forName(series.getOrder());
+		Locale preferred = Language.getLanguage(persistentPreferredLanguage.getValue()).getLocale();
+		String language = series.getLanguage() == null ? "en" : series.getLanguage();
+		Locale locale = preferred.getLanguage().equals(language) ? preferred : Locale.forLanguageTag(language);
+
+		SwingWorker<List<Episode>, Void> worker = newSwingWorker(() -> db.getEpisodeList(series.getId(), order, locale), episodes -> {
+			namesList.firePropertyChange(LOADING_PROPERTY, true, false);
+			if (episodes.isEmpty()) {
+				log.warning("No episodes found");
+			} else if (renameModel.matches().contains(match)) {
+				// the row has not changed in the meantime
+				chooseEpisode(match, episode, episodes, order, locale);
+			}
+		}, error -> {
+			namesList.firePropertyChange(LOADING_PROPERTY, true, false);
+			if (findCause(error, CancellationException.class) == null) {
+				log.log(Level.WARNING, error, cause(getRootCause(error)));
+			}
+		});
+
+		namesList.firePropertyChange(LOADING_PROPERTY, false, true);
+		matchWorker = worker;
+		worker.execute();
+	}
+
+	private void chooseEpisode(Match<Object, File> match, Episode series, List<Episode> episodes, SortOrder order, Locale locale) {
+		File file = match.getCandidate();
+		List<File> companions = getCompanions(match);
+		PreferencesEntry<String> persistentCompanions = Settings.forPackage(RenamePanel.class).entry("rename.episode.companions").defaultValue("true");
+
+		JCheckBox checkBox = null;
+		if (companions.size() > 0) {
+			checkBox = new JCheckBox(companions.size() == 1 ? Messages.tr("Also for 1 file with the same name") : String.format(Messages.tr("Also for %d files with the same name"), companions.size()), Boolean.parseBoolean(persistentCompanions.getValue()));
+			checkBox.setToolTipText(companions.stream().map(File::getName).limit(20).map(name -> escapeHTML(name)).collect(joining("<br>", "<html>", "</html>")));
+		}
+
+		Language language = Language.getLanguage(locale);
+		String description = Stream.of(series.getSeriesInfo().getName(), Messages.tr(order.toString()), language == null ? null : Messages.languageName(language)).filter(Objects::nonNull).collect(joining(" · "));
+
+		EpisodeDialog dialog = new EpisodeDialog(this, file.getName(), description, episodes, checkBox);
+		if (match.getValue() != null) {
+			dialog.setCurrent((Episode) match.getValue());
+		}
+		dialog.pack();
+		Preferences state = Preferences.userNodeForPackage(EpisodeDialog.class).node("episode");
+		dialog.restoreState(state);
+		setOffsetLocation(dialog);
+		dialog.setVisible(true);
+		dialog.saveState(state);
+
+		Episode selection = dialog.getSelectedValue();
+		if (selection == null) {
+			return;
+		}
+
+		if (checkBox != null) {
+			persistentCompanions.setValue(String.valueOf(dialog.isForCompanions()));
+			if (dialog.isForCompanions()) {
+				companions.forEach(it -> renameModel.choose(it, selection.clone()));
+			}
+		}
+
+		// the episodes are shared with the cache
+		int row = renameModel.choose(file, selection.equals(match.getValue()) ? match.getValue() : selection.clone());
+		if (row >= 0) {
+			namesList.getListComponent().setSelectedIndex(row);
+			namesList.getListComponent().ensureIndexIsVisible(row);
+			updateMatchDetails();
+		}
+	}
+
+	/**
+	 * @return subtitles and other files that are named after the video and have the same episode, or none
+	 */
+	private List<File> getCompanions(Match<Object, File> match) {
+		if (!VIDEO_FILES.accept(match.getCandidate())) {
+			return emptyList();
+		}
+
+		List<File> videos = new ArrayList<File>(), files = new ArrayList<File>();
+		for (Match<Object, File> it : renameModel.matches()) {
+			if (it.getCandidate() != null) {
+				if (VIDEO_FILES.accept(it.getCandidate())) {
+					videos.add(it.getCandidate());
+				} else if (it.getValue() == null || it.getValue().equals(match.getValue())) {
+					files.add(it.getCandidate());
+				}
+			}
+		}
+
+		List<File> companions = new ArrayList<File>();
+		CompanionFiles.mapToMediaFiles(files, videos).forEach((file, video) -> {
+			if (video.equals(match.getCandidate())) {
+				companions.add(file);
+			}
+		});
+		return companions;
 	}
 
 	private void editName(int index) {
@@ -834,6 +1025,10 @@ public class RenamePanel extends JComponent {
 		});
 		fetch.setEnabled(!matching);
 		actionPopup.add(fetch);
+
+		if (value instanceof Episode || getSeriesEpisode(index) != null) {
+			actionPopup.add(createChooseEpisodeAction(index));
+		}
 
 		actionPopup.add(newAction("Rename …", ResourceManager.getIcon("action.edit"), evt -> renameFile(file)));
 
