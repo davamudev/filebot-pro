@@ -1,0 +1,29 @@
+# Parts of a movie that has been split into several files, by the name of the file.
+# Columns (tab separated): file name, title and year of the movie, number of the part (empty if the name does not say that it is one).
+
+Avatar.2009.CD1.avi	Avatar	2009	1
+Avatar (2009) CD2.avi	Avatar	2009	2
+Avatar.2009.cd10.avi	Avatar	2009	10
+Avatar - part 1.mkv	Avatar	2009	1
+Avatar.2009.pt2.mkv	Avatar	2009	2
+Avatar.2009.pt1.1080p.mkv	Avatar	2009	1
+Avatar (2009) disc 1.iso	Avatar	2009	1
+Avatar.2009.disk2.mkv	Avatar	2009	2
+Avatar.2009.DVD1.mkv	Avatar	2009	1
+Avatar.2009.Part.1.5.1.mkv	Avatar	2009	1
+CD1.avi	Avatar	2009	1
+
+# not parts
+Avatar.2009.mkv	Avatar	2009	
+Avatar.2009.DVD5.mkv	Avatar	2009	
+Avatar.2009.DVD9.mkv	Avatar	2009	
+Avatar.2009.1080p.DTS.5.1.mkv	Avatar	2009	
+Avatar.2009.1080p.PT.5.1.mkv	Avatar	2009	
+Avatar.2009.PT.2.0.mkv	Avatar	2009	
+Avatar.2009.ABCD1.mkv	Avatar	2009	
+
+# parts of the title
+Harry.Potter.and.the.Deathly.Hallows.Part.1.2010.1080p.mkv	Harry Potter and the Deathly Hallows: Part 1	2010	
+Harry.Potter.and.the.Deathly.Hallows.Part.1.2010.CD2.avi	Harry Potter and the Deathly Hallows: Part 1	2010	2
+Harry.Potter.and.the.Deathly.Hallows.Part.1.2010.1080p.mkv	Harry Potter y las reliquias de la muerte	2010	
+Harry.Potter.and.the.Deathly.Hallows.Part.1.2010.CD2.avi	Harry Potter y las reliquias de la muerte	2010	2

@@ -75,6 +75,7 @@ import dev.davamu.filebotpro.media.AutoDetection.Type;
 import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.media.LocalDatasource;
+import dev.davamu.filebotpro.media.MovieVersions;
 import dev.davamu.filebotpro.media.VideoQuality;
 import dev.davamu.filebotpro.platform.windows.SessionEndHandler;
 import dev.davamu.filebotpro.similarity.CommonSequenceMatcher;
@@ -95,7 +96,6 @@ import dev.davamu.filebotpro.web.EpisodeListProvider;
 import dev.davamu.filebotpro.web.MappedEpisode;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
-import dev.davamu.filebotpro.web.MoviePart;
 import dev.davamu.filebotpro.web.MusicIdentificationService;
 import dev.davamu.filebotpro.web.OpenSubtitlesClient;
 import dev.davamu.filebotpro.web.SearchResult;
@@ -584,10 +584,11 @@ public class CmdlineOperations implements CmdlineInterface {
 		filesByMovie.values().removeIf(Set::isEmpty);
 
 		filesByMovie.forEach((movie, fs) -> {
-			groupByMediaCharacteristics(fs).forEach(moviePartFiles -> {
+			MovieVersions.groupMovieFiles(movie, fs).forEach(moviePartFiles -> {
 				// resolve movie parts
+				List<Movie> movieParts = MovieVersions.getMovieParts(movie, moviePartFiles);
 				for (int i = 0; i < moviePartFiles.size(); i++) {
-					Movie moviePart = moviePartFiles.size() == 1 ? movie : new MoviePart(movie, i + 1, moviePartFiles.size());
+					Movie moviePart = movieParts.get(i);
 					matches.add(new Match<File, Movie>(moviePartFiles.get(i), moviePart.clone()));
 
 					// automatically add matches for derived files

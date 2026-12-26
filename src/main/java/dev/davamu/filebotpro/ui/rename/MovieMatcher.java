@@ -45,6 +45,7 @@ import javax.swing.JLabel;
 
 import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
+import dev.davamu.filebotpro.media.MovieVersions;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.similarity.NameSimilarityMetric;
 import dev.davamu.filebotpro.similarity.SimilarityMetric;
@@ -52,7 +53,6 @@ import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.util.FileUtilities.ParentFilter;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
-import dev.davamu.filebotpro.web.MoviePart;
 import dev.davamu.filebotpro.web.SearchResult;
 import dev.davamu.filebotpro.web.SortOrder;
 import dev.davamu.filebotpro.web.TMDbClient;
@@ -229,10 +229,11 @@ class MovieMatcher implements AutoCompleteMatcher {
 		Map<Movie, Set<File>> filesByMovie = movieByFile.entrySet().stream().collect(groupingBy(Entry::getValue, LinkedHashMap::new, mapping(Entry::getKey, toCollection(TreeSet::new))));
 
 		filesByMovie.forEach((movie, fs) -> {
-			groupByMediaCharacteristics(fs).forEach(moviePartFiles -> {
+			MovieVersions.groupMovieFiles(movie, fs).forEach(moviePartFiles -> {
 				// resolve movie parts
+				List<Movie> movieParts = MovieVersions.getMovieParts(movie, moviePartFiles);
 				for (int i = 0; i < moviePartFiles.size(); i++) {
-					Movie moviePart = moviePartFiles.size() == 1 ? movie : new MoviePart(movie, i + 1, moviePartFiles.size());
+					Movie moviePart = movieParts.get(i);
 					matches.add(new Match<File, Movie>(moviePartFiles.get(i), moviePart.clone()));
 
 					// automatically add matches for derived files
