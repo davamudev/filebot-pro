@@ -146,7 +146,7 @@ Se deduce del nombre y la carpeta del archivo original.
 | `bytes`, `megabytes`, `gigabytes` | Tamaño del archivo. `bytes` también tiene unidades: `{bytes.GB}`, `{bytes.GiB}`, `{bytes.format()}` = `4.8 GB` |
 | `drive` | Letra de unidad, recurso de red o punto de montaje del archivo (`D:\`, `\\servidor\recurso`, `/Volumes/Media`) |
 | `ct`, `mt` | Fecha de creación y de última modificación del archivo (`{ct.format('yyyy-MM-dd')}`) |
-| `dt` | Fecha en que se tomó la foto (EXIF), tal como la marcaba el reloj de la cámara, o la fecha de creación del archivo si no tiene fecha EXIF |
+| `dt` | Fecha en que se tomó la foto, o en que se grabó el vídeo con la fuente **Exif**, tal como la marcaba el reloj de la cámara, o la fecha de creación del archivo si no tiene ninguna |
 | `today` | Fecha de hoy |
 | `home` | Tu carpeta personal |
 | `mime`, `type` | Tipo de contenido |
@@ -163,7 +163,7 @@ Se deduce del nombre y la carpeta del archivo original.
 | `artist`, `albumArtist`, `album` | Etiquetas de música |
 | `pi`, `pn` | Número de pista y total de pistas (también parte y total de partes en películas divididas) |
 | `medium`, `mediumCount` | Número de disco y total de discos de álbumes con varios discos |
-| `exif`, `camera`, `location` | Datos de la foto |
+| `exif`, `camera`, `location` | Datos de la foto, y `camera` también en los vídeos que la indican |
 | `music`, `photo` | La pista de música y los metadatos de la foto |
 
 ## Servidores multimedia y listas

@@ -69,7 +69,7 @@ public enum LocalDatasource implements Datasource {
 			return xattrMap;
 		case EXIF:
 			Map<File, Object> exifMap = new LinkedHashMap<File, Object>(files.size());
-			for (File f : filter(files, ImageMetadata.SUPPORTED_FILE_TYPES)) {
+			for (File f : filter(files, f -> ImageMetadata.SUPPORTED_FILE_TYPES.accept(f) && !ImageMetadata.isIgnored(f))) {
 				try {
 					ImageMetadata metadata = new ImageMetadata(f);
 					if (metadata.getDateTaken().isPresent()) {

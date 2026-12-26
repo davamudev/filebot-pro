@@ -1755,6 +1755,18 @@ Lector de medios
 MediaInfo is included. ffprobe needs FFmpeg to be installed.
 MediaInfo va incluido. ffprobe necesita que FFmpeg esté instalado.
 
+Date of videos among photos
+Fecha de los vídeos junto a las fotos
+
+Most devices store it in UTC, and some cameras as the time on their clock. Nothing in the file tells them apart.
+La mayoría de los dispositivos la guardan en UTC y algunas cámaras con la hora de su reloj. El archivo no dice cuál es.
+
+Clock of the camera
+Reloj de la cámara
+
+Leave videos out
+Dejar fuera los vídeos
+
 Threads for formatting new names
 Hilos para formatear los nombres nuevos
 

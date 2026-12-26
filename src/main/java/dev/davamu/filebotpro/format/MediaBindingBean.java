@@ -236,11 +236,13 @@ public class MediaBindingBean {
 	public ZonedDateTime getTimeStamp() {
 		File f = getMediaFile();
 
-		// try EXIF Date-Taken for image files or File Last-Modified for generic files
-		try {
-			return getPhoto().getDateTaken().get();
-		} catch (Exception e) {
-			// ignore and default to file creation date
+		// the date a photo was taken, or a video was recorded if it has been matched as one of the photos (any other video has the date of its file)
+		if (infoObject instanceof PhotoFile || !ImageMetadata.VIDEO_FILE_TYPES.accept(f)) {
+			try {
+				return getPhoto().getDateTaken().get();
+			} catch (Exception e) {
+				// ignore and default to file creation date
+			}
 		}
 
 		try {

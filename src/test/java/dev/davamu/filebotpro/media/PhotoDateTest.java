@@ -6,8 +6,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
@@ -22,8 +26,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import dev.davamu.filebotpro.format.MediaBindingBean;
+import dev.davamu.filebotpro.media.ImageMetadata.CameraProperty;
+import dev.davamu.filebotpro.media.LocalDatasource.PhotoFile;
+
 /**
- * The date of photos is the one on the clock of the camera, wherever this computer is
+ * The date of photos and videos is the one on the clock of the camera, wherever this computer is
  */
 public class PhotoDateTest {
 
@@ -39,6 +47,7 @@ public class PhotoDateTest {
 	@AfterEach
 	public void restore() {
 		TimeZone.setDefault(timeZone);
+		System.clearProperty(ImageMetadata.VIDEO_DATE);
 	}
 
 	@Test
@@ -91,6 +100,78 @@ public class PhotoDateTest {
 		assertEquals(2024, date(raw).getYear());
 	}
 
+	@Test
+	public void videosAreStoredInUniversalTime() throws Exception {
+		File video = video("android.mp4", "isom", Instant.parse("2024-07-14T16:30:00Z"), null);
+		Map<String, String> expected = Map.of("Europe/Madrid", "2024-07-14T18:30", "America/New_York", "2024-07-14T12:30", "Asia/Tokyo", "2024-07-15T01:30", "UTC", "2024-07-14T16:30");
+
+		for (String zone : ZONES) {
+			TimeZone.setDefault(TimeZone.getTimeZone(zone));
+			assertEquals(LocalDateTime.parse(expected.get(zone)), date(video).toLocalDateTime(), zone);
+		}
+
+		// unless the camera stores the time on its clock
+		System.setProperty(ImageMetadata.VIDEO_DATE, "camera");
+		for (String zone : ZONES) {
+			TimeZone.setDefault(TimeZone.getTimeZone(zone));
+			assertEquals(LocalDateTime.of(2024, 7, 14, 16, 30), date(video).toLocalDateTime(), zone);
+		}
+	}
+
+	@Test
+	public void appleVideosStoreTheirTimeZone() throws Exception {
+		File video = video("IMG_0001.MOV", "qt  ", Instant.parse("2025-02-02T10:00:00Z"), "2024-07-14T18:30:00+0900");
+		for (String zone : ZONES) {
+			TimeZone.setDefault(TimeZone.getTimeZone(zone));
+			assertEquals(OffsetDateTime.parse("2024-07-14T18:30:00+09:00"), date(video).toOffsetDateTime(), zone);
+		}
+		assertEquals("Apple", new ImageMetadata(video).getCameraModel().get().get(CameraProperty.maker));
+
+		assertEquals(2025, date(video("IMG_0002.MOV", "qt  ", Instant.parse("2025-02-02T10:00:00Z"), "yesterday")).getYear());
+	}
+
+	@Test
+	public void videosOfMoreThanTwoGigabytes() throws Exception {
+		// the pictures come first, since a camera only knows the rest at the end
+		byte[] seconds = u32((int) (Instant.parse("2024-07-14T16:30:00Z").getEpochSecond() + 2082844800L));
+		byte[] movie = box("moov", box("mvhd", u32(0), seconds, seconds, u32(1000), u32(1000), new byte[80]));
+		byte[] type = box("ftyp", "isom".getBytes(US_ASCII), u32(0), "isom".getBytes(US_ASCII));
+		long pictures = 3L << 30;
+
+		Path file = folder.resolve("long.mp4");
+		try (SeekableByteChannel channel = Files.newByteChannel(file, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, StandardOpenOption.SPARSE)) {
+			channel.write(ByteBuffer.wrap(type));
+			channel.write(ByteBuffer.wrap(concat(u32(1), "mdat".getBytes(US_ASCII), ByteBuffer.allocate(8).putLong(pictures).array())));
+			channel.position(type.length + pictures);
+			channel.write(ByteBuffer.wrap(movie));
+		}
+		assertEquals(Instant.parse("2024-07-14T16:30:00Z"), date(file.toFile()).toInstant());
+	}
+
+	@Test
+	public void videosWithoutADate() throws Exception {
+		assertNull(date(video("mac.mp4", "isom", Instant.parse("1904-01-01T00:00:00Z"), null)));
+		assertNull(date(video("unix.mp4", "isom", Instant.EPOCH, null)));
+	}
+
+	@Test
+	public void onlyVideosAmongPhotosUseTheirDate() throws Exception {
+		File video = video("phone.mp4", "isom", Instant.parse("2014-07-14T16:30:00Z"), null);
+		File movie = video("movie.mp4", "isom", Instant.EPOCH, null);
+
+		Map<File, Object> matches = LocalDatasource.EXIF.match(List.of(video, movie), true);
+		assertEquals(List.of(video), List.copyOf(matches.keySet()));
+		PhotoFile photo = assertInstanceOf(PhotoFile.class, matches.get(video));
+		assertEquals(2014, new MediaBindingBean(photo, video).getTimeStamp().getYear());
+
+		// a video that is renamed as a plain file has the date of the file
+		assertTrue(new MediaBindingBean(video, video).getTimeStamp().toLocalDate().isAfter(LocalDate.of(2020, 1, 1)));
+
+		System.setProperty(ImageMetadata.VIDEO_DATE, "ignore");
+		assertEquals(Map.of(), LocalDatasource.EXIF.match(List.of(video, movie), true));
+		assertEquals(Map.of(), LocalDatasource.EXIF.match(List.of(video, movie), false));
+	}
+
 	private static ZonedDateTime date(File file) throws Exception {
 		return new ImageMetadata(file).getDateTaken().orElse(null);
 	}
@@ -132,6 +213,32 @@ public class PhotoDateTest {
 			entries = concat(entries, u16(EXIF), u16(4), u32(1), u32(exifOffset));
 		}
 		return concat(entries, u32(0), values);
+	}
+
+	private File video(String name, String brand, Instant created, String appleDate) throws Exception {
+		byte[] seconds = u32((int) (created.getEpochSecond() + 2082844800L));
+		byte[] header = box("mvhd", u32(0), seconds, seconds, u32(1000), u32(1000), new byte[80]);
+		byte[] meta = {};
+		if (appleDate != null) {
+			byte[] keys = concat(u32(0), u32(2), key("com.apple.quicktime.creationdate"), key("com.apple.quicktime.make"));
+			byte[] values = concat(value(1, appleDate), value(2, "Apple"));
+			meta = box("meta", box("hdlr", u32(0), u32(0), "mdta".getBytes(US_ASCII), new byte[13]), box("keys", keys), box("ilst", values));
+		}
+		return file(name, concat(box("ftyp", brand.getBytes(US_ASCII), u32(0), brand.getBytes(US_ASCII)), box("moov", header, meta), box("mdat", new byte[16])));
+	}
+
+	private static byte[] key(String name) {
+		return concat(u32(8 + name.length()), "mdta".getBytes(US_ASCII), name.getBytes(US_ASCII));
+	}
+
+	private static byte[] value(int index, String text) {
+		byte[] data = box("data", u32(1), u32(0), text.getBytes(UTF_8));
+		return concat(u32(8 + data.length), u32(index), data);
+	}
+
+	private static byte[] box(String type, byte[]... content) {
+		byte[] body = concat(content);
+		return concat(u32(8 + body.length), type.getBytes(US_ASCII), body);
 	}
 
 	private static byte[] u16(int value) {

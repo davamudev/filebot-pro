@@ -7,6 +7,7 @@ All notable changes to FileBot Pro.
 ### Fixed
 
 - Photos keep the time that the camera saved, and use the date they were taken instead of the date of the last edit.
+- The **Photos** preset and `--db exif` name mov and mp4 videos by the date they were recorded.
 
 ## [Unreleased]
 

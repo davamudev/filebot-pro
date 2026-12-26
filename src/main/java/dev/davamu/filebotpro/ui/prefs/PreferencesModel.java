@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import dev.davamu.filebotpro.media.ImageMetadata;
 import dev.davamu.filebotpro.ui.prefs.Option.Kind;
 import dev.davamu.filebotpro.web.NameAssistant;
 
@@ -50,6 +51,7 @@ public class PreferencesModel {
 				Option.on("useMediaParser", OFF, "Read the media properties of files", "Resolution, codecs and duration, for formats and for telling movies and episodes apart."), //
 				Option.on("useLocalIndex", OFF, "Use the bundled lists of movies and series", "Recognizes titles in file names without going online."), //
 				Option.choice("dev.davamu.filebotpro.media.parser", "Media parser", "MediaInfo is included. ffprobe needs FFmpeg to be installed.", "", "MediaInfo", "ffprobe", "ffprobe"), //
+				Option.choice(ImageMetadata.VIDEO_DATE, "Date of videos among photos", "Most devices store it in UTC, and some cameras as the time on their clock. Nothing in the file tells them apart.", "", "UTC", "camera", "Clock of the camera", "ignore", "Leave videos out"), //
 				Option.number("Threads for formatting new names", "Empty: one per processor, at most four.", "parallelism"), //
 				Option.number("Threads for checksums and lookups", "Empty: one per processor.", "threadPool"));
 
