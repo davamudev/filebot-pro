@@ -39,6 +39,8 @@ public class MissingSubtitlesTest {
 			"- | en | Avatar (2009).eng.srt | false | true", //
 			"- | en | Avatar (2009).en.srt | false | true", //
 			"- | en | Avatar (2009).eng.SDH.srt | false | true", //
+			"- | en | Avatar (2009).eng.2.srt | false | true", //
+			"- | en | Avatar (2009).eng.forced.2.srt | true | false", //
 			"- | en | Avatar (2009).spa.srt | true | true", //
 			"- | en | Avatar (2009).srt | true | true", //
 			"- | en | Avatar 2 (2022).eng.srt | true | true", //

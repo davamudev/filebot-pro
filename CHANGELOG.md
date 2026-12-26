@@ -49,6 +49,7 @@ All notable changes to FileBot Pro.
 - `fn:watcher` leaves a library alone when its network share is connected again.
 - Subtitle names with `.cc`, `.default`, `.sdh.forced`, `.pt-BR` or `.es-419` keep their language and tags, and such subtitles are not downloaded again every time.
 - `fn:health` does not take a forced subtitle for the subtitles of a video.
+- Subtitles with a number, such as `Movie.eng.2.srt`, keep their language and number.
 
 ## [Unreleased]
 

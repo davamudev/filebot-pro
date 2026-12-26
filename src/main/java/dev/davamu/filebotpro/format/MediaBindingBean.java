@@ -801,20 +801,37 @@ public class MediaBindingBean {
 		Language language = getLanguageTag();
 		if (language != null) {
 			String tag = '.' + (language.getRegionalTag() != null ? language.getRegionalTag() : language.getISO3B()); // Plex only supports ISO 639-2/B language codes
-			String category = releaseInfo.getSubtitleCategoryTag(getFileNames(getMediaFile()));
-			if (category != null) {
-				return tag + '.' + category;
-			}
-			return tag;
+			String category = releaseInfo.getSubtitleCategoryTag(getSubtitleNames());
+			String number = getSubtitleNumber(getMediaFile());
+			return tag + (category == null ? "" : '.' + category) + (number == null ? "" : '.' + number);
 		}
 
 		return null;
 	}
 
+	/**
+	 * Number that tells the subtitle from others of the same kind, e.g. 2 for Avatar.eng.2.srt of Avatar.mkv, but not for Kill.Bill.Vol.2.srt
+	 */
+	private String getSubtitleNumber(File file) {
+		File video = getInferredMediaFile();
+		if (!SUBTITLE_FILES.accept(file) || !VIDEO_FILES.accept(video) || !isDerived(file, video)) {
+			return null;
+		}
+		String name = FileUtilities.getName(file), number = matchLastOccurrence(name, SUBTITLE_NUMBER);
+		return number != null && releaseInfo.getSubtitleLanguageTag(name.substring(FileUtilities.getName(video).length(), name.length() - number.length() - 1)) != null ? number : null;
+	}
+
+	private static final Pattern SUBTITLE_NUMBER = Pattern.compile("(?<=[.])([2-9]|[1-9]\\d)$");
+
+	private String[] getSubtitleNames() {
+		String number = getSubtitleNumber(getMediaFile());
+		return stream(getFileNames(getMediaFile())).map(s -> number != null && s.endsWith('.' + number) ? s.substring(0, s.length() - number.length() - 1) : s).toArray(String[]::new);
+	}
+
 	@Define("lang")
 	public Language getLanguageTag() throws Exception {
 		// grep language from filename
-		Locale languageTag = releaseInfo.getSubtitleLanguageTag(getFileNames(getMediaFile()));
+		Locale languageTag = releaseInfo.getSubtitleLanguageTag(getSubtitleNames());
 		if (languageTag != null) {
 			return Language.getLanguage(languageTag);
 		}

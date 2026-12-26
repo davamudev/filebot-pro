@@ -138,6 +138,24 @@ public class SubtitleTagsTest {
 		assertEquals("Avatar.es-419.forced", new ExpressionFormat("{n}{subt}").format(new MediaBindingBean(new Movie("Avatar", 2009), regional, Map.of())));
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { //
+			"Avatar.2009.mkv | Avatar.2009.eng.2.srt | .eng.2", //
+			"Avatar.2009.mkv | Avatar.2009.eng.forced.2.srt | .eng.forced.2", //
+			"Avatar.2009.mkv | Avatar.2009.en.12.srt | .eng.12", //
+			"Avatar.2009.mkv | Avatar.2009.eng.srt | .eng", //
+			// the number belongs to the title
+			"Kill.Bill.Vol.2.mkv | Kill.Bill.Vol.2.eng.srt | .eng", //
+			"Kill.Bill.Vol.2.mkv | Kill.Bill.Vol.2.eng.3.srt | .eng.3", //
+			"Kill.Bill.Vol.2.mkv | Kill.Bill.Vol.2.srt | ", //
+			"Avatar.2009.mkv | Avatar.2009.2.srt | " //
+	})
+	public void numbers(String video, String subtitle, String tags, @TempDir Path folder) throws Exception {
+		Files.createFile(folder.resolve(video));
+		File file = Files.createFile(folder.resolve(subtitle)).toFile();
+		assertEquals("Avatar" + (tags == null ? "" : tags), new ExpressionFormat("{n}{subt}").format(new MediaBindingBean(new Movie("Avatar", 2009), file, Map.of())));
+	}
+
 	@Test
 	public void forcedSubtitlesAreNotTheSecondPart(@TempDir Path folder) throws Exception {
 		StringBuilder text = new StringBuilder();

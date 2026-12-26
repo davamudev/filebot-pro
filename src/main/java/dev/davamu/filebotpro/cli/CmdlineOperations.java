@@ -1257,10 +1257,13 @@ public class CmdlineOperations implements CmdlineInterface {
 				return true;
 			}
 
+			// e.g. .eng.forced of Avatar.eng.forced.2.srt
+			String tags = getName(f).substring(getName(video).length()).replaceFirst("[.]\\d{1,2}$", "");
+
 			// most subtitles in Latin American Spanish are tagged as Spanish
-			Language suffix = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(getName(f)));
+			Language suffix = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(tags));
 			boolean sameLanguage = suffix != null && (suffix.getCode().equals(language.getCode()) || (language.getCode().equals("mx") && suffix.getCode().equals("es")));
-			return sameLanguage && options.isSatisfiedBy(releaseInfo.getSubtitleCategoryTag(getName(f)), forced);
+			return sameLanguage && options.isSatisfiedBy(releaseInfo.getSubtitleCategoryTag(tags), forced);
 		});
 	}
 
