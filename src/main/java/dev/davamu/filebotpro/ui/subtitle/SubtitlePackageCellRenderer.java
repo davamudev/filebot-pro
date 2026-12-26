@@ -50,7 +50,7 @@ class SubtitlePackageCellRenderer extends AbstractFancyListCellRenderer {
 				languageLabel.setText(dev.davamu.filebotpro.ui.i18n.Messages.languageName(language));
 				languageLabel.setIcon(ResourceManager.getFlagIcon(language.getCode()));
 			} else {
-				languageLabel.setText("Unkown Language");
+				languageLabel.setText(dev.davamu.filebotpro.ui.i18n.Messages.tr("Unknown language"));
 				languageLabel.setIcon(ResourceManager.getFlagIcon("undefined"));
 			}
 		}
