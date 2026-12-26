@@ -10,6 +10,7 @@ All notable changes to FileBot Pro.
 - The **Photos** preset and `--db exif` name mov and mp4 videos by the date they were recorded.
 - `{encodedDate}` works again.
 - Rename panel: movies whose title or year does not fit the file name are marked, now also with a warning sign.
+- Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
 
 ## [Unreleased]
 

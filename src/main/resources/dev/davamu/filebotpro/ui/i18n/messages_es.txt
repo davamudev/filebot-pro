@@ -2033,6 +2033,12 @@ Miniaturas de los vídeos que no tienen póster. No va incluido: se usa si está
 %d file renamed.
 %d archivo renombrado.
 
+Cancelled: %d of %d files renamed. The others are still in the list.
+Cancelado: %d de %d archivos renombrados. Los demás siguen en la lista.
+
+Cancelled: %d of %d file renamed. The others are still in the list.
+Cancelado: %d de %d archivo renombrado. Los demás siguen en la lista.
+
 %d files reverted.
 %d archivos revertidos.
 

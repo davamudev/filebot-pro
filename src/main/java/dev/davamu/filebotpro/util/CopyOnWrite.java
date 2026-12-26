@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 
 import com.sun.jna.Library;
@@ -39,7 +38,7 @@ public final class CopyOnWrite {
 			Path from = source.toPath();
 			Path to = destination.toPath();
 
-			Files.walkFileTree(from, new SimpleFileVisitor<Path>() {
+			FileTransfer.createFolder(destination, () -> Files.walkFileTree(from, new SimpleFileVisitor<Path>() {
 
 				@Override
 				public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
@@ -49,24 +48,15 @@ public final class CopyOnWrite {
 
 				@Override
 				public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-					cloneOrCopyFile(file, to.resolve(from.relativize(file)));
+					FileTransfer.clone(file, to.resolve(from.relativize(file)));
 					return FileVisitResult.CONTINUE;
 				}
-			});
+			}));
 			return destination;
 		}
 
-		cloneOrCopyFile(source.toPath(), destination.toPath());
+		FileTransfer.clone(source.toPath(), destination.toPath());
 		return destination;
-	}
-
-	private static void cloneOrCopyFile(Path source, Path destination) throws IOException {
-		try {
-			cloneFile(source, destination);
-		} catch (FileSystemException e) {
-			debug.fine(cause("Copy-on-write clone not supported", e));
-			Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
-		}
 	}
 
 	/**
