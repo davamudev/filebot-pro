@@ -28,6 +28,7 @@ All notable changes to FileBot Pro.
 - `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
 - `fn:amc` no longer stops with an error when the label of the download client says what it is (`ut_label`).
 - `fn:watcher` passes the `--def` settings of `--apply` on.
+- Moving a folder to another drive never deletes files that were added or changed in the meantime.
 
 ## [Unreleased]
 

@@ -5,12 +5,9 @@ import static dev.davamu.filebotpro.Logging.*;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.FileSystemException;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
 
 import com.sun.jna.Library;
 import com.sun.jna.Native;
@@ -35,23 +32,7 @@ public final class CopyOnWrite {
 		destination = FileUtilities.resolveDestination(source, destination);
 
 		if (source.isDirectory()) {
-			Path from = source.toPath();
-			Path to = destination.toPath();
-
-			FileTransfer.createFolder(destination, () -> Files.walkFileTree(from, new SimpleFileVisitor<Path>() {
-
-				@Override
-				public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-					Files.createDirectories(to.resolve(from.relativize(dir)));
-					return FileVisitResult.CONTINUE;
-				}
-
-				@Override
-				public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-					FileTransfer.clone(file, to.resolve(from.relativize(file)));
-					return FileVisitResult.CONTINUE;
-				}
-			}));
+			FileTransfer.cloneFolder(source, destination);
 			return destination;
 		}
 
