@@ -617,7 +617,7 @@ public class OpenSubtitlesClient implements SubtitleProvider, VideoHashSubtitleS
 	}
 
 	public Cache getCache(String section) {
-		return Cache.getCache(getName() + "_v2_" + section, CacheType.Daily);
+		return Cache.getCache(getName() + "_v3_" + section, CacheType.Daily);
 	}
 
 	protected TypedCache<List<SubtitleSearchResult>> getSearchCache(String method) {

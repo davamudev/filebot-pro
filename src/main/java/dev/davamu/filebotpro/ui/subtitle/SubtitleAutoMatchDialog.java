@@ -664,7 +664,9 @@ class SubtitleAutoMatchDialog extends JDialog {
 		}
 
 		public String getText() {
-			return formatSubtitle(descriptor.getName(), getLanguageName(), getType());
+			String name = formatSubtitle(descriptor.getName(), getLanguageName(), getType());
+			String tag = SubtitlePackage.getTagLabel(descriptor);
+			return tag.isEmpty() ? name : "[" + tag + "] " + name;
 		}
 
 		public Icon getIcon() {

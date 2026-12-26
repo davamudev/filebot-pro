@@ -1263,7 +1263,8 @@ public class CmdlineOperations implements CmdlineInterface {
 
 	private File downloadSubtitle(Datasource service, SubtitleDescriptor descriptor, File movieFile, SubtitleFormat outputFormat, Charset outputEncoding, SubtitleNaming naming) throws Exception {
 		// fetch subtitle archive
-		log.config(format("Fetching [%s] subtitles [%s] from [%s]", descriptor.getLanguageName(), descriptor.getPath(), service.getName()));
+		String tag = descriptor.isForced() ? "forced " : descriptor.isHearingImpaired() ? "SDH " : "";
+		log.config(format("Fetching [%s] %ssubtitles [%s] from [%s]", descriptor.getLanguageName(), tag, descriptor.getPath(), service.getName()));
 		MemoryFile subtitleFile = fetchSubtitle(descriptor);
 
 		// subtitle filename is based on movie filename

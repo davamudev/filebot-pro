@@ -47,6 +47,23 @@ Without an account you can download 5 subtitles per day. **Login** signs in with
 To download subtitles every time you rename, tick **Download subtitles** in the
 [Rename Options](/tools/rename/) of the Rename panel.
 
+## Forced subtitles and SDH
+
+Subtitles that only translate the parts in a foreign language are marked **Forced**, and those that also describe the
+sounds for the hearing impaired are marked **SDH**, as far as OpenSubtitles knows. Type one of these words in **Filter** to
+see only those.
+
+Saved next to a video, their names say so:
+
+| Subtitle | Name |
+| --- | --- |
+| Full | `Avatar (2009).eng.srt` |
+| Forced | `Avatar (2009).eng.forced.srt` |
+| For the hearing impaired | `Avatar (2009).eng.SDH.srt` |
+
+Plex, Jellyfin and Emby read both tags. Kodi reads `forced`. The naming schemes `{plex}`, `{jellyfin}`, `{emby}` and
+`{kodi}`, and [`{subt}`](/formats/bindings/#release-information) in your own formats, keep them when you rename.
+
 For Chinese subtitles it also searches Shooter (射手网), which needs no key.
 
 :::note

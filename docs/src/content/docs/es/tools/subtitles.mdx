@@ -47,6 +47,24 @@ Sin cuenta puedes descargar 5 subtítulos al día. **Iniciar sesión** inicia se
 Para descargar subtítulos cada vez que renombres, marca **Descargar subtítulos** en las
 [Opciones de renombrado](/es/tools/rename/) del panel Renombrar.
 
+## Subtítulos forzados y para sordos
+
+Los subtítulos que solo traducen las partes en otro idioma llevan la marca **Forzado**, y los que además describen los
+sonidos para personas sordas, **Para sordos**, según lo que indica OpenSubtitles. Escribe una de esas palabras en
+**Filtro** para ver solo esos.
+
+Al guardarlos junto a un vídeo, su nombre lo dice:
+
+| Subtítulo | Nombre |
+| --- | --- |
+| Completo | `Avatar (2009).eng.srt` |
+| Forzado | `Avatar (2009).eng.forced.srt` |
+| Para sordos | `Avatar (2009).eng.SDH.srt` |
+
+Plex, Jellyfin y Emby leen las dos etiquetas. Kodi lee `forced`. Los esquemas `{plex}`, `{jellyfin}`, `{emby}` y
+`{kodi}`, y [`{subt}`](/es/formats/bindings/#información-de-la-versión) en tus propios formatos, las conservan al
+renombrar.
+
 Para subtítulos en chino también busca en Shooter (射手网), que no necesita clave.
 
 :::note

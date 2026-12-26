@@ -421,6 +421,14 @@ public final class SubtitleUtilities {
 	}
 
 	public static String formatSubtitle(String name, String languageName, String type) {
+		return formatSubtitle(name, languageName, null, type);
+	}
+
+	/**
+	 * @param tag
+	 *            e.g. forced, or null
+	 */
+	public static String formatSubtitle(String name, String languageName, String tag, String type) {
 		StringBuilder sb = new StringBuilder(name);
 
 		if (languageName != null) {
@@ -428,6 +436,10 @@ public final class SubtitleUtilities {
 			String lang = language == null ? languageName.replaceAll("\\W", "") : language.getRegionalTag() != null ? language.getRegionalTag() : language.getISO3();
 
 			sb.append('.').append(lang);
+		}
+
+		if (tag != null) {
+			sb.append('.').append(tag);
 		}
 
 		if (type != null) {

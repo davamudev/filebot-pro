@@ -29,6 +29,7 @@ public class OpenSubtitlesSubtitleDescriptor implements SubtitleDescriptor, Seri
 	private int cdNumber;
 	private int cdCount;
 	private boolean hearingImpaired;
+	private boolean foreignPartsOnly;
 	private boolean hashMatch;
 	private int downloadCount;
 
@@ -62,6 +63,7 @@ public class OpenSubtitlesSubtitleDescriptor implements SubtitleDescriptor, Seri
 		this.cdNumber = intValue(file, "cd_number", 1);
 		this.cdCount = intValue(attributes, "nb_cd", 1);
 		this.hearingImpaired = Boolean.TRUE.equals(attributes.get("hearing_impaired"));
+		this.foreignPartsOnly = Boolean.TRUE.equals(attributes.get("foreign_parts_only"));
 		this.hashMatch = Boolean.TRUE.equals(attributes.get("moviehash_match"));
 		this.downloadCount = intValue(attributes, "download_count", 0);
 
@@ -101,8 +103,14 @@ public class OpenSubtitlesSubtitleDescriptor implements SubtitleDescriptor, Seri
 		return hashMatch;
 	}
 
+	@Override
 	public boolean isHearingImpaired() {
 		return hearingImpaired;
+	}
+
+	@Override
+	public boolean isForced() {
+		return foreignPartsOnly;
 	}
 
 	public int getDownloadCount() {

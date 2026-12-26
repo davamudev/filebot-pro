@@ -42,7 +42,7 @@ public enum SubtitleNaming {
 
 		@Override
 		public String format(File video, SubtitleDescriptor subtitle, String ext) {
-			return validateFileName(SubtitleUtilities.formatSubtitle(getName(video), subtitle.getLanguageName(), ext));
+			return validateFileName(SubtitleUtilities.formatSubtitle(getName(video), subtitle.getLanguageName(), getTag(subtitle), ext));
 		}
 
 		@Override
@@ -51,7 +51,20 @@ public enum SubtitleNaming {
 		}
 	};
 
+	/** start option: false for subtitles for the hearing impaired without .SDH in their name */
+	public static final String SDH_TAG = "dev.davamu.filebotpro.subtitle.sdhTag";
+
 	public abstract String format(File video, SubtitleDescriptor subtitle, String ext);
+
+	/**
+	 * @return what media servers read in the name of the file, e.g. Movie.eng.forced.srt, or null if there is nothing special about the subtitle
+	 */
+	public static String getTag(SubtitleDescriptor subtitle) {
+		if (subtitle.isForced()) {
+			return "forced";
+		}
+		return subtitle.isHearingImpaired() && !"false".equals(System.getProperty(SDH_TAG)) ? "SDH" : null;
+	}
 
 	public static List<String> names() {
 		return stream(values()).map(Enum::name).collect(toList());

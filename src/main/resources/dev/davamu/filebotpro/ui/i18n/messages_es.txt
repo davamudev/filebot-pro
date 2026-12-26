@@ -175,6 +175,12 @@ Subtítulo
 Subtitles
 Subtítulos
 
+Forced
+Forzado
+
+SDH
+Para sordos
+
 Archive
 Archivo comprimido
 

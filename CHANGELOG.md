@@ -10,12 +10,14 @@ All notable changes to FileBot Pro.
 - `kodi=user:password@host` refreshes a Kodi that asks for a password.
 - Episodes that are not translated have their English title instead of "Episodio 3" (**Preferences** › **Matching** turns it off).
 - `{edition}` in formats: the edition of a movie, e.g. Extended or Director's Cut.
+- The Subtitles panel and the download dialog show which subtitles are forced or for the hearing impaired.
 
 ### Changed
 
 - `fn:watcher` also renames the files that are already in its folders when it starts. `--def existing=n` leaves them alone.
 - `{plex}`, `{jellyfin}`, `{emby}` and `{kodi}` keep the edition of a movie in its name (**Preferences** › **Matching**).
 - Subtitles in regional languages are named `.pt-BR`, `.es-419`, `.zh-TW`, `.zh-HK` or `.fr-CA`, as media servers expect.
+- Downloaded subtitles that are forced or for the hearing impaired are named `.forced` or `.SDH`.
 
 ### Fixed
 

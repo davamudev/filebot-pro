@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +19,8 @@ import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.web.Movie;
+import dev.davamu.filebotpro.web.OpenSubtitlesSubtitleDescriptor;
+import dev.davamu.filebotpro.web.SubtitleDescriptor;
 
 /**
  * The language and the tags in the names of subtitle files
@@ -89,6 +92,33 @@ public class SubtitleTagsTest {
 	@CsvSource({ "English, eng", "German, deu", "Portuguese (BR), pt-BR", "Spanish (LA), es-419", "Chinese (simplified), zho", "Chinese (traditional), zh-TW", "French (CA), fr-CA" })
 	public void languageOfDownloads(String name, String code) {
 		assertEquals("Movie." + code + ".srt", SubtitleUtilities.formatSubtitle("Movie", name, "srt"));
+	}
+
+	private static SubtitleDescriptor subtitle(Boolean forced, Boolean hearingImpaired) {
+		Map<String, Object> attributes = new HashMap<String, Object>();
+		attributes.put("release", "Avatar.2009.1080p");
+		attributes.put("language", "en");
+		attributes.put("foreign_parts_only", forced);
+		attributes.put("hearing_impaired", hearingImpaired);
+		return new OpenSubtitlesSubtitleDescriptor(attributes, Map.of("file_id", 1L), "English");
+	}
+
+	@Test
+	public void namesOfDownloads() {
+		File video = new File("Avatar (2009).mkv");
+		assertEquals("Avatar (2009).eng.srt", SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG.format(video, subtitle(null, null), "srt"));
+		assertEquals("Avatar (2009).eng.srt", SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG.format(video, subtitle(false, false), "srt"));
+		assertEquals("Avatar (2009).eng.forced.srt", SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG.format(video, subtitle(true, false), "srt"));
+		assertEquals("Avatar (2009).eng.forced.srt", SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG.format(video, subtitle(true, true), "srt"));
+		assertEquals("Avatar (2009).eng.SDH.srt", SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG.format(video, subtitle(false, true), "srt"));
+		assertEquals("Avatar (2009).srt", SubtitleNaming.MATCH_VIDEO.format(video, subtitle(true, true), "srt"));
+
+		System.setProperty(SubtitleNaming.SDH_TAG, "false");
+		try {
+			assertEquals("Avatar (2009).eng.srt", SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG.format(video, subtitle(false, true), "srt"));
+		} finally {
+			System.clearProperty(SubtitleNaming.SDH_TAG);
+		}
 	}
 
 	@Test

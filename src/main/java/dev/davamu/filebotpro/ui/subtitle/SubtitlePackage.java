@@ -2,6 +2,7 @@ package dev.davamu.filebotpro.ui.subtitle;
 
 import static java.util.Collections.*;
 import static dev.davamu.filebotpro.MediaTypes.*;
+import static dev.davamu.filebotpro.subtitle.SubtitleUtilities.*;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -15,6 +16,8 @@ import javax.swing.SwingWorker;
 import javax.swing.event.SwingPropertyChangeSupport;
 
 import dev.davamu.filebotpro.Language;
+import dev.davamu.filebotpro.subtitle.SubtitleNaming;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.util.FileUtilities;
 import dev.davamu.filebotpro.vfs.ArchiveType;
 import dev.davamu.filebotpro.vfs.MemoryFile;
@@ -65,6 +68,24 @@ public class SubtitlePackage {
 
 	public String getType() {
 		return subtitle.getType();
+	}
+
+	/**
+	 * @return what is special about the subtitle in the language of the user, e.g. Forced, or an empty text
+	 */
+	public String getTagLabel() {
+		return getTagLabel(subtitle);
+	}
+
+	static String getTagLabel(SubtitleDescriptor subtitle) {
+		List<String> tags = new ArrayList<String>();
+		if (subtitle.isForced()) {
+			tags.add(Messages.tr("Forced"));
+		}
+		if (subtitle.isHearingImpaired()) {
+			tags.add(Messages.tr("SDH"));
+		}
+		return String.join(" · ", tags);
 	}
 
 	public Download getDownload() {
@@ -141,7 +162,8 @@ public class SubtitlePackage {
 
 			if (archiveType == ArchiveType.UNKOWN) {
 				// cannot extract files from archive
-				return singletonList(new MemoryFile(subtitle.getPath(), data));
+				String tag = SubtitleNaming.getTag(subtitle);
+				return singletonList(new MemoryFile(tag == null ? subtitle.getPath() : formatSubtitle(subtitle.getName(), subtitle.getLanguageName(), tag, subtitle.getType()), data));
 			}
 
 			// extract contents of the archive

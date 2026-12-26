@@ -20,6 +20,7 @@ class SubtitlePackageCellRenderer extends AbstractFancyListCellRenderer {
 
 	private final JLabel titleLabel = new JLabel();
 	private final JLabel languageLabel = new JLabel();
+	private final JLabel tagLabel = new JLabel();
 
 	public SubtitlePackageCellRenderer() {
 		super(new Insets(5, 5, 5, 5));
@@ -28,6 +29,7 @@ class SubtitlePackageCellRenderer extends AbstractFancyListCellRenderer {
 		setLayout(new MigLayout("fill, nogrid, insets 0"));
 
 		add(languageLabel, "hidemode 3, w 85px!");
+		add(tagLabel, "hidemode 3, shrink 0"); // before the title, because long titles are cut off
 		add(titleLabel);
 
 		setBorder(new CompoundBorder(new DashedSeparator(2, 4, getColor(0xEEEEEE), getPanelBackground()), getBorder()));
@@ -52,6 +54,11 @@ class SubtitlePackageCellRenderer extends AbstractFancyListCellRenderer {
 				languageLabel.setIcon(ResourceManager.getFlagIcon("undefined"));
 			}
 		}
+
+		String tag = subtitle.getTagLabel();
+		tagLabel.setText(tag);
+		tagLabel.setVisible(!tag.isEmpty());
+		tagLabel.setForeground(isSelected ? list.getSelectionForeground() : getSecondaryForeground());
 
 		titleLabel.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
 		languageLabel.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
