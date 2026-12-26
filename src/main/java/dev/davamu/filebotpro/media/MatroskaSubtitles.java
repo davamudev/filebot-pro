@@ -72,7 +72,7 @@ public final class MatroskaSubtitles {
 		 */
 		public String getLanguageCode() {
 			Language l = language == null ? null : Language.findLanguage(language);
-			return l == null ? null : l.getISO3();
+			return l == null ? null : l.getRegionalTag() != null ? l.getRegionalTag() : l.getISO3();
 		}
 
 		public boolean isLanguage(String code) {

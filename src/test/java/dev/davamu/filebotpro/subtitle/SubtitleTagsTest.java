@@ -85,10 +85,27 @@ public class SubtitleTagsTest {
 		}
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "English, eng", "German, deu", "Portuguese (BR), pt-BR", "Spanish (LA), es-419", "Chinese (simplified), zho", "Chinese (traditional), zh-TW", "French (CA), fr-CA" })
+	public void languageOfDownloads(String name, String code) {
+		assertEquals("Movie." + code + ".srt", SubtitleUtilities.formatSubtitle("Movie", name, "srt"));
+	}
+
+	@Test
+	public void languageOfTheUser() {
+		assertEquals("mx", Language.findLanguage("es-419").getCode());
+		assertEquals("pb", Language.findLanguage("pt-br").getCode());
+		assertEquals("en", Language.findLanguage("eng").getCode());
+	}
+
 	@Test
 	public void newNamesKeepTheTags(@TempDir Path folder) throws Exception {
 		File file = Files.createFile(folder.resolve("Avatar.2009.eng.sdh.forced.srt")).toFile();
 		assertEquals("Avatar.eng.SDH.forced", new ExpressionFormat("{n}{subt}").format(new MediaBindingBean(new Movie("Avatar", 2009), file, Map.of())));
+
+		// codes that only this application knows
+		File regional = Files.createFile(folder.resolve("Avatar.2009.mxn.forced.srt")).toFile();
+		assertEquals("Avatar.es-419.forced", new ExpressionFormat("{n}{subt}").format(new MediaBindingBean(new Movie("Avatar", 2009), regional, Map.of())));
 	}
 
 	@Test

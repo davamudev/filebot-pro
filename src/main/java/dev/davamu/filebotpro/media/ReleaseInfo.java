@@ -723,8 +723,6 @@ public class ReleaseInfo {
 		return values.stream().map((s) -> Pattern.quote(s)).toArray(String[]::new);
 	}
 
-	private static final Map<String, String> REGIONAL_TAGS = Map.of("en-GB", "en", "es-419", "mx", "pt-BR", "pb", "zh-Hans", "zh", "zh-Hant", "tw", "zh-HK", "hk", "fr-CA", "qc");
-
 	private Map<String, Locale> defaultLanguageMap;
 
 	public Map<String, Locale> getDefaultLanguageMap() {
@@ -791,16 +789,16 @@ public class ReleaseInfo {
 		// codes and tags (e.g. pt-BR) of all languages of the application, because some of them are regional and have no ISO 639 code
 		for (Language language : Language.availableLanguages()) {
 			Locale locale = new Locale(language.getISO3());
-			for (String code : new String[] { language.getISO3(), language.getISO3B(), language.getTag() }) {
-				languageMap.putIfAbsent(code, locale);
-				languageMap.putIfAbsent(code.replace('-', '_'), locale);
+			for (String code : new String[] { language.getISO3(), language.getISO3B(), language.getTag(), language.getRegionalTag() }) {
+				if (code != null) {
+					languageMap.putIfAbsent(code, locale);
+					languageMap.putIfAbsent(code.replace('-', '_'), locale);
+				}
 			}
 		}
-		REGIONAL_TAGS.forEach((tag, code) -> {
-			Locale locale = new Locale(Language.getLanguage(code).getISO3());
-			languageMap.put(tag, locale);
-			languageMap.put(tag.replace('-', '_'), locale);
-		});
+		languageMap.put("en-GB", new Locale("eng"));
+		languageMap.put("zh-Hans", new Locale("zho"));
+		languageMap.put("zh-Hant", new Locale("zht"));
 
 		// remove illegal tokens
 		languageMap.remove("");

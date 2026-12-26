@@ -11,6 +11,7 @@ import java.io.Serializable;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 import java.util.stream.Stream;
@@ -60,6 +61,13 @@ public class Language implements Serializable {
 		return tag;
 	}
 
+	/**
+	 * @return e.g. pt-BR, or null for a language that has an ISO 639 code
+	 */
+	public String getRegionalTag() {
+		return REGIONAL_TAGS.get(iso_639_1);
+	}
+
 	public String getName() {
 		return names[0];
 	}
@@ -85,7 +93,7 @@ public class Language implements Serializable {
 	}
 
 	public boolean matches(String code) {
-		return Stream.concat(Stream.of(iso_639_1, iso_639_2B, iso_639_3, tag), Stream.of(names)).anyMatch(c -> c.equalsIgnoreCase(code));
+		return Stream.concat(Stream.of(iso_639_1, iso_639_2B, iso_639_3, tag), Stream.of(names)).anyMatch(c -> c.equalsIgnoreCase(code)) || (getRegionalTag() != null && getRegionalTag().equalsIgnoreCase(code));
 	}
 
 	@Override
@@ -149,6 +157,9 @@ public class Language implements Serializable {
 
 		return codes.map(Language::getLanguage).collect(toList());
 	}
+
+	// by the code that the application has given to the language
+	private static final Map<String, String> REGIONAL_TAGS = SPACE.splitAsStream(getProperty("languages.regional")).map(s -> s.split("=", 2)).collect(toMap(s -> s[0], s -> s[1]));
 
 	private static String getProperty(String key) {
 		try {

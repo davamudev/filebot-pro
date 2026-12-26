@@ -424,12 +424,8 @@ public final class SubtitleUtilities {
 		StringBuilder sb = new StringBuilder(name);
 
 		if (languageName != null) {
-			String lang = Language.getStandardLanguageCode(languageName);
-
-			if (lang == null) {
-				// we probably won't get here, but just in case
-				lang = languageName.replaceAll("\\W", "");
-			}
+			Language language = Language.findLanguage(languageName);
+			String lang = language == null ? languageName.replaceAll("\\W", "") : language.getRegionalTag() != null ? language.getRegionalTag() : language.getISO3();
 
 			sb.append('.').append(lang);
 		}

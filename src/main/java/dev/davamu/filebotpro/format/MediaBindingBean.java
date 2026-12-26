@@ -800,7 +800,7 @@ public class MediaBindingBean {
 
 		Language language = getLanguageTag();
 		if (language != null) {
-			String tag = '.' + language.getISO3B(); // Plex only supports ISO 639-2/B language codes
+			String tag = '.' + (language.getRegionalTag() != null ? language.getRegionalTag() : language.getISO3B()); // Plex only supports ISO 639-2/B language codes
 			String category = releaseInfo.getSubtitleCategoryTag(getFileNames(getMediaFile()));
 			if (category != null) {
 				return tag + '.' + category;
