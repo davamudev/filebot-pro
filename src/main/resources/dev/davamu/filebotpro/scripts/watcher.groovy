@@ -149,7 +149,7 @@ def process(files) {
 		// post-process renamed files (e.g. --apply artwork nfo prune)
 		def features = _args.postProcessFeatures
 		if (destinationFiles && features) {
-			PostProcess.apply(destinationFiles, features)
+			PostProcess.apply(destinationFiles, features, _args.postProcessOptions)
 
 			// delete left-behind empty folders, but never the watched folder itself
 			if (features.contains(PostProcess.Feature.prune) && _args.renameAction == StandardRenameAction.MOVE) {
