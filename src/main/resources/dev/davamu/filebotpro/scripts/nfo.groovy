@@ -55,7 +55,12 @@ def fetchMovieNfo(m, f) {
 
 
 def fetchSeriesNfo(m, f) {
-	def seriesFolder = f.dir.dir
+	def seriesFolder = m.getSeriesFolder(f)
+	if (seriesFolder == null) {
+		log.finest "[SKIP] $m.seriesName has no folder of its own: $f"
+		return
+	}
+
 	def nfoFile = seriesFolder / seriesFolder.name + '.nfo'
 	if (nfoFile.exists()) {
 		log.finest "[SKIP] NFO already exists: $nfoFile"

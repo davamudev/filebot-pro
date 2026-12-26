@@ -5,10 +5,12 @@ import static java.util.Comparator.*;
 import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.WebServices.*;
 
+import java.io.File;
 import java.util.List;
 import java.util.Locale;
 
 import dev.davamu.filebotpro.web.Artwork;
+import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieInfo;
 import dev.davamu.filebotpro.web.Person;
@@ -74,6 +76,15 @@ public class MetadataMethods {
 			return preferLanguage(TheMovieDB_TV.getArtwork(self.getId(), category, getLocale(language)), language);
 		}
 		return emptyList();
+	}
+
+	/**
+	 * Folder of the series that an episode file belongs to, for its poster and its tvshow.nfo
+	 *
+	 * @return folder or null if the series has no folder of its own (e.g. episodes of several series in a download folder)
+	 */
+	public static File getSeriesFolder(Episode self, File file) throws Exception {
+		return SeriesFolder.find(self, file);
 	}
 
 	/**

@@ -9,6 +9,11 @@ def fetchMovieArtwork(movie, language, movieFolder) {
 
 
 def fetchSeriesArtwork(series, language, seriesFolder, seasonFolder, season = null) {
+	if (seriesFolder == null) {
+		log.finest "[SKIP] $series.name has no folder of its own: $seasonFolder"
+		return
+	}
+
 	if (series.database == 'TheTVDB') {
 		fetchArtwork(series, 'poster', language, seriesFolder / 'poster.jpg')
 		fetchArtwork(series, 'series', language, seriesFolder / 'series.jpg')
@@ -94,7 +99,7 @@ args.getFiles{ it.video }.each{ f ->
 			break
 		case Episode:
 			log.finest "[EPISODE] $m [$f]"
-			fetchSeriesArtwork(m.seriesInfo, m.seriesInfo.language, f.dir.dir, f.dir, m.special ? 0 : m.season)
+			fetchSeriesArtwork(m.seriesInfo, m.seriesInfo.language, m.getSeriesFolder(f), f.dir, m.special ? 0 : m.season)
 			fetchEpisodeArtwork(m, f)
 			break;
 		default:
