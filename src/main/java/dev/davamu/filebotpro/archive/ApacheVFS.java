@@ -37,7 +37,12 @@ public class ApacheVFS implements ArchiveExtractor, Closeable {
 		fsm.setFilesCache(new NullFilesCache());
 		fsm.init();
 
-		archive = fsm.createFileSystem(fsm.toFileObject(file));
+		try {
+			archive = fsm.createFileSystem(fsm.toFileObject(file));
+		} catch (Exception e) {
+			fsm.close();
+			throw e;
+		}
 	}
 
 	@Override

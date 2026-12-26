@@ -29,12 +29,18 @@ public class SevenZipNativeBindings implements ArchiveExtractor, Closeable {
 
 		openVolume = new ArchiveOpenVolumeCallback();
 
-		if (!Archive.hasMultiPartIndex(file)) {
-			// single volume archives and multi-volume rar archives
-			inArchive = SevenZipLoader.open(openVolume.getStream(file.getAbsolutePath()), openVolume);
-		} else {
-			// raw multi-volume archives
-			inArchive = SevenZipLoader.open(new net.sf.sevenzipjbinding.impl.VolumedArchiveInStream(file.getAbsolutePath(), openVolume), null);
+		try {
+			if (!Archive.hasMultiPartIndex(file)) {
+				// single volume archives and multi-volume rar archives
+				inArchive = SevenZipLoader.open(openVolume.getStream(file.getAbsolutePath()), openVolume);
+			} else {
+				// raw multi-volume archives
+				inArchive = SevenZipLoader.open(new net.sf.sevenzipjbinding.impl.VolumedArchiveInStream(file.getAbsolutePath(), openVolume), null);
+			}
+		} catch (Exception e) {
+			// Windows does not let anyone move or delete a file that is open, e.g. an archive that is damaged
+			openVolume.close();
+			throw e;
 		}
 	}
 
