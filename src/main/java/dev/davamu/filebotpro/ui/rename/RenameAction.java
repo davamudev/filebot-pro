@@ -116,6 +116,15 @@ class RenameAction extends AbstractAction {
 		subtitleLanguages = List.copyOf(languages);
 	}
 
+	/**
+	 * @param name
+	 *            action of an earlier session
+	 * @return the action, or Move if there is no such action on this system (e.g. preferences that come from another computer)
+	 */
+	static StandardRenameAction getRememberedAction(String name) {
+		return Stream.of(Preset.getSupportedActions()).filter(action -> action.name().equals(name)).findFirst().orElse(StandardRenameAction.MOVE);
+	}
+
 	public void resetValues() {
 		putValue(RENAME_ACTION, StandardRenameAction.MOVE);
 		putValue(NAME, "Rename");

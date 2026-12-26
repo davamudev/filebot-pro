@@ -18,6 +18,16 @@ import dev.davamu.filebotpro.StandardRenameAction;
 public class RenameActionTest {
 
 	@Test
+	public void rememberedAction() {
+		assertEquals(StandardRenameAction.HARDLINK, RenameAction.getRememberedAction("HARDLINK"));
+
+		// nothing is stored yet, or something that is no action to start with
+		assertEquals(StandardRenameAction.MOVE, RenameAction.getRememberedAction(null));
+		assertEquals(StandardRenameAction.MOVE, RenameAction.getRememberedAction("TEST"));
+		assertEquals(StandardRenameAction.MOVE, RenameAction.getRememberedAction("unknown"));
+	}
+
+	@Test
 	public void revertMove(@TempDir Path folder) throws Exception {
 		File original = folder.resolve("downloads/Movie.2010.mkv").toFile();
 		File renamed = write(folder.resolve("Movies/Movie (2010)/Movie (2010).mkv"), "movie");

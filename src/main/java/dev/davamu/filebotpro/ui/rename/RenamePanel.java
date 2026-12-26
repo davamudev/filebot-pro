@@ -154,6 +154,8 @@ public class RenamePanel extends JComponent {
 	private static final PreferencesEntry<String> persistentPreferredLanguage = Settings.forPackage(RenamePanel.class).entry("rename.language").defaultValue("en");
 	private static final PreferencesEntry<String> persistentPreferredEpisodeOrder = Settings.forPackage(RenamePanel.class).entry("rename.episode.order").defaultValue("Airdate");
 
+	private static final PreferencesEntry<String> persistentRenameAction = Settings.forPackage(RenamePanel.class).entry("rename.action").defaultValue(StandardRenameAction.MOVE.name());
+	private static final PreferencesEntry<String> persistentPreserveExtension = Settings.forPackage(RenamePanel.class).entry("rename.extension.preserve").defaultValue("true");
 	private static final PreferencesEntry<String> persistentPostProcess = Settings.forPackage(RenamePanel.class).entry("rename.apply").defaultValue("");
 	private static final PreferencesEntry<String> persistentDownloadSubtitles = Settings.forPackage(RenamePanel.class).entry("rename.subtitles").defaultValue("false");
 	private static final PreferencesEntry<String> persistentSubtitleLanguages = Settings.forPackage(RenamePanel.class).entry("rename.subtitles.languages").defaultValue("");
@@ -1144,6 +1146,10 @@ public class RenamePanel extends JComponent {
 	private ActionPopup createSettingsPopup() {
 		ActionPopup actionPopup = new ActionPopup("Rename Options", ResourceManager.getIcon("action.settings"));
 
+		// the options that were chosen last, also in earlier sessions
+		renameModel.setPreserveExtension(Boolean.parseBoolean(persistentPreserveExtension.getValue()));
+		new SetRenameAction(RenameAction.getRememberedAction(persistentRenameAction.getValue())).apply();
+
 		actionPopup.addDescription("Extension:");
 		actionPopup.add(new SetRenameMode(false, "Preserve", ResourceManager.getIcon("action.extension.preserve")));
 		actionPopup.add(new SetRenameMode(true, "Override", ResourceManager.getIcon("action.extension.override")));
@@ -1549,7 +1555,7 @@ public class RenamePanel extends JComponent {
 				}
 
 				if (preset.getRenameAction() != null) {
-					new SetRenameAction(preset.getRenameAction()).actionPerformed(evt);
+					new SetRenameAction(preset.getRenameAction()).apply();
 				}
 
 				super.actionPerformed(evt);
@@ -1573,6 +1579,7 @@ public class RenamePanel extends JComponent {
 		@Override
 		public void actionPerformed(ActionEvent evt) {
 			renameModel.setPreserveExtension(!activate);
+			persistentPreserveExtension.setValue(Boolean.toString(!activate));
 
 			// display changed state
 			filesList.repaint();
@@ -1590,6 +1597,18 @@ public class RenamePanel extends JComponent {
 
 		@Override
 		public void actionPerformed(ActionEvent evt) {
+			apply();
+
+			// the next session starts with an action that renames files
+			if (action != StandardRenameAction.TEST) {
+				persistentRenameAction.setValue(action.name());
+			}
+		}
+
+		/**
+		 * Use the action without remembering it, e.g. the action of a preset
+		 */
+		public void apply() {
 			if (action == StandardRenameAction.MOVE) {
 				renameAction.resetValues();
 			} else {
