@@ -10,6 +10,8 @@ import java.awt.geom.Ellipse2D;
 
 import javax.swing.Icon;
 
+import com.formdev.flatlaf.util.UIScale;
+
 public class RoundDecoration implements Icon {
 
 	private Icon icon;
@@ -22,8 +24,8 @@ public class RoundDecoration implements Icon {
 
 	public RoundDecoration(Icon icon, int width, int height, Color fill, Color draw) {
 		this.icon = icon;
-		this.width = width;
-		this.height = height;
+		this.width = UIScale.scale(width);
+		this.height = UIScale.scale(height);
 		this.fill = fill;
 		this.draw = draw;
 	}

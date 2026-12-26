@@ -94,7 +94,7 @@ public final class ThumbnailServices {
 			if (bytes.length > 0) {
 				try {
 					BufferedImage thumbnail = square(read(bytes, SIZE * variant.scaleFactor), SIZE * variant.scaleFactor);
-					icons.put(key, new ImageIcon(getMultiResolutionImage(thumbnail, variant.scaleFactor)));
+					icons.put(key, scale(new ImageIcon(getMultiResolutionImage(thumbnail, variant.scaleFactor))));
 				} catch (Exception e) {
 					debug.log(Level.SEVERE, e, e::toString);
 				}
@@ -135,7 +135,7 @@ public final class ThumbnailServices {
 		g.drawImage(source, 0, 0, width, size, null);
 		g.dispose();
 
-		return new ImageIcon(getMultiResolutionImage(poster, variant.scaleFactor));
+		return scale(new ImageIcon(getMultiResolutionImage(poster, variant.scaleFactor)));
 	}
 
 	/**

@@ -62,6 +62,8 @@ import javax.swing.border.CompoundBorder;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
@@ -126,8 +128,8 @@ class SubtitleAutoMatchDialog extends JDialog {
 		JTable table = new JTable(new SubtitleMappingTableModel());
 		table.setDefaultRenderer(SubtitleMapping.class, new SubtitleMappingOptionRenderer());
 
-		table.setRowHeight(24);
-		table.setIntercellSpacing(new Dimension(5, 5));
+		table.setRowHeight(UIScale.scale(24));
+		table.setIntercellSpacing(UIScale.scale(new Dimension(5, 5)));
 
 		table.setBackground(getPanelBackground());
 		table.setAutoCreateRowSorter(true);
@@ -232,7 +234,7 @@ class SubtitleAutoMatchDialog extends JDialog {
 			@Override
 			public Dimension getPreferredScrollableViewportSize() {
 				// adjust component size
-				return new Dimension(80, 50);
+				return UIScale.scale(new Dimension(80, 50));
 			}
 		};
 
@@ -413,7 +415,7 @@ class SubtitleAutoMatchDialog extends JDialog {
 
 	private static class SubtitleOptionRenderer extends DefaultListCellRenderer {
 
-		private final Border padding = createEmptyBorder(3, 3, 3, 3);
+		private final Border padding = createPadding(3, 3, 3, 3);
 		private final boolean isEditor;
 
 		public SubtitleOptionRenderer(boolean isEditor) {

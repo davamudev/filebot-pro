@@ -107,7 +107,7 @@ class RenameStatusBar extends JPanel {
 
 		JPanel search = new JPanel(new MigLayout("insets 0, novisualpadding", "", "[center]"));
 		search.setOpaque(false);
-		search.add(selected, "gapright 8px");
+		search.add(selected, "gapright 8");
 		search.add(find, "w 200!");
 
 		setLayout(new BorderLayout());

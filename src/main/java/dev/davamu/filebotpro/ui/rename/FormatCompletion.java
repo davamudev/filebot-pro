@@ -25,6 +25,8 @@ import org.fife.ui.autocomplete.Completion;
 import org.fife.ui.autocomplete.DefaultCompletionProvider;
 import org.fife.ui.autocomplete.DescWindowVisibility;
 
+import com.formdev.flatlaf.util.UIScale;
+
 /**
  * Suggestions for format expressions: the bindings inside { }, and the usual methods after a dot. They show up while typing or with Ctrl+Space.
  */
@@ -94,7 +96,7 @@ public class FormatCompletion extends DefaultCompletionProvider {
 				setText(html.append("</span></nobr></html>").toString());
 			}
 
-			setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+			setBorder(createPadding(3, 8, 3, 8));
 			return this;
 		}
 	}
@@ -151,7 +153,7 @@ public class FormatCompletion extends DefaultCompletionProvider {
 		// everything fits in the list, so there is no second window with the description
 		completion.setDescWindowVisibility(DescWindowVisibility.NEVER);
 		completion.setListCellRenderer(new SuggestionRenderer());
-		completion.setChoicesWindowSize(640, 240);
+		completion.setChoicesWindowSize(UIScale.scale(640), UIScale.scale(240));
 		completion.install(editor);
 		return completion;
 	}

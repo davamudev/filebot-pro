@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.ui;
 import java.awt.AWTEvent;
 import java.awt.Dimension;
 import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
@@ -13,6 +14,8 @@ import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.RootPaneContainer;
 import javax.swing.SwingUtilities;
+
+import com.formdev.flatlaf.util.UIScale;
 
 /**
  * Windows grow when they open if what they show does not fit, e.g. because the texts of another language are longer than the ones the window was sized for,
@@ -35,6 +38,19 @@ public final class WindowFit {
 				SwingUtilities.invokeLater(() -> fit(window));
 			}
 		}, AWTEvent.WINDOW_EVENT_MASK);
+	}
+
+	/**
+	 * @return size of a window that goes with the size of the interface, but is not made larger than the screen
+	 */
+	public static Dimension scale(int width, int height) {
+		Dimension size = UIScale.scale(new Dimension(width, height));
+		if (UIScale.getUserScaleFactor() > 1 && !GraphicsEnvironment.isHeadless()) {
+			Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+			size.width = Math.max(width, Math.min(size.width, screen.width));
+			size.height = Math.max(height, Math.min(size.height, screen.height));
+		}
+		return size;
 	}
 
 	/**

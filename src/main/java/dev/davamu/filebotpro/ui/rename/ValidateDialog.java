@@ -9,7 +9,6 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -33,6 +32,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.text.BadLocationException;
 
 import dev.davamu.filebotpro.ResourceManager;
+import dev.davamu.filebotpro.ui.WindowFit;
 import net.miginfocom.swing.MigLayout;
 
 class ValidateDialog extends JDialog {
@@ -66,7 +66,7 @@ class ValidateDialog extends JDialog {
 		installAction(c, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), cancelAction);
 
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setMinimumSize(new Dimension(365, 280));
+		setMinimumSize(WindowFit.scale(365, 280));
 		pack();
 	}
 

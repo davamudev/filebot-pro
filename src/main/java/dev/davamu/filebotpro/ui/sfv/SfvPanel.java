@@ -56,7 +56,7 @@ public class SfvPanel extends JComponent {
 		table.setTransferHandler(new DefaultTransferHandler(transferablePolicy, exportHandler));
 		Accessibility.name(table, "Checksums");
 
-		JPanel contentPane = new JPanel(new MigLayout("insets 0, nogrid, novisualpadding, fill", "", "[fill]10px[center, pref!]4px"));
+		JPanel contentPane = new JPanel(new MigLayout("insets 0, nogrid, novisualpadding, fill", "", "[fill]10[center, pref!]4"));
 		contentPane.setBorder(new TitledBorder("SFV"));
 
 		setLayout(new MigLayout("insets dialog, fill"));
@@ -64,9 +64,9 @@ public class SfvPanel extends JComponent {
 
 		contentPane.add(new JScrollPane(table), "grow, wrap");
 
-		contentPane.add(new JButton(loadAction), "gap left 15px");
+		contentPane.add(new JButton(loadAction), "gap left 15");
 		contentPane.add(new JButton(saveAction));
-		contentPane.add(new JButton(clearAction), "gap right 40px");
+		contentPane.add(new JButton(clearAction), "gap right 40");
 
 		// hash function toggle button group
 		ButtonGroup group = new ButtonGroup();
@@ -78,7 +78,7 @@ public class SfvPanel extends JComponent {
 			contentPane.add(button);
 		}
 
-		contentPane.add(new TotalProgressPanel(computationService), "gap left 35px:push, gap right 7px, hidemode 1");
+		contentPane.add(new TotalProgressPanel(computationService), "gap left 35:push, gap right 7, hidemode 1");
 
 		// cancel and restart computations whenever the hash function has been changed
 		table.getModel().addPropertyChangeListener(new PropertyChangeListener() {

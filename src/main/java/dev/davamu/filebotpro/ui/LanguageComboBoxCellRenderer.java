@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.ui;
 
 import static dev.davamu.filebotpro.ui.ThemeSupport.*;
+import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Color;
 import java.awt.Component;
@@ -17,9 +18,9 @@ import javax.swing.ListCellRenderer;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
 import javax.swing.border.CompoundBorder;
-import javax.swing.border.EmptyBorder;
 
 import com.formdev.flatlaf.ui.FlatUIUtils;
+import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.ResourceManager;
@@ -31,7 +32,7 @@ public class LanguageComboBoxCellRenderer implements ListCellRenderer {
 
 	public LanguageComboBoxCellRenderer(ListCellRenderer base) {
 		this.base = base;
-		this.padding = new CompoundBorder(new EmptyBorder(2, 2, 2, 2), ((JLabel) base).getBorder());
+		this.padding = new CompoundBorder(createPadding(2, 2, 2, 2), ((JLabel) base).getBorder());
 	}
 
 	@Override
@@ -67,7 +68,7 @@ public class LanguageComboBoxCellRenderer implements ListCellRenderer {
 
 	private static class SectionHeading implements Border {
 
-		private static final int GAP = 6;
+		private final int gap = UIScale.scale(6);
 
 		private final String text;
 		private final Font font;
@@ -81,7 +82,7 @@ public class LanguageComboBoxCellRenderer implements ListCellRenderer {
 
 		@Override
 		public Insets getBorderInsets(Component c) {
-			return new Insets(GAP + c.getFontMetrics(font).getHeight() + GAP / 2, 0, 0, 0);
+			return new Insets(gap + c.getFontMetrics(font).getHeight() + gap / 2, 0, 0, 0);
 		}
 
 		@Override
@@ -99,14 +100,14 @@ public class LanguageComboBoxCellRenderer implements ListCellRenderer {
 			g2d.fillRect(x, y, w, height);
 
 			g2d.setColor(UIManager.getColor("Separator.foreground"));
-			g2d.fillRect(x + GAP, y, w - 2 * GAP, 1);
+			g2d.fillRect(x + gap, y, w - 2 * gap, 1);
 
 			FontMetrics metrics = c.getFontMetrics(font);
 			g2d.setFont(font);
 			g2d.setColor(getSecondaryForeground());
 			// aligned with the flag icon
 			int left = ((JComponent) c).getInsets().left;
-			FlatUIUtils.drawString((JComponent) c, g2d, dev.davamu.filebotpro.ui.i18n.Messages.tr(text), x + left, y + GAP + metrics.getAscent());
+			FlatUIUtils.drawString((JComponent) c, g2d, dev.davamu.filebotpro.ui.i18n.Messages.tr(text), x + left, y + gap + metrics.getAscent());
 			g2d.dispose();
 		}
 	}

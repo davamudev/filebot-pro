@@ -10,7 +10,6 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.Dialog.ModalExclusionType;
-import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
@@ -82,8 +81,8 @@ public class MainFrame extends JFrame {
 			navigation.setSelectedIndex(0);
 		}
 
-		setSize(1100, 680);
-		setMinimumSize(new Dimension(900, 420));
+		setSize(WindowFit.scale(1100, 680));
+		setMinimumSize(WindowFit.scale(900, 420));
 
 		// KEYBOARD SHORTCUTS
 		installAction(getRootPane(), getKeyStroke(VK_DELETE, CTRL_DOWN_MASK | SHIFT_DOWN_MASK), newAction("Clear Cache", evt -> {

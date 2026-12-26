@@ -12,6 +12,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableColumn;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.util.ui.EmptyState;
 import dev.davamu.filebotpro.util.ui.SwingUI.DragDropRowTableUI;
 
@@ -89,11 +91,11 @@ class ChecksumTable extends JTable {
 			TableColumn column = getColumnModel().getColumn(i);
 
 			if (i == 0) {
-				column.setPreferredWidth(45);
+				column.setPreferredWidth(UIScale.scale(45));
 			} else if (i == 1) {
-				column.setPreferredWidth(400);
+				column.setPreferredWidth(UIScale.scale(400));
 			} else if (i >= 2) {
-				column.setPreferredWidth(150);
+				column.setPreferredWidth(UIScale.scale(150));
 			}
 		}
 	}

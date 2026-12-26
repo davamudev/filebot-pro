@@ -70,7 +70,7 @@ public class MessageNotification extends NotificationWindow {
 
 			JPanel shadow = new ShadowPane();
 			shadow.setLayout(new BorderLayout());
-			shadow.setBorder(BorderFactory.createEmptyBorder(SHADOW / 2, SHADOW, SHADOW + SHADOW / 2, SHADOW));
+			shadow.setBorder(createPadding(SHADOW / 2, SHADOW, SHADOW + SHADOW / 2, SHADOW));
 			shadow.add(card);
 			setContentPane(shadow);
 		} else {

@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.ui.rename;
 
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -11,7 +12,6 @@ import java.util.regex.Pattern;
 
 import javax.swing.JList;
 import javax.swing.JTextField;
-import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.BadLocationException;
@@ -36,7 +36,7 @@ class HighlightListCellRenderer extends AbstractFancyListCellRenderer {
 
 		// pad the cell from inside the text component,
 		// so the HighlightPainter may paint in this space as well
-		textComponent.setBorder(new EmptyBorder(padding, padding, padding, padding));
+		textComponent.setBorder(createPadding(padding, padding, padding, padding));
 
 		// make text component transparent, should work for all LAFs (setOpaque(false) may not, e.g. Nimbus)
 		textComponent.setBackground(SwingUI.TRANSLUCENT);

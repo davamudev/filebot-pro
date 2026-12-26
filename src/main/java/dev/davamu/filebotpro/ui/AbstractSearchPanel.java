@@ -5,7 +5,6 @@ import static javax.swing.ScrollPaneConstants.*;
 import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
-import java.awt.Dimension;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -43,7 +42,7 @@ import net.miginfocom.swing.MigLayout;
 
 public abstract class AbstractSearchPanel<S, E> extends JComponent {
 
-	protected final JPanel tabbedPaneGroup = new JPanel(new MigLayout("nogrid, fill, insets 0", "align center", "[fill]8px[pref!]4px"));
+	protected final JPanel tabbedPaneGroup = new JPanel(new MigLayout("nogrid, fill, insets 0", "align center", "[fill]8[pref!]4"));
 
 	protected final JTabbedPane tabbedPane = new JTabbedPane();
 
@@ -69,12 +68,12 @@ public abstract class AbstractSearchPanel<S, E> extends JComponent {
 
 		tabbedPaneGroup.setBorder(createTitledBorder("Search Results"));
 		tabbedPaneGroup.add(tabbedPane, "grow, wrap");
-		setLayout(new MigLayout("nogrid, novisualpadding, fill, insets 10px 10px 15px 10px", "align 45%", "[center, pref!]10px[fill]"));
+		setLayout(new MigLayout("nogrid, novisualpadding, fill, insets 10 10 15 10", "align 45%", "[center, pref!]10[fill]"));
 
 		Accessibility.name(searchTextField.getEditor(), "Search");
 		Accessibility.name(searchTextField.getSelectButton(), "Source");
-		add(searchTextField, "gap 0px:push");
-		add(new JButton(searchAction), "gap 16px, gap after 0px:push, h 2+pref!, id search, sgy button");
+		add(searchTextField, "gap 0:push");
+		add(new JButton(searchAction), "gap 16, gap after 0:push, h 2+pref!, id search, sgy button");
 		add(tabbedPaneGroup, "newline, grow");
 
 		searchTextField.getEditor().setAction(searchAction);
@@ -374,7 +373,7 @@ public abstract class AbstractSearchPanel<S, E> extends JComponent {
 		protected void configureSelectDialog(SelectDialog<SearchResult> selectDialog) {
 			setOffsetLocation(selectDialog);
 			selectDialog.setIconImage(getImage(getIcon()));
-			selectDialog.setMinimumSize(new Dimension(250, 150));
+			selectDialog.setMinimumSize(WindowFit.scale(250, 150));
 			selectDialog.pack();
 		}
 

@@ -58,6 +58,8 @@ import javax.swing.table.DefaultTableModel;
 import com.sun.jna.platform.win32.Ole32;
 import com.sun.jna.platform.win32.WinNT.HRESULT;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
@@ -76,6 +78,7 @@ import dev.davamu.filebotpro.platform.windows.SessionEndHandler;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor.ProgressWorker;
 
@@ -352,11 +355,11 @@ class RenameAction extends AbstractAction {
 		table.setDefaultRenderer(Object.class, new PathRenderer());
 
 		JScrollPane scrollPane = new JScrollPane(table);
-		scrollPane.setPreferredSize(new Dimension(900, Math.min(420, 60 + rows.size() * table.getRowHeight())));
+		scrollPane.setPreferredSize(new Dimension(WindowFit.scale(900, 420).width, Math.min(UIScale.scale(420), UIScale.scale(60) + rows.size() * table.getRowHeight())));
 
 		String message = String.format("%d of %d %s would be renamed. Nothing has been changed.", rows.size(), renameMap.size(), renameMap.size() == 1 ? "file" : "files");
 		// the table takes the space if the window is made larger
-		JPanel content = new JPanel(new BorderLayout(0, 8));
+		JPanel content = new JPanel(new BorderLayout(0, UIScale.scale(8)));
 		content.add(new JLabel(message), BorderLayout.NORTH);
 		content.add(scrollPane, BorderLayout.CENTER);
 

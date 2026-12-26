@@ -270,7 +270,7 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 		// show selection dialog on EDT
 		Callable<SearchResult> showSelectDialog = () -> {
 			JLabel header = new JLabel(getQueryInputMessage("Failed to identify some of the following files:", null, getFilesForQuery(files, query)));
-			header.setBorder(createCompoundBorder(createTitledBorder(""), createEmptyBorder(3, 3, 3, 3)));
+			header.setBorder(createCompoundBorder(createTitledBorder(""), createPadding(3, 3, 3, 3)));
 
 			// multiple results have been found, user must select one
 			SelectDialog<SearchResult> selectDialog = new SelectDialog<SearchResult>(parent, options, thumbnail, true, false, header.getText().isEmpty() ? null : header);

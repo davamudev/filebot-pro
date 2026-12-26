@@ -8,6 +8,8 @@ import java.awt.Graphics;
 
 import javax.swing.Icon;
 
+import com.formdev.flatlaf.util.UIScale;
+
 public class BlankThumbnail implements Icon {
 
 	public static final BlankThumbnail BLANK_POSTER = new BlankThumbnail(48, 48, getBlankBackgroundColor(), getPanelSelectionBorderColor(), 0.68f, 1f);
@@ -22,8 +24,8 @@ public class BlankThumbnail implements Icon {
 	private float squeezeY;
 
 	public BlankThumbnail(int width, int height, Color fill, Color draw, float squeezeX, float squeezeY) {
-		this.width = width;
-		this.height = height;
+		this.width = UIScale.scale(width);
+		this.height = UIScale.scale(height);
 		this.fill = fill;
 		this.draw = draw;
 		this.squeezeX = squeezeX;

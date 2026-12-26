@@ -24,6 +24,8 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.UIManager;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.theme.Accent;
@@ -117,6 +119,7 @@ class AccentPicker extends JPanel {
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 			g2.translate(x, y);
+			UIScale.scaleGraphics(g2);
 
 			if (color != null) {
 				g2.setColor(color);
@@ -149,12 +152,12 @@ class AccentPicker extends JPanel {
 
 		@Override
 		public int getIconWidth() {
-			return SIZE;
+			return UIScale.scale(SIZE);
 		}
 
 		@Override
 		public int getIconHeight() {
-			return SIZE;
+			return UIScale.scale(SIZE);
 		}
 	}
 }

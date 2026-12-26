@@ -61,14 +61,14 @@ public abstract class AbstractFancyListCellRenderer extends JPanel implements Li
 		Border border = null;
 
 		if (padding != null)
-			border = new EmptyBorder(padding);
+			border = new EmptyBorder(UIScale.scale(padding));
 
 		if (borderColor != null)
 			border = new CompoundBorder(new LineBorder(borderColor, 1), border);
 
 		if (margin != null) {
-			this.margin = margin;
-			border = new CompoundBorder(new EmptyBorder(margin), border);
+			this.margin = UIScale.scale(margin);
+			border = new CompoundBorder(new EmptyBorder(this.margin), border);
 		} else {
 			this.margin = new Insets(0, 0, 0, 0);
 		}

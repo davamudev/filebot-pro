@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.ui;
 import static javax.swing.BorderFactory.*;
 import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.ui.ThemeSupport.*;
+import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Color;
 import java.awt.Component;
@@ -59,7 +60,7 @@ public class SelectButtonTextField<T> extends JComponent {
 
 		setLayout(new MigLayout("fill, nogrid, novisualpadding"));
 		add(selectButton, "w pref!, sizegroupy editor");
-		add(editor, "gap 4, w 220px!, sizegroupy editor");
+		add(editor, "gap 4, w 220!, sizegroupy editor");
 
 		editor.setPrototypeDisplayValue("X");
 		editor.setRenderer(new CompletionCellRenderer());
@@ -175,7 +176,7 @@ public class SelectButtonTextField<T> extends JComponent {
 			editor.setEnabled(comboBox.isEnabled());
 			editor.setFocusable(comboBox.isFocusable());
 			editor.setFont(comboBox.getFont());
-			editor.setBorder(createEmptyBorder(0, 3, 0, 3));
+			editor.setBorder(createPadding(0, 3, 0, 3));
 
 			// let the combo box paint the rounded background, the square editor background would hide the rounded corners of the border
 			editor.setOpaque(false);

@@ -428,7 +428,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 		Callable<Movie> showSelectDialog = () -> {
 			String query = fileQuery.length() >= 2 || folderQuery.length() <= 2 ? fileQuery : folderQuery;
 			JLabel header = new JLabel(getQueryInputMessage("Failed to identify some of the following files:", null, movieFile));
-			header.setBorder(createCompoundBorder(createTitledBorder(""), createEmptyBorder(3, 3, 3, 3)));
+			header.setBorder(createCompoundBorder(createTitledBorder(""), createPadding(3, 3, 3, 3)));
 
 			// multiple results have been found, user must select one
 			SelectDialog<Movie> selectDialog = new SelectDialog<Movie>(parent, options, thumbnail, true, false, header);

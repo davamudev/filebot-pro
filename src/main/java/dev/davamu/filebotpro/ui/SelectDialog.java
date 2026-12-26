@@ -6,7 +6,6 @@ import static dev.davamu.filebotpro.ui.ThemeSupport.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -39,6 +38,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.BasicCheckBoxUI;
+
+import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.util.ui.DefaultFancyListCellRenderer;
@@ -147,11 +148,11 @@ public class SelectDialog<T> extends JDialog {
 		if (header != null) {
 			// what the selection is for (e.g. a file name) is data
 			header.putClientProperty(dev.davamu.filebotpro.ui.i18n.Translator.KEEP, dev.davamu.filebotpro.ui.i18n.Translator.ALL);
-			c.add(header, "wmin 150px, hmin pref, growx, wrap");
+			c.add(header, "wmin 150, hmin pref, growx, wrap");
 		}
-		c.add(messageLabel, "wmin 150px, hmin pref, growx, wrap");
-		c.add(searchField, "wmin 150px, hmin pref, growx, wrap 1.5mm");
-		c.add(new JScrollPane(list), "wmin 150px, hmin 150px, grow, wrap 2mm");
+		c.add(messageLabel, "wmin 150, hmin pref, growx, wrap");
+		c.add(searchField, "wmin 150, hmin pref, growx, wrap 1.5mm");
+		c.add(new JScrollPane(list), "wmin 150, hmin 150, grow, wrap 2mm");
 
 		c.add(accent(new JButton(selectAction)), "align center, id select");
 		c.add(new JButton(cancelAction), "gap unrel, id cancel");
@@ -163,7 +164,7 @@ public class SelectDialog<T> extends JDialog {
 		}
 
 		// set default size and location
-		setMinimumSize(new Dimension(400, 330));
+		setMinimumSize(WindowFit.scale(400, 330));
 
 		// focus search field on open
 		addWindowListener(new WindowAdapter() {
@@ -331,7 +332,7 @@ public class SelectDialog<T> extends JDialog {
 
 	private StringBuilder appendTooltipParagraph(StringBuilder html, String label, Object value) {
 		if (value != null) {
-			html.append("<p style='width:250px; margin:3px'><b>").append(label).append(":</b> ").append(escapeHTML(value.toString())).append("</p>");
+			html.append("<p style='width:" + UIScale.scale(250) + "px; margin:3px'><b>").append(label).append(":</b> ").append(escapeHTML(value.toString())).append("</p>");
 		}
 		return html;
 	}

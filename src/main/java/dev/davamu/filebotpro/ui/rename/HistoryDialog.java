@@ -69,6 +69,8 @@ import javax.swing.table.DefaultTableColumnModel;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.History.Element;
 import dev.davamu.filebotpro.History.Sequence;
@@ -76,6 +78,7 @@ import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.transfer.FileExportHandler;
 import dev.davamu.filebotpro.ui.transfer.FileTransferablePolicy;
 import dev.davamu.filebotpro.ui.transfer.LoadAction;
@@ -114,10 +117,10 @@ class HistoryDialog extends JDialog {
 		header.add(title, "wrap");
 		header.add(infoLabel, "gap indent*2, wrap");
 
-		JPanel content = new JPanel(new MigLayout("fill, insets dialog, nogrid, novisualpadding", "", "[pref!][150px:pref:200px][200px:pref:max, grow][pref!]"));
+		JPanel content = new JPanel(new MigLayout("fill, insets dialog, nogrid, novisualpadding", "", "[pref!][150:pref:200][200:pref:max, grow][pref!]"));
 
 		content.add(new JLabel("Filter:"), "gap indent:push");
-		content.add(filterEditor, "wmin 120px, gap rel");
+		content.add(filterEditor, "wmin 120, gap rel");
 		content.add(createImageButton(clearFilterAction), "w pref!, h pref!, gap right indent, wrap");
 
 		content.add(createScrollPaneGroup("Sequences", sequenceTable), "growx, wrap paragraph");
@@ -125,7 +128,7 @@ class HistoryDialog extends JDialog {
 
 		Action importAction = new LoadAction("Import", ResourceManager.getIcon("action.load"), this::getTransferablePolicy);
 
-		content.add(new JButton(importAction), "wmin button, hmin 25px, gap indent, sg button");
+		content.add(new JButton(importAction), "wmin button, hmin 25, gap indent, sg button");
 		content.add(new JButton(new SaveAction("Export", ResourceManager.getIcon("action.save"), exportHandler)), "gap rel, sg button");
 		content.add(new JButton(new RevertCurrentSelectionAction()), "gap left unrel:push, sgy button");
 		content.add(new JButton(closeAction), "gap left unrel, gap right indent, sg button");
@@ -231,7 +234,7 @@ class HistoryDialog extends JDialog {
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 		setLocationByPlatform(true);
 		setResizable(true);
-		setSize(580, 640);
+		setSize(WindowFit.scale(580, 640));
 	}
 
 	public void setModel(History history) {
@@ -295,7 +298,7 @@ class HistoryDialog extends JDialog {
 
 		// decrease column width for the row number columns
 		DefaultTableColumnModel m = ((DefaultTableColumnModel) table.getColumnModel());
-		m.getColumn(0).setMaxWidth(50);
+		m.getColumn(0).setMaxWidth(UIScale.scale(50));
 
 		return table;
 	}
@@ -472,7 +475,7 @@ class HistoryDialog extends JDialog {
 						@Override
 						public Dimension getPreferredScrollableViewportSize() {
 							// adjust component size
-							return new Dimension(80, 80);
+							return UIScale.scale(new Dimension(80, 80));
 						}
 					};
 

@@ -18,6 +18,8 @@ import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.RTextScrollPane;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
 import dev.davamu.filebotpro.util.ui.LazyDocumentListener;
 
@@ -84,7 +86,7 @@ public class FormatExpressionTextArea extends RSyntaxTextArea {
 		}
 
 		Font monospaced = UIManager.getFont("monospaced.font");
-		setFont(monospaced != null ? monospaced.deriveFont(PLAIN, 14f) : new Font(MONOSPACED, PLAIN, 14));
+		setFont(monospaced != null ? monospaced.deriveFont(PLAIN, UIScale.scale(14f)) : new Font(MONOSPACED, PLAIN, UIScale.scale(14)));
 	}
 
 	protected InputStream openTheme() {

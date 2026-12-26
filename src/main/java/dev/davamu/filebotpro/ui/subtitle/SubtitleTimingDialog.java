@@ -4,7 +4,6 @@ import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
@@ -37,12 +36,15 @@ import javax.swing.UIManager;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.subtitle.SubtitleElement;
 import dev.davamu.filebotpro.subtitle.SubtitleTiming;
 import dev.davamu.filebotpro.subtitle.SubtitleTiming.Change;
 import dev.davamu.filebotpro.ui.Accessibility;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.i18n.Translator;
 import dev.davamu.filebotpro.util.PreferencesMap.PreferencesEntry;
@@ -110,9 +112,9 @@ public class SubtitleTimingDialog extends JDialog {
 		table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
 		int[] widths = { 50, 90, 90, 90, 90, 420 };
 		for (int i = 0; i < widths.length; i++) {
-			table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+			table.getColumnModel().getColumn(i).setPreferredWidth(UIScale.scale(widths[i]));
 			if (i < 5) {
-				table.getColumnModel().getColumn(i).setMaxWidth(widths[i] + 40);
+				table.getColumnModel().getColumn(i).setMaxWidth(UIScale.scale(widths[i] + 40));
 			}
 		}
 		Accessibility.name(table, "Lines");
@@ -149,9 +151,9 @@ public class SubtitleTimingDialog extends JDialog {
 		load();
 
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setMinimumSize(new Dimension(680, 440));
+		setMinimumSize(WindowFit.scale(680, 440));
 		pack();
-		setSize(820, 520);
+		setSize(WindowFit.scale(820, 520));
 	}
 
 	/**

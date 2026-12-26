@@ -49,6 +49,8 @@ import javax.swing.table.JTableHeader;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableColumnModel;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.UserFiles;
@@ -103,7 +105,7 @@ class MediaInfoTool extends Tool<MediaInfoTool.MediaInfoData> {
 
 		table.setBackground(getPanelBackground());
 		table.setGridColor(getColor(0xEEEEEE));
-		table.setRowHeight(25);
+		table.setRowHeight(UIScale.scale(25));
 
 		// what each property means, e.g. Video.Width
 		table.setTableHeader(new JTableHeader(table.getColumnModel()) {
@@ -190,12 +192,12 @@ class MediaInfoTool extends Tool<MediaInfoTool.MediaInfoData> {
 			viewMenu.show(button, 0, button.getHeight());
 		}));
 
-		JPanel toolbar = new JPanel(new MigLayout("insets 12px 8px 12px 8px, nogrid, aligny center"));
+		JPanel toolbar = new JPanel(new MigLayout("insets 12 8 12 8, nogrid, aligny center"));
 		toolbar.setOpaque(false);
 		toolbar.add(new JLabel("View:"));
-		toolbar.add(viewCombo, "gap 10px, wmin 200, wmax 320");
-		toolbar.add(newButton("Columns …", ResourceManager.getIcon("action.columns"), this::editColumns), "gap 16px");
-		toolbar.add(viewMenuButton, "gap 8px");
+		toolbar.add(viewCombo, "gap 10, wmin 200, wmax 320");
+		toolbar.add(newButton("Columns …", ResourceManager.getIcon("action.columns"), this::editColumns), "gap 16");
+		toolbar.add(viewMenuButton, "gap 8");
 
 		setLayout(new MigLayout("insets 0, gap 0, fill, flowy", "[grow, fill]", "[pref!][grow, fill]"));
 		add(toolbar);
@@ -460,8 +462,8 @@ class MediaInfoTool extends Tool<MediaInfoTool.MediaInfoData> {
 		Map<String, Integer> widths = columnWidths.getOrDefault(view.getName(), emptyMap());
 		TableColumnModel columnModel = table.getColumnModel();
 		IntStream.range(0, columnModel.getColumnCount()).mapToObj(columnModel::getColumn).forEach(column -> {
-			column.setMinWidth(MIN_COLUMN_WIDTH);
-			column.setPreferredWidth(widths.getOrDefault(column.getHeaderValue().toString(), DEFAULT_COLUMN_WIDTH));
+			column.setMinWidth(UIScale.scale(MIN_COLUMN_WIDTH));
+			column.setPreferredWidth(widths.getOrDefault(column.getHeaderValue().toString(), UIScale.scale(DEFAULT_COLUMN_WIDTH)));
 		});
 	}
 
@@ -585,10 +587,10 @@ class MediaInfoTool extends Tool<MediaInfoTool.MediaInfoData> {
 
 			StringBuilder html = new StringBuilder("<html><b>").append(escapeHTML(column)).append("</b>");
 			if (description != null) {
-				html.append("<div style='width: 320px; margin-top: 4px'>").append(escapeHTML(description)).append("</div>");
+				html.append("<div style='width: " + UIScale.scale(320) + "px; margin-top: 4px'>").append(escapeHTML(description)).append("</div>");
 			}
 			if (example != null) {
-				html.append("<div style='width: 320px; margin-top: 4px'>Example: <b>").append(escapeHTML(example.getValue())).append("</b> (").append(escapeHTML(example.getKey())).append(")</div>");
+				html.append("<div style='width: " + UIScale.scale(320) + "px; margin-top: 4px'>Example: <b>").append(escapeHTML(example.getValue())).append("</b> (").append(escapeHTML(example.getKey())).append(")</div>");
 			}
 			return html.append("</html>").toString();
 		}

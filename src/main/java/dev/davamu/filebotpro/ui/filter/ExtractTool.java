@@ -28,6 +28,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableModel;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.archive.Archive;
 import dev.davamu.filebotpro.archive.FileMapper;
@@ -59,13 +61,13 @@ class ExtractTool extends Tool<TableModel> {
 
 		table.setBackground(getPanelBackground());
 		table.setGridColor(getColor(0xEEEEEE));
-		table.setRowHeight(25);
+		table.setRowHeight(UIScale.scale(25));
 
 		JScrollPane tableScrollPane = new JScrollPane(table);
 		tableScrollPane.setBorder(getHorizontalRule());
 
 		setLayout(new MigLayout("insets 0, nogrid, fill", "align center", "[fill][pref!]"));
-		add(new LoadingOverlayPane(tableScrollPane, this, "25px", "30px"), "grow, wrap");
+		add(new LoadingOverlayPane(tableScrollPane, this, "25", "30"), "grow, wrap");
 		add(new JButton(extractAction), "gap top rel, gap bottom unrel");
 	}
 

@@ -32,6 +32,7 @@ import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.util.UIScale;
 
 public class SelectButton<T> extends JButton {
 
@@ -171,9 +172,9 @@ public class SelectButton<T> extends JButton {
 
 	private static class SelectIcon implements Icon {
 
-		private static final int SIZE = 16;
-		private static final int ARROW = 8;
-		private static final int GAP = 5;
+		private final int size = UIScale.scale(16);
+		private final int arrow = UIScale.scale(8);
+		private final int gap = UIScale.scale(5);
 
 		private Icon icon;
 
@@ -186,21 +187,21 @@ public class SelectButton<T> extends JButton {
 			Graphics2D g2d = (Graphics2D) g.create();
 			try {
 				if (icon != null) {
-					icon.paintIcon(c, g2d, x + (SIZE - icon.getIconWidth()) / 2, y + (SIZE - icon.getIconHeight()) / 2);
+					icon.paintIcon(c, g2d, x + (size - icon.getIconWidth()) / 2, y + (size - icon.getIconHeight()) / 2);
 				}
 
 				// chevron
 				g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-				g2d.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				g2d.setStroke(new BasicStroke(UIScale.scale(1.5f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				g2d.setColor(UIManager.getColor("ComboBox.buttonArrowColor"));
 
-				float ax = x + SIZE + GAP;
-				float ay = y + SIZE / 2f - 2;
-				Path2D arrow = new Path2D.Float();
-				arrow.moveTo(ax, ay);
-				arrow.lineTo(ax + ARROW / 2f, ay + ARROW / 2f);
-				arrow.lineTo(ax + ARROW, ay);
-				g2d.draw(arrow);
+				float ax = x + size + gap;
+				float ay = y + size / 2f - UIScale.scale(2f);
+				Path2D chevron = new Path2D.Float();
+				chevron.moveTo(ax, ay);
+				chevron.lineTo(ax + arrow / 2f, ay + arrow / 2f);
+				chevron.lineTo(ax + arrow, ay);
+				g2d.draw(chevron);
 			} finally {
 				g2d.dispose();
 			}
@@ -208,12 +209,12 @@ public class SelectButton<T> extends JButton {
 
 		@Override
 		public int getIconWidth() {
-			return SIZE + GAP + ARROW;
+			return size + gap + arrow;
 		}
 
 		@Override
 		public int getIconHeight() {
-			return SIZE;
+			return size;
 		}
 	}
 

@@ -31,6 +31,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableModel;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.cli.PostProcess;
 import dev.davamu.filebotpro.cli.PostProcess.Feature;
@@ -60,13 +62,13 @@ class AttributeTool extends Tool<TableModel> {
 
 		table.setBackground(getPanelBackground());
 		table.setGridColor(getColor(0xEEEEEE));
-		table.setRowHeight(25);
+		table.setRowHeight(UIScale.scale(25));
 
 		JScrollPane scrollPane = new JScrollPane(table);
 		scrollPane.setBorder(createEmptyBorder());
 
 		// post-processing features for the selected files (or all files)
-		JPanel toolbar = new JPanel(new MigLayout("insets 8px 8px 8px 8px, fill", "[pref!]0px[grow, fill]4px[pref!]", "[center]"));
+		JPanel toolbar = new JPanel(new MigLayout("insets 8 8 8 8, fill", "[pref!]0[grow, fill]4[pref!]", "[center]"));
 		toolbar.setOpaque(false);
 		toolbar.add(new JLabel("Apply:"));
 

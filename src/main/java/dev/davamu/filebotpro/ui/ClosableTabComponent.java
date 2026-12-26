@@ -12,6 +12,8 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.SwingConstants;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.util.ui.ProgressIndicator;
 import dev.davamu.filebotpro.util.ui.SwingUI;
@@ -31,7 +33,7 @@ public class ClosableTabComponent extends JComponent {
 		textLabel.setHorizontalAlignment(SwingConstants.LEFT);
 
 		progressIndicator.setVisible(loading);
-		progressIndicator.setMinimumSize(new Dimension(16, 16));
+		progressIndicator.setMinimumSize(UIScale.scale(new Dimension(16, 16)));
 
 		setLayout(new MigLayout("nogrid, insets 0 0 1 3"));
 

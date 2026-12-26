@@ -28,7 +28,7 @@ class SubtitlePackageCellRenderer extends AbstractFancyListCellRenderer {
 
 		setLayout(new MigLayout("fill, nogrid, insets 0"));
 
-		add(languageLabel, "hidemode 3, w 85px!");
+		add(languageLabel, "hidemode 3, w 85!");
 		add(tagLabel, "hidemode 3, shrink 0"); // before the title, because long titles are cut off
 		add(titleLabel);
 

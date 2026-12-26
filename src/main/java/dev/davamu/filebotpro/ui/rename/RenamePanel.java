@@ -102,6 +102,7 @@ import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.ui.PostProcessFeatures;
 import dev.davamu.filebotpro.ui.SelectDialog;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
@@ -133,6 +134,7 @@ import dev.davamu.filebotpro.web.SeriesInfo;
 import dev.davamu.filebotpro.web.SortOrder;
 import dev.davamu.filebotpro.util.ui.EmptyState;
 import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.util.UIScale;
 
 import net.miginfocom.swing.MigLayout;
 
@@ -343,7 +345,7 @@ public class RenamePanel extends JComponent {
 		namesList.getListComponent().setComponentPopupMenu(new MatchPopupDispatcher(fetchPopup));
 		fetchButton.setComponentPopupMenu(fetchPopup);
 		matchButton.setComponentPopupMenu(fetchPopup);
-		namesList.getButtonPanel().add(fetchButton, "gap 4px, sgy button");
+		namesList.getButtonPanel().add(fetchButton, "gap 4, sgy button");
 
 		// settings popup and button
 		ActionPopup settingsPopup = createSettingsPopup();
@@ -351,16 +353,16 @@ public class RenamePanel extends JComponent {
 		JButton settingsButton = createImageButton(settingsPopupAction);
 		settingsButton.setComponentPopupMenu(settingsPopup);
 		renameButton.setComponentPopupMenu(settingsPopup);
-		namesList.getButtonPanel().add(settingsButton, "gap 12px, sgy button");
+		namesList.getButtonPanel().add(settingsButton, "gap 12, sgy button");
 
 		// open rename log button
-		filesList.getButtonPanel().add(createImageButton(removeAction), "gap 4px, sgy button", 2);
-		filesList.getButtonPanel().add(createImageButton(clearFilesAction), "gap 4px, sgy button");
-		filesList.getButtonPanel().add(createImageButton(openHistoryAction), "gap 12px, sgy button");
+		filesList.getButtonPanel().add(createImageButton(removeAction), "gap 4, sgy button", 2);
+		filesList.getButtonPanel().add(createImageButton(clearFilesAction), "gap 4, sgy button");
+		filesList.getButtonPanel().add(createImageButton(openHistoryAction), "gap 12, sgy button");
 
 		// create macros popup
 		JButton presetsButton = createImageButton(new ShowPresetsPopupAction());
-		filesList.getButtonPanel().add(presetsButton, "gap 4px, sgy button");
+		filesList.getButtonPanel().add(presetsButton, "gap 4, sgy button");
 
 		// show popup on actionPerformed only when names list is empty
 		matchButton.addActionListener(evt -> {
@@ -402,8 +404,8 @@ public class RenamePanel extends JComponent {
 			}
 		}));
 
-		setLayout(new MigLayout("fill, insets dialog, gapx 10px", "[fill][align center, pref!][fill]", "[grow, align 33%][]"));
-		add(new LoadingOverlayPane(filesList, filesList, "37px", "30px"), "grow, sizegroupx list");
+		setLayout(new MigLayout("fill, insets dialog, gapx 10", "[fill][align center, pref!][fill]", "[grow, align 33%][]"));
+		add(new LoadingOverlayPane(filesList, filesList, "37", "30"), "grow, sizegroupx list");
 
 		BackgroundFileTransferablePolicy<?> transferablePolicy = (BackgroundFileTransferablePolicy<?>) filesList.getTransferablePolicy();
 		transferablePolicy.addPropertyChangeListener(evt -> {
@@ -421,20 +423,20 @@ public class RenamePanel extends JComponent {
 		namesList.setEmptyState(new EmptyState("episodes", "Fetch data to see the new names", "Match against TV, movie and music databases"));
 
 		add(matchButton, "split 2, flowy, sizegroupx button");
-		add(renameButton, "gapy 30px, sizegroupx button");
+		add(renameButton, "gapy 30, sizegroupx button");
 
 		// cancel fetch data by clicking the progress indicator or via ESC
-		LoadingOverlayPane namesOverlay = new LoadingOverlayPane(namesList, namesList, "37px", "30px");
+		LoadingOverlayPane namesOverlay = new LoadingOverlayPane(namesList, namesList, "37", "30");
 		namesOverlay.setCancelAction(this::cancelMatch, "Cancel (Esc)");
 		add(namesOverlay, "grow, sizegroupx list");
 
 		// counts, rows to check and find below the lists (Ctrl+F)
 		statusBar = new RenameStatusBar(renameModel, selectionModel, filesList.getListComponent());
-		add(statusBar, "newline, span 3, growx, gaptop 2px");
+		add(statusBar, "newline, span 3, growx, gaptop 2");
 
 		// match details below the lists (F6)
 		matchDetails.setVisible(Boolean.parseBoolean(persistentMatchDetails.getValue()));
-		add(matchDetails, "newline, span 3, growx, w 0:0, h 260px!, hidemode 3");
+		add(matchDetails, "newline, span 3, growx, w 0:0, h 260!, hidemode 3");
 
 		// install F2, F3, F6, F7, 1..9 and Ctrl+O/L/M/N keystroke actions
 		SwingUtilities.invokeLater(this::installKeyStrokeActions);
@@ -1225,7 +1227,7 @@ public class RenamePanel extends JComponent {
 
 			selectDialog.setTitle("Edit Presets");
 			setOffsetLocation(selectDialog);
-			selectDialog.setMinimumSize(new Dimension(250, 250));
+			selectDialog.setMinimumSize(WindowFit.scale(250, 250));
 			selectDialog.pack();
 			selectDialog.setVisible(true);
 
@@ -1358,7 +1360,7 @@ public class RenamePanel extends JComponent {
 
 			JPanel message = new JPanel(new MigLayout("fill, flowy, insets 0"));
 			message.add(spModeCombo, "growx");
-			message.add(spLanguageList, "grow, hmin 50px");
+			message.add(spLanguageList, "grow, hmin 50");
 			message.add(spOrderCombo, "growx");
 			JOptionPane pane = new JOptionPane(message, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
 			pane.createDialog(getWindowAncestor(RenamePanel.this), "Preferences").setVisible(true);
@@ -1437,7 +1439,7 @@ public class RenamePanel extends JComponent {
 		// the popup has no space for many names, the tooltip lists them all
 		option.setText(languages.size() > 2 ? String.format("Download subtitles: %d languages", languages.size()) : String.format("Download subtitles: %s", names));
 		String description = dev.davamu.filebotpro.ui.i18n.Messages.tr("Download missing subtitles from OpenSubtitles, by file hash first and then by name (five a day without an account)");
-		option.setToolTipText(String.format("<html><div style='width: 260px'><b>%s</b><br>%s</div></html>", names, description));
+		option.setToolTipText(String.format("<html><div style='width: %dpx'><b>%s</b><br>%s</div></html>", UIScale.scale(260), names, description));
 		renameAction.setSubtitleLanguages(option.isSelected() ? languages : List.of());
 	}
 
@@ -1457,8 +1459,8 @@ public class RenamePanel extends JComponent {
 		});
 
 		JScrollPane scrollPane = new JScrollPane(panel);
-		scrollPane.setPreferredSize(new Dimension(300, 360));
-		scrollPane.getVerticalScrollBar().setUnitIncrement(24);
+		scrollPane.setPreferredSize(UIScale.scale(new Dimension(300, 360)));
+		scrollPane.getVerticalScrollBar().setUnitIncrement(UIScale.scale(24));
 
 		if (JOptionPane.showConfirmDialog(getWindowAncestor(this), scrollPane, "Subtitle Languages", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
 			// no selection is the default language again

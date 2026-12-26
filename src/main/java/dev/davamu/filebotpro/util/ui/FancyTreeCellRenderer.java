@@ -14,6 +14,8 @@ import javax.swing.Icon;
 import javax.swing.JTree;
 import javax.swing.tree.DefaultTreeCellRenderer;
 
+import com.formdev.flatlaf.util.UIScale;
+
 public class FancyTreeCellRenderer extends DefaultTreeCellRenderer {
 
 	private Color gradientBeginColor;
@@ -62,7 +64,7 @@ public class FancyTreeCellRenderer extends DefaultTreeCellRenderer {
 
 			int imageOffset = getLabelStart() - 2;
 
-			int arch = 16;
+			int arch = UIScale.scale(16);
 			RoundRectangle2D shape = new RoundRectangle2D.Double(imageOffset, 1, getWidth() - imageOffset, getHeight() - 2, arch, arch);
 
 			g2d.setPaint(gradientStyle.getGradientPaint(shape, gradientBeginColor, gradientEndColor));

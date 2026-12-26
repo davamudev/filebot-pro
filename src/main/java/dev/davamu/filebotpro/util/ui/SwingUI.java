@@ -69,6 +69,8 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
+import javax.swing.border.Border;
+import javax.swing.border.EmptyBorder;
 import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 import javax.swing.event.MouseInputListener;
@@ -76,6 +78,7 @@ import javax.swing.text.JTextComponent;
 import javax.swing.undo.UndoManager;
 
 import com.formdev.flatlaf.ui.FlatTableUI;
+import com.formdev.flatlaf.util.UIScale;
 
 import ca.odell.glazedlists.GlazedLists;
 import ca.odell.glazedlists.matchers.TextMatcherEditor;
@@ -175,15 +178,22 @@ public final class SwingUI {
 		button.setOpaque(false);
 
 		// fix Windows 10 button padding
-		button.setMaximumSize(new Dimension(36, 36));
+		button.setMaximumSize(UIScale.scale(new Dimension(36, 36)));
 
 		if (isMacApp()) {
-			button.setPreferredSize(new Dimension(28, 27));
+			button.setPreferredSize(UIScale.scale(new Dimension(28, 27)));
 		} else {
-			button.setPreferredSize(new Dimension(26, 26));
+			button.setPreferredSize(UIScale.scale(new Dimension(26, 26)));
 		}
 
 		return button;
+	}
+
+	/**
+	 * Empty space around a component, which goes with the size of the interface
+	 */
+	public static Border createPadding(int top, int left, int bottom, int right) {
+		return new EmptyBorder(UIScale.scale(new Insets(top, left, bottom, right)));
 	}
 
 	public static void installAction(JComponent component, KeyStroke keystroke, Action action) {

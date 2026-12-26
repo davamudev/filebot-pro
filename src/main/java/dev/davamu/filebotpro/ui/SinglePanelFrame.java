@@ -3,7 +3,6 @@ package dev.davamu.filebotpro.ui;
 import static dev.davamu.filebotpro.Settings.*;
 
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -31,8 +30,8 @@ public class SinglePanelFrame extends JFrame {
 		c.add(headerPanel, BorderLayout.NORTH);
 		c.add(panel, BorderLayout.CENTER);
 
-		setSize(880, 620);
-		setMinimumSize(new Dimension(800, 400));
+		setSize(WindowFit.scale(880, 620));
+		setMinimumSize(WindowFit.scale(800, 400));
 
 		SwingEventBus.getInstance().register(panel);
 	}

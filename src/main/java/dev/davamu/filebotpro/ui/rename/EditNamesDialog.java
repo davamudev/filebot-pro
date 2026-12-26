@@ -2,7 +2,6 @@ package dev.davamu.filebotpro.ui.rename;
 
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
@@ -33,6 +32,7 @@ import javax.swing.text.DocumentFilter;
 import javax.swing.text.Element;
 
 import dev.davamu.filebotpro.ResourceManager;
+import dev.davamu.filebotpro.ui.WindowFit;
 import net.miginfocom.swing.MigLayout;
 
 /**
@@ -89,10 +89,10 @@ class EditNamesDialog extends JDialog {
 
 		c.add(new JLabel("Find:"));
 		c.add(find, "growx");
-		c.add(new JLabel("Replace:"), "gap 8px");
+		c.add(new JLabel("Replace:"), "gap 8");
 		c.add(replace, "growx");
-		c.add(regex, "gap 8px");
-		c.add(new JButton(replaceAction), "gap 8px, wrap");
+		c.add(regex, "gap 8");
+		c.add(new JButton(replaceAction), "gap 8, wrap");
 
 		c.add(new JScrollPane(text), "grow, wrap");
 
@@ -108,7 +108,7 @@ class EditNamesDialog extends JDialog {
 		updateStatus();
 
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setMinimumSize(new Dimension(640, 420));
+		setMinimumSize(WindowFit.scale(640, 420));
 		pack();
 
 		SwingUtilities.invokeLater(text::requestFocusInWindow);

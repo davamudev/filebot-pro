@@ -157,7 +157,7 @@ class MediaInfoViewEditor extends JDialog {
 	}
 
 	private static JPanel createButtonStack(JButton... buttons) {
-		JPanel panel = new JPanel(new MigLayout("insets 0, flowy, aligny center, gap 0 6px"));
+		JPanel panel = new JPanel(new MigLayout("insets 0, flowy, aligny center, gap 0 6"));
 		panel.setOpaque(false);
 		for (JButton button : buttons) {
 			panel.add(button);

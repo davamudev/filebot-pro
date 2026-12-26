@@ -17,6 +17,7 @@ import javax.swing.UIManager;
 
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.util.PreferencesMap.PreferencesEntry;
+import dev.davamu.filebotpro.util.StringUtilities;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
@@ -24,6 +25,7 @@ import com.formdev.flatlaf.extras.FlatAnimatedLafChange;
 import com.formdev.flatlaf.fonts.inter.FlatInterFont;
 import com.formdev.flatlaf.fonts.jetbrains_mono.FlatJetBrainsMonoFont;
 import com.formdev.flatlaf.util.SystemInfo;
+import com.formdev.flatlaf.util.UIScale;
 
 import net.miginfocom.swing.SwingComponentWrapper;
 
@@ -38,6 +40,11 @@ public final class ThemeManager {
 	private static final PreferencesEntry<String> preference = Settings.forPackage(ThemeManager.class).entry("theme").defaultValue(Theme.System.name());
 
 	private static final PreferencesEntry<String> accentPreference = Settings.forPackage(ThemeManager.class).entry("accent").defaultValue(Accent.Orange.name());
+
+	/** Sizes of the interface that can be chosen, in percent */
+	public static final List<Integer> SIZES = List.of(90, 100, 115, 125, 150, 175, 200);
+
+	private static final PreferencesEntry<String> sizePreference = Settings.forPackage(ThemeManager.class).entry("size").defaultValue("100");
 
 	private static final List<Runnable> listeners = new CopyOnWriteArrayList<Runnable>();
 
@@ -63,6 +70,9 @@ public final class ThemeManager {
 
 		// MigLayout platform paddings are meant for native look and feels and would clip FlatLaf components by a pixel or two
 		SwingComponentWrapper.setVisualPaddingEnabled(false);
+
+		// on top of the scale of the screen and of the font size of the desktop
+		UIScale.setZoomFactor(getInitialSize() / 100f);
 
 		// the shades of the accent color are variables of the theme files
 		String initial = System.getProperty("dev.davamu.filebotpro.accent", accentPreference.getValue());
@@ -131,6 +141,27 @@ public final class ThemeManager {
 	/**
 	 * @return the accent, or null for a color of the user's own
 	 */
+	/**
+	 * @return size of the interface in percent of the size that fits the screen
+	 */
+	public static int getSize() {
+		Integer percent = StringUtilities.matchInteger(sizePreference.getValue());
+		return SIZES.contains(percent) ? percent : 100;
+	}
+
+	/**
+	 * The size is applied when the application starts
+	 */
+	public static void setSize(int percent) {
+		sizePreference.setValue(String.valueOf(percent));
+	}
+
+	private static int getInitialSize() {
+		// not only one of the sizes that can be chosen
+		Integer percent = StringUtilities.matchInteger(System.getProperty("dev.davamu.filebotpro.size", ""));
+		return percent == null ? getSize() : Math.clamp(percent, 50, 300);
+	}
+
 	public static Accent getAccent() {
 		return customAccent != null ? null : accent;
 	}

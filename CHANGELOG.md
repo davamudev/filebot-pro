@@ -21,6 +21,7 @@ All notable changes to FileBot Pro.
 - Rename panel: **Clear Attributes …** removes the match and the original name that are stored on a file.
 - Movies are recognized by the ids in the tags of mkv files, as `--apply metadata` writes them (**Preferences** › **Matching**).
 - `fn:miss --def collections=y` lists the movies that are missing in their collections.
+- **Preferences** › **Appearance** › **Size of the interface** makes everything smaller or larger, from 90 % to 200 %.
 
 ### Changed
 

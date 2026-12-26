@@ -37,6 +37,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import dev.davamu.filebotpro.ResourceManager;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
 import dev.davamu.filebotpro.web.OpenSubtitlesClient;
 import dev.davamu.filebotpro.web.SubtitleProvider;
@@ -222,7 +223,7 @@ abstract class SubtitleDropTarget extends JButton {
 			// initialize window properties
 			dialog.setIconImage(getImage(getIcon(DropAction.Accept)));
 			dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-			dialog.setSize(1050, 600);
+			dialog.setSize(WindowFit.scale(1050, 600));
 
 			// show dialog
 			dialog.setLocationRelativeTo(dialog.getOwner());

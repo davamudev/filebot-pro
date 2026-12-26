@@ -40,6 +40,7 @@ import dev.davamu.filebotpro.format.ExpressionFilter;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.ui.HeaderPanel;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
 import dev.davamu.filebotpro.web.Datasource;
@@ -110,7 +111,7 @@ public class PresetEditor extends JDialog {
 		inputPanel.setOpaque(false);
 		inputPanel.add(new JLabel("Input Folder:"), "gap indent");
 		inputPanel.add(pathInput, "growx, gap rel");
-		inputPanel.add(createImageButton(selectInputFolder), "gap 0px, wrap");
+		inputPanel.add(createImageButton(selectInputFolder), "gap 0, wrap");
 		inputPanel.add(new JLabel("Includes:"), "gap indent, skip 1, split 3");
 		inputPanel.add(wrapEditor(filterEditor), "growx, gap rel");
 		inputPanel.add(createImageButton(listFiles), "gap rel");
@@ -125,7 +126,7 @@ public class PresetEditor extends JDialog {
 		JPanel formatGroup = createGroupPanel("Format");
 		formatGroup.add(new JLabel("Expression:"));
 		formatGroup.add(wrapEditor(formatEditor), "growx, gap rel");
-		formatGroup.add(createImageButton(editFormatExpression), "gap 10px");
+		formatGroup.add(createImageButton(editFormatExpression), "gap 10");
 
 		JPanel searchGroup = createGroupPanel("Options");
 		searchGroup.add(new JLabel("Datasource:"), "sg label");
@@ -142,7 +143,7 @@ public class PresetEditor extends JDialog {
 		searchGroup.add(shortcutCombo, "sg combo, wrap");
 
 		c.setLayout(new MigLayout("insets dialog, hidemode 3, nogrid, fill"));
-		c.add(presetNameHeader, "wmin 150px, hmin 75px, growx, dock north");
+		c.add(presetNameHeader, "wmin 150, hmin 75, growx, dock north");
 		c.add(inputGroup, "growx, wrap");
 		c.add(formatGroup, "growx, wrap");
 		c.add(searchGroup, "growx, wrap push");
@@ -157,7 +158,7 @@ public class PresetEditor extends JDialog {
 		providerCombo.addItemListener((evt) -> updateComponentStates());
 		updateComponentStates();
 
-		setSize(730, 600);
+		setSize(WindowFit.scale(730, 600));
 
 		// add helpful tooltips
 		filterEditor.setToolTipText(FILE_FILTER_TOOLTIP);

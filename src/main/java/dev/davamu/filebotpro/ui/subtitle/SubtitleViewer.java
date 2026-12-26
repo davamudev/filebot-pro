@@ -42,6 +42,8 @@ import javax.swing.table.DefaultTableColumnModel;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.subtitle.SubtitleElement;
 import dev.davamu.filebotpro.util.ui.LazyDocumentListener;
@@ -78,7 +80,7 @@ public class SubtitleViewer extends JFrame {
 		JPanel content = new JPanel(new MigLayout("fill, insets dialog, nogrid, novisualpadding", "[fill]", "[pref!][fill]"));
 
 		content.add(new JLabel("Filter:"), "gap indent:push");
-		content.add(filterEditor, "wmin 120px, gap rel");
+		content.add(filterEditor, "wmin 120, gap rel");
 		content.add(createImageButton(clearFilterAction), "w pref!, h pref!, wrap");
 		content.add(new JScrollPane(subtitleTable), "grow");
 
@@ -100,13 +102,13 @@ public class SubtitleViewer extends JFrame {
 		table.setBackground(getPanelBackground());
 		table.setAutoCreateRowSorter(true);
 		table.setFillsViewportHeight(true);
-		table.setRowHeight(24);
+		table.setRowHeight(UIScale.scale(24));
 
 		// decrease column width for the row number columns
 		DefaultTableColumnModel m = ((DefaultTableColumnModel) table.getColumnModel());
-		m.getColumn(0).setMaxWidth(40);
-		m.getColumn(1).setMaxWidth(60);
-		m.getColumn(2).setMaxWidth(60);
+		m.getColumn(0).setMaxWidth(UIScale.scale(40));
+		m.getColumn(1).setMaxWidth(UIScale.scale(60));
+		m.getColumn(2).setMaxWidth(UIScale.scale(60));
 
 		// initialize selection modes
 		table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);

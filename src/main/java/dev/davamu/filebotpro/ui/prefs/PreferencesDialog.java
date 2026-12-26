@@ -30,6 +30,7 @@ import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.DataUpdate;
@@ -43,6 +44,7 @@ import dev.davamu.filebotpro.ui.AppMenus;
 import dev.davamu.filebotpro.ui.MainFrame;
 import dev.davamu.filebotpro.ui.SystemPropertiesDialog;
 import dev.davamu.filebotpro.ui.WelcomeDialog;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.theme.Theme;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
@@ -77,6 +79,7 @@ public class PreferencesDialog extends JDialog {
 
 	private final JLabel message = new JLabel("Changes take effect the next time the application starts.");
 
+	private final JComboBox<Integer> size = new JComboBox<Integer>();
 	private final JComboBox<String> language = new JComboBox<String>();
 
 	public PreferencesDialog(Window owner, PreferencesModel model) {
@@ -125,7 +128,7 @@ public class PreferencesDialog extends JDialog {
 
 		JScrollPane sectionPane = new JScrollPane(sections);
 		sectionPane.setBorder(BorderFactory.createEmptyBorder());
-		sectionPane.setPreferredSize(new Dimension(sections.getPreferredSize().width + 8, 10));
+		sectionPane.setPreferredSize(new Dimension(sections.getPreferredSize().width + UIScale.scale(8), 10));
 
 		message.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
 
@@ -151,9 +154,9 @@ public class PreferencesDialog extends JDialog {
 		getRootPane().setDefaultButton(save);
 
 		// as wide as the widest page, and a fixed height: the pages scroll
-		int width = Math.max(760, Math.min(content.getPreferredSize().width + 24, 1100));
-		setSize(width, 600);
-		setMinimumSize(new Dimension(640, 420));
+		int width = Math.max(WindowFit.scale(760, 600).width, Math.min(content.getPreferredSize().width + UIScale.scale(24), WindowFit.scale(1100, 600).width));
+		setSize(width, WindowFit.scale(760, 600).height);
+		setMinimumSize(WindowFit.scale(640, 420));
 		setLocationRelativeTo(owner);
 	}
 
@@ -167,7 +170,7 @@ public class PreferencesDialog extends JDialog {
 
 		JScrollPane pane = new JScrollPane(top);
 		pane.setBorder(BorderFactory.createEmptyBorder());
-		pane.getVerticalScrollBar().setUnitIncrement(16);
+		pane.getVerticalScrollBar().setUnitIncrement(UIScale.scale(16));
 		return pane;
 	}
 
@@ -214,7 +217,7 @@ public class PreferencesDialog extends JDialog {
 	}
 
 	private static JLabel help(String text, int width) {
-		JLabel label = new JLabel("<html><div style='width:" + width + "px'>" + text + "</div></html>");
+		JLabel label = new JLabel("<html><div style='width:" + UIScale.scale(width) + "px'>" + text + "</div></html>");
 		label.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
 		return label;
 	}
@@ -386,7 +389,16 @@ public class PreferencesDialog extends JDialog {
 		page.add(accentLabel, "gaptop 4, gapbottom 8");
 		page.add(new AccentPicker(), "span 2, growx 0, gaptop 4, gapbottom 8");
 
-		// the language of the interface is read when the application starts
+		// the size and the language of the interface are read when the application starts
+		size.setModel(new javax.swing.DefaultComboBoxModel<Integer>(ThemeManager.SIZES.toArray(new Integer[0])));
+		size.setSelectedItem(ThemeManager.getSize());
+		size.setRenderer((list, value, index, selected, focus) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(list, value == null ? "" : value + " %", index, selected, focus));
+
+		JLabel sizeLabel = new JLabel("Size of the interface:");
+		sizeLabel.setLabelFor(size);
+		page.add(sizeLabel);
+		page.add(size, "span 2, growx 0, w 160::");
+
 		language.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[] { "English", "Español" }));
 		language.setSelectedIndex(Math.max(0, Messages.LANGUAGES.indexOf(Messages.getPreference())));
 
@@ -394,7 +406,7 @@ public class PreferencesDialog extends JDialog {
 		languageLabel.setLabelFor(language);
 		page.add(languageLabel);
 		page.add(language, "span 2, growx 0, w 160::");
-		page.add(help("The language changes the next time the application starts.", 300), "skip 1, span 2, gapbottom 8");
+		page.add(help("The size and the language change the next time the application starts.", 300), "skip 1, span 2, gapbottom 8");
 	}
 
 	private void addSubtitlesLogin(JPanel page) {
@@ -605,6 +617,11 @@ public class PreferencesDialog extends JDialog {
 			String code = Messages.LANGUAGES.get(Math.max(0, language.getSelectedIndex()));
 			if (!code.equals(Messages.getPreference())) {
 				Messages.setPreference(code);
+				changed = true;
+			}
+
+			if (size.getSelectedItem() instanceof Integer && (Integer) size.getSelectedItem() != ThemeManager.getSize()) {
+				ThemeManager.setSize((Integer) size.getSelectedItem());
 				changed = true;
 			}
 

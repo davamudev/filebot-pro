@@ -14,6 +14,8 @@ import java.awt.Insets;
 
 import javax.swing.border.Border;
 
+import com.formdev.flatlaf.util.UIScale;
+
 
 public class DashedSeparator implements Border {
 
@@ -25,8 +27,8 @@ public class DashedSeparator implements Border {
 
 
 	public DashedSeparator(int height, int dash, Color foreground, Color background) {
-		this.height = height;
-		this.dash = dash;
+		this.height = UIScale.scale(height);
+		this.dash = UIScale.scale(dash);
 		this.foreground = foreground;
 		this.background = background;
 	}

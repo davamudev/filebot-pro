@@ -47,12 +47,15 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.mediainfo.MediaInfo;
 import dev.davamu.filebotpro.mediainfo.MediaInfo.StreamKind;
 import dev.davamu.filebotpro.ui.Accessibility;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.util.DefaultThreadFactory;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
 import net.miginfocom.swing.MigLayout;
@@ -74,7 +77,7 @@ class BindingDialog extends JDialog {
 		this.infoObjectFormat = infoObjectFormat;
 
 		JComponent root = (JComponent) getContentPane();
-		root.setLayout(new MigLayout("nogrid, novisualpadding, fill, insets dialog", "", "[pref!]paragraph[pref!]2px[grow,fill]paragraph[pref!]"));
+		root.setLayout(new MigLayout("nogrid, novisualpadding, fill, insets dialog", "", "[pref!]paragraph[pref!]2[grow,fill]paragraph[pref!]"));
 
 		// decorative tabbed pane
 		JTabbedPane inputContainer = new JTabbedPane();
@@ -83,17 +86,17 @@ class BindingDialog extends JDialog {
 		JPanel inputPanel = new JPanel(new MigLayout("nogrid, fill"));
 		inputPanel.setOpaque(false);
 
-		inputPanel.add(new JLabel("Info Object:"), "wrap 2px");
-		inputPanel.add(infoTextField, "hmin 20px, growx, wrap paragraph");
+		inputPanel.add(new JLabel("Info Object:"), "wrap 2");
+		inputPanel.add(infoTextField, "hmin 20, growx, wrap paragraph");
 
-		inputPanel.add(new JLabel("Media File:"), "wrap 2px");
-		inputPanel.add(mediaFileTextField, "hmin 20px, growx");
-		inputPanel.add(createImageButton(mediaInfoAction), "gap rel, w 28px!, h 28px!");
-		inputPanel.add(createImageButton(selectFileAction), "gap rel, w 28px!, h 28px!, wrap paragraph");
+		inputPanel.add(new JLabel("Media File:"), "wrap 2");
+		inputPanel.add(mediaFileTextField, "hmin 20, growx");
+		inputPanel.add(createImageButton(mediaInfoAction), "gap rel, w 28!, h 28!");
+		inputPanel.add(createImageButton(selectFileAction), "gap rel, w 28!, h 28!, wrap paragraph");
 		inputContainer.add("Bindings", inputPanel);
 
 		root.add(inputContainer, "growx, wrap");
-		root.add(new JLabel("Preview:"), "gap 5px, wrap");
+		root.add(new JLabel("Preview:"), "gap 5, wrap");
 		root.add(new JScrollPane(createBindingTable(bindingModel)), "grow, growprio 200, wrap");
 
 		if (editable) {
@@ -115,7 +118,7 @@ class BindingDialog extends JDialog {
 
 		// initialize window properties
 		setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-		setSize(420, 520);
+		setSize(WindowFit.scale(420, 520));
 	}
 
 	static JTable createBindingTable(TableModel model) {
@@ -251,7 +254,7 @@ class BindingDialog extends JDialog {
 			JComponent c = (JComponent) dialog.getContentPane();
 			c.setLayout(new MigLayout("fill, novisualpadding", "[align center]", "[fill][pref!]"));
 			c.add(tabbedPane, "grow, wrap");
-			c.add(newButton("OK", e -> dialog.setVisible(false)), "w 80px!, h 25px!");
+			c.add(newButton("OK", e -> dialog.setVisible(false)), "w 80!, h 25!");
 
 			dialog.pack();
 			dialog.setLocationRelativeTo(BindingDialog.this);
@@ -305,7 +308,7 @@ class BindingDialog extends JDialog {
 				table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
 
 				table.setBackground(getPanelBackground());
-				table.setRowHeight(25);
+				table.setRowHeight(UIScale.scale(25));
 
 				// set media info exclude filter
 				TableRowSorter<?> sorter = (TableRowSorter<?>) table.getRowSorter();

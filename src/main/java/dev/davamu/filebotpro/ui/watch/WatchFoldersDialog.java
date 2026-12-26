@@ -24,6 +24,7 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.i18n.Messages;
@@ -63,15 +64,15 @@ public class WatchFoldersDialog extends JDialog {
 		status.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
 
 		// a few rows of each table, the rest scrolls
-		presetTable.setPreferredScrollableViewportSize(new Dimension(720, 6 * presetTable.getRowHeight()));
-		jobTable.setPreferredScrollableViewportSize(new Dimension(720, 6 * jobTable.getRowHeight()));
+		presetTable.setPreferredScrollableViewportSize(new Dimension(UIScale.scale(720), 6 * presetTable.getRowHeight()));
+		jobTable.setPreferredScrollableViewportSize(new Dimension(UIScale.scale(720), 6 * jobTable.getRowHeight()));
 
 		presetTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		presetTable.setFillsViewportHeight(true);
-		presetTable.getColumnModel().getColumn(0).setMaxWidth(60);
-		presetTable.getColumnModel().getColumn(1).setPreferredWidth(130);
-		presetTable.getColumnModel().getColumn(2).setPreferredWidth(220);
-		presetTable.getColumnModel().getColumn(MATCH_MODE).setPreferredWidth(130);
+		presetTable.getColumnModel().getColumn(0).setMaxWidth(UIScale.scale(60));
+		presetTable.getColumnModel().getColumn(1).setPreferredWidth(UIScale.scale(130));
+		presetTable.getColumnModel().getColumn(2).setPreferredWidth(UIScale.scale(220));
+		presetTable.getColumnModel().getColumn(MATCH_MODE).setPreferredWidth(UIScale.scale(130));
 		presetTable.getColumnModel().getColumn(MATCH_MODE).setCellEditor(new DefaultCellEditor(new JComboBox<String>(new String[] { RenamePanel.MATCH_MODE_STRICT, RenamePanel.MATCH_MODE_OPPORTUNISTIC })));
 		for (int column : new int[] { 3, 4, MATCH_MODE }) {
 			presetTable.getColumnModel().getColumn(column).setCellRenderer(new TextRenderer());
@@ -80,7 +81,7 @@ public class WatchFoldersDialog extends JDialog {
 
 		jobTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		jobTable.setFillsViewportHeight(true);
-		jobTable.getColumnModel().getColumn(3).setPreferredWidth(280);
+		jobTable.getColumnModel().getColumn(3).setPreferredWidth(UIScale.scale(280));
 		jobTable.getColumnModel().getColumn(3).setCellRenderer(new TextRenderer());
 		jobTable.getSelectionModel().addListSelectionListener(evt -> showLog());
 

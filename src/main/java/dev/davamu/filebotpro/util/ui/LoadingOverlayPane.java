@@ -31,7 +31,7 @@ public class LoadingOverlayPane extends JComponent {
 		animationComponent = getProgressIndicator();
 		animationComponent.setVisible(false);
 
-		add(animationComponent, String.format("pos n %s 100%%-%s n", offsetY != null ? offsetY : "8px", offsetX != null ? offsetX : "20px"));
+		add(animationComponent, String.format("pos n %s 100%%-%s n", offsetY != null ? offsetY : "8", offsetX != null ? offsetX : "20"));
 		add(component, "grow");
 
 		if (propertyChangeSource != null) {

@@ -19,6 +19,8 @@ import java.awt.geom.Rectangle2D;
 import javax.swing.JComponent;
 import javax.swing.Timer;
 
+import com.formdev.flatlaf.util.UIScale;
+
 public class ProgressIndicator extends JComponent {
 
 	private float radius = 4.0f;
@@ -43,7 +45,7 @@ public class ProgressIndicator extends JComponent {
 		this.progressShapeColor = progressShapeColor;
 		this.backgroundShapeColor = backgroundShapeColor;
 
-		setPreferredSize(baseSize);
+		setPreferredSize(UIScale.scale(baseSize));
 
 		addComponentListener(new ComponentAdapter() {
 

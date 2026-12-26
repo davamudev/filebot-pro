@@ -23,6 +23,8 @@ import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicHTML;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.similarity.Match;
@@ -112,7 +114,7 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 	public Dimension getPreferredSize() {
 		// force equals cell height for both lists
 		Dimension dim = super.getPreferredSize();
-		dim.height = 28;
+		dim.height = UIScale.scale(28);
 		return dim;
 	}
 
@@ -300,9 +302,9 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 
 	private static class TypeRenderer extends DefaultListCellRenderer {
 
-		private final Insets margin = new Insets(0, 10, 0, 0);
-		private final Insets padding = new Insets(0, 6, 0, 5);
-		private final int arc = 10;
+		private final Insets margin = UIScale.scale(new Insets(0, 10, 0, 0));
+		private final Insets padding = UIScale.scale(new Insets(0, 6, 0, 5));
+		private final int arc = UIScale.scale(10);
 
 		private float alpha = 1.0f;
 

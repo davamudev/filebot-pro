@@ -79,7 +79,7 @@ public class SubtitlePanel extends AbstractSearchPanel<SubtitleProvider, Subtitl
 		add(createImageButton(adjustTimingAction), "gap rel, sgy button", 3);
 
 		// add at the top right corner
-		add(downloadDropTarget, "width 54px!, height 54px!, gap before unrel, gap after 10px", 5);
+		add(downloadDropTarget, "width 54!, height 54!, gap before unrel, gap after 10", 5);
 
 		installAction(this, WHEN_IN_FOCUSED_WINDOW, KeyStroke.getKeyStroke(KeyEvent.VK_T, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), adjustTimingAction);
 	}

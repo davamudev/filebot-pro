@@ -33,6 +33,8 @@ import org.fife.ui.rtextarea.RTextScrollPane;
 
 import com.google.common.eventbus.Subscribe;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.ui.Accessibility;
@@ -66,7 +68,7 @@ public class ListPanel extends JComponent {
 		list.setTitle("Title");
 
 		// need a fixed cell size for high performance scrolling
-		list.getListComponent().setFixedCellHeight(28);
+		list.getListComponent().setFixedCellHeight(UIScale.scale(28));
 		list.getListComponent().getModel().addListDataListener(new PrototypeCellValueUpdater(list.getListComponent(), ""));
 
 		list.getRemoveAction().setEnabled(true);
@@ -133,8 +135,8 @@ public class ListPanel extends JComponent {
 		editorScrollPane.setOpaque(true);
 
 		Border defaultBorder = new JTextField().getBorder();
-		Border okBorder = createCompoundBorder(defaultBorder, createEmptyBorder(2, 2, 2, 2));
-		Border errorBorder = createCompoundBorder(createLineBorder(getErrorColor(), 1), createCompoundBorder(defaultBorder, createEmptyBorder(1, 1, 1, 1)));
+		Border okBorder = createCompoundBorder(defaultBorder, createPadding(2, 2, 2, 2));
+		Border errorBorder = createCompoundBorder(createLineBorder(getErrorColor(), 1), createCompoundBorder(defaultBorder, createPadding(1, 1, 1, 1)));
 
 		editorScrollPane.setBorder(okBorder);
 

@@ -23,7 +23,7 @@ class TotalProgressPanel extends JComponent {
 	private final int millisToSetVisible = 200;
 
 	public TotalProgressPanel(ChecksumComputationService computationService) {
-		setLayout(new MigLayout("insets 1px"));
+		setLayout(new MigLayout("insets 1"));
 
 		setBorder(new TitledBorder("Total Progress"));
 		Accessibility.name(progressBar, "Total progress");

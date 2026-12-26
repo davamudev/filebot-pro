@@ -225,7 +225,7 @@ public class NavigationRail extends JPanel {
 			label.setHorizontalAlignment(SwingConstants.CENTER);
 			label.setHorizontalTextPosition(SwingConstants.CENTER);
 			label.setVerticalTextPosition(SwingConstants.BOTTOM);
-			label.setIconTextGap(UIScale.scale(5));
+			label.setIconTextGap(5);
 			add(label);
 
 			addMouseListener(new MouseAdapter() {

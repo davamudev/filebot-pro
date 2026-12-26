@@ -1740,8 +1740,11 @@ Color de acento
 Custom color…
 Color personalizado…
 
-The language changes the next time the application starts.
-El idioma cambia la próxima vez que se abra la aplicación.
+Size of the interface:
+Tamaño de la interfaz:
+
+The size and the language change the next time the application starts.
+El tamaño y el idioma cambian la próxima vez que se abra la aplicación.
 
 Subtitles are found and downloaded without an account, five a day. With your OpenSubtitles.com account, downloads use your own allowance.
 Los subtítulos se buscan y se descargan sin cuenta, cinco al día. Con tu cuenta de OpenSubtitles.com, las descargas usan tu propio cupo.

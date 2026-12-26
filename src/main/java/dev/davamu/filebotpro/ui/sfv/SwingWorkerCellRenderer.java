@@ -2,6 +2,8 @@
 package dev.davamu.filebotpro.ui.sfv;
 
 
+import static dev.davamu.filebotpro.util.ui.SwingUI.*;
+
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Rectangle;
@@ -10,7 +12,6 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JTable;
 import javax.swing.SwingWorker;
-import javax.swing.border.EmptyBorder;
 import javax.swing.table.TableCellRenderer;
 
 
@@ -24,7 +25,7 @@ class SwingWorkerCellRenderer extends JPanel implements TableCellRenderer {
 
 		// set margin for progress bar on parent component,
 		// because setting it on the progress bar itself does not work (border size is not respected in the paint method)
-		setBorder(new EmptyBorder(2, 2, 2, 2));
+		setBorder(createPadding(2, 2, 2, 2));
 
 		progressBar.setStringPainted(true);
 

@@ -43,6 +43,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.util.UIScale;
 
 /**
  * Search box for everything that can be done with the keyboard (Ctrl+K): the actions of the window and of the panel that is open, each with its shortcut. Type a
@@ -216,17 +217,17 @@ public final class CommandPalette {
 		});
 
 		JScrollPane scrollPane = new JScrollPane(list);
-		scrollPane.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+		scrollPane.setBorder(createPadding(6, 0, 0, 0));
 
 		JPanel content = new JPanel(new BorderLayout());
-		content.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor")), BorderFactory.createEmptyBorder(10, 10, 10, 10)));
+		content.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor")), createPadding(10, 10, 10, 10)));
 		content.add(search, BorderLayout.NORTH);
 		content.add(scrollPane, BorderLayout.CENTER);
 		dialog.setContentPane(content);
 
 		update.run();
 		dialog.pack();
-		dialog.setSize(new Dimension(Math.max(480, Math.min(620, owner.getWidth() / 2)), dialog.getHeight()));
+		dialog.setSize(new Dimension(Math.max(UIScale.scale(480), Math.min(UIScale.scale(620), owner.getWidth() / 2)), dialog.getHeight()));
 
 		// near the top of the window, where the eyes already are
 		dialog.setLocation(owner.getX() + (owner.getWidth() - dialog.getWidth()) / 2, owner.getY() + Math.min(110, owner.getHeight() / 6));
@@ -251,7 +252,7 @@ public final class CommandPalette {
 		private final DefaultListCellRenderer shortcut = new DefaultListCellRenderer();
 
 		public CommandRenderer() {
-			super(new BorderLayout(12, 0));
+			super(new BorderLayout(UIScale.scale(12), 0));
 			add(name, BorderLayout.CENTER);
 			add(shortcut, BorderLayout.EAST);
 		}
@@ -271,8 +272,8 @@ public final class CommandPalette {
 
 			name.setOpaque(false);
 			shortcut.setOpaque(false);
-			name.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 0));
-			shortcut.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 8));
+			name.setBorder(createPadding(4, 8, 4, 0));
+			shortcut.setBorder(createPadding(4, 0, 4, 8));
 
 			setOpaque(isSelected);
 			setBackground(name.getBackground());

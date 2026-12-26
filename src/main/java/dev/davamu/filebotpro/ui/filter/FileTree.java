@@ -30,6 +30,8 @@ import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.util.ui.EmptyState;
 import dev.davamu.filebotpro.UserFiles;
@@ -66,7 +68,7 @@ public class FileTree extends JTree {
 		setShowsRootHandles(true);
 		setRootVisible(false);
 
-		setRowHeight(24);
+		setRowHeight(UIScale.scale(24));
 		setLargeModel(true);
 
 		addMouseListener(new ExpandCollapsePopupListener());

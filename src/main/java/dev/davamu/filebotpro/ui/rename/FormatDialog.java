@@ -15,7 +15,6 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Component;
 import java.awt.Cursor;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Rectangle;
 import java.awt.Window;
@@ -59,6 +58,8 @@ import javax.swing.event.PopupMenuListener;
 
 import org.fife.ui.rtextarea.RTextScrollPane;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.UserFiles;
@@ -69,6 +70,7 @@ import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.format.SuppressedThrowables;
 import dev.davamu.filebotpro.media.MetaAttributes;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.util.DefaultThreadFactory;
 import dev.davamu.filebotpro.util.PreferencesList;
 import dev.davamu.filebotpro.util.PreferencesMap.PreferencesEntry;
@@ -199,9 +201,9 @@ public class FormatDialog extends JDialog {
 		header.setBorder(getSeparatorBorder(Position.BOTTOM));
 
 		header.add(progressIndicator, "pos 1al 0al, hidemode 3");
-		header.add(title, "wmin 150px, wrap unrel:push");
-		header.add(preview, "wmin 150px, hmin 16px, gap indent, hidemode 3, wmax 90%");
-		header.add(status, "wmin 150px, hmin 16px, gap indent, hidemode 3, wmax 90%, newline");
+		header.add(title, "wmin 150, wrap unrel:push");
+		header.add(preview, "wmin 150, hmin 16, gap indent, hidemode 3, wmax 90%");
+		header.add(status, "wmin 150, hmin 16, gap indent, hidemode 3, wmax 90%, newline");
 
 		JPanel content = new JPanel(new MigLayout("insets dialog, nogrid, fill, hidemode 1"));
 
@@ -212,7 +214,7 @@ public class FormatDialog extends JDialog {
 
 		editorScrollPane.setVerticalScrollBarPolicy(RTextScrollPane.VERTICAL_SCROLLBAR_NEVER);
 		editorScrollPane.setHorizontalScrollBarPolicy(RTextScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-		editorScrollPane.setViewportBorder(createEmptyBorder(7, 2, 7, 2));
+		editorScrollPane.setViewportBorder(createPadding(7, 2, 7, 2));
 		editorScrollPane.setOpaque(true);
 
 		// ensure that the editor area looks like a simple text field
@@ -221,12 +223,12 @@ public class FormatDialog extends JDialog {
 		editorScrollPane.setBackground(template.getBackground());
 		editor.setBackground(template.getBackground());
 
-		content.add(editorScrollPane, "w 120px:min(pref, 420px), h pref, growx, wrap 4px, id editor");
+		content.add(editorScrollPane, "w 120:min(pref, 420), h pref, growx, wrap 4, id editor");
 		content.add(createImageButton(changeSampleAction), "sg action, w 28!, h 24!, pos n editor.y2+2 editor.x2 n");
-		content.add(createImageButton(selectFolderAction), "sg action, w 28!, h 24!, pos n editor.y2+2 editor.x2-(30*1) n");
-		content.add(createImageButton(showRecentAction), "sg action, w 28!, h 24!, pos n editor.y2+2 editor.x2-(30*2) n");
+		content.add(createImageButton(selectFolderAction), "sg action, w 28!, h 24!, pos n editor.y2+2 editor.x2-30 n");
+		content.add(createImageButton(showRecentAction), "sg action, w 28!, h 24!, pos n editor.y2+2 editor.x2-60 n");
 
-		content.add(help, "growx, wrap 25px:push");
+		content.add(help, "growx, wrap 25:push");
 
 		if (bindings == null) {
 			content.add(new JButton(switchEditModeAction), "tag left");
@@ -238,7 +240,7 @@ public class FormatDialog extends JDialog {
 		JComponent pane = (JComponent) getContentPane();
 		pane.setLayout(new MigLayout("insets 0, fill"));
 
-		pane.add(header, "h 60px, growx, dock north");
+		pane.add(header, "h 60, growx, dock north");
 		pane.add(content, "grow");
 
 		// copy text to clipboard when clicked
@@ -291,7 +293,7 @@ public class FormatDialog extends JDialog {
 
 		// initialize window properties
 		setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-		setMinimumSize(new Dimension(650, 530));
+		setMinimumSize(WindowFit.scale(650, 530));
 
 		// restore sample file if necessary
 		if (bindings == null) {
@@ -340,7 +342,7 @@ public class FormatDialog extends JDialog {
 
 		if (help.isVisible()) {
 			help.add(new JLabel("Syntax"), "gap indent+unrel, wrap 0");
-			help.add(createSyntaxPanel(mode), "gapx indent indent, wrap 8px");
+			help.add(createSyntaxPanel(mode), "gapx indent indent, wrap 8");
 
 			help.add(new JLabel("Examples"), "gap indent+unrel, wrap 0");
 			help.add(createExamplesPanel(mode), "growx, h pref!, gapx indent indent");
@@ -386,7 +388,7 @@ public class FormatDialog extends JDialog {
 
 		for (String format : mode.getSampleExpressions()) {
 			LinkButton formatLink = new LinkButton(newAction(format, e -> setFormatCode(format)));
-			formatLink.setFont(new Font(MONOSPACED, PLAIN, 11));
+			formatLink.setFont(new Font(MONOSPACED, PLAIN, UIScale.scale(11)));
 
 			// compute format label in background
 			JLabel formatExample = new JLabel("[evaluate]");
@@ -402,7 +404,7 @@ public class FormatDialog extends JDialog {
 
 			panel.add(formatLink);
 			panel.add(new JLabel("…"));
-			panel.add(formatExample, "wmin 150px");
+			panel.add(formatExample, "wmin 150");
 		}
 
 		return panel;
@@ -574,7 +576,7 @@ public class FormatDialog extends JDialog {
 				JPopupMenu popup = (JPopupMenu) evt.getSource();
 				for (String expression : mode.persistentFormatHistory()) {
 					JMenuItem item = popup.add(newAction(expression, e -> setFormatCode(expression)));
-					item.setFont(new Font(MONOSPACED, PLAIN, 11));
+					item.setFont(new Font(MONOSPACED, PLAIN, UIScale.scale(11)));
 				}
 			}
 

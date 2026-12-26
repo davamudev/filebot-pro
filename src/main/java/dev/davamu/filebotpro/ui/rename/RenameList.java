@@ -14,6 +14,8 @@ import javax.swing.JPanel;
 import javax.swing.ListSelectionModel;
 
 import ca.odell.glazedlists.EventList;
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.ui.TitledList;
 import dev.davamu.filebotpro.ui.transfer.LoadAction;
@@ -33,7 +35,7 @@ class RenameList<E> extends TitledList<E> {
 		list.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
 
 		// need a fixed cell size for high performance scrolling
-		list.setFixedCellHeight(28);
+		list.setFixedCellHeight(UIScale.scale(28));
 		list.getModel().addListDataListener(new PrototypeCellValueUpdater(list, ""));
 
 		list.addMouseListener(dndReorderMouseAdapter);
@@ -41,10 +43,10 @@ class RenameList<E> extends TitledList<E> {
 
 		getRemoveAction().setEnabled(true);
 
-		buttonPanel = new JPanel(new MigLayout("insets 8px, nogrid, novisualpadding, fill", "align center"));
+		buttonPanel = new JPanel(new MigLayout("insets 8, nogrid, novisualpadding, fill", "align center"));
 		buttonPanel.add(createImageButton(downAction), "sgy button");
-		buttonPanel.add(createImageButton(upAction), "gap 4px, sgy button");
-		buttonPanel.add(createLoadButton(), "gap 12px, sgy button");
+		buttonPanel.add(createImageButton(upAction), "gap 4, sgy button");
+		buttonPanel.add(createLoadButton(), "gap 12, sgy button");
 
 		add(buttonPanel, BorderLayout.SOUTH);
 

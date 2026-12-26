@@ -8,7 +8,6 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ComponentAdapter;
@@ -45,6 +44,7 @@ import com.formdev.flatlaf.util.UIScale;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.media.VideoQuality;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.util.ui.DashedSeparator;
 import dev.davamu.filebotpro.util.ui.DefaultFancyListCellRenderer;
@@ -129,7 +129,7 @@ class ConflictDialog extends JDialog {
 		SwingUtilities.invokeLater(continueButton::requestFocusInWindow);
 
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setMinimumSize(new Dimension(340, 280));
+		setMinimumSize(WindowFit.scale(340, 280));
 		pack();
 	}
 
@@ -258,7 +258,7 @@ class ConflictDialog extends JDialog {
 		}
 
 		private StringBuilder appendTooltipParagraph(StringBuilder html, String label, Object value) {
-			return html.append("<p style='width:350px; margin:3px'><b>").append(label).append(":</b><br>").append(escapeHTML(value.toString())).append("</p>");
+			return html.append("<p style='width:" + UIScale.scale(350) + "px; margin:3px'><b>").append(label).append(":</b><br>").append(escapeHTML(value.toString())).append("</p>");
 		}
 	}
 

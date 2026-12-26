@@ -42,6 +42,7 @@ import org.fife.ui.rtextarea.TextMode;
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.util.TeePrintStream;
 
 public class GroovyPad extends JFrame {
@@ -100,7 +101,7 @@ public class GroovyPad extends JFrame {
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 		setLocationByPlatform(true);
 		setIconImages(ResourceManager.getApplicationIconImages());
-		setSize(800, 600);
+		setSize(WindowFit.scale(800, 600));
 	}
 
 	protected MessageConsole console;

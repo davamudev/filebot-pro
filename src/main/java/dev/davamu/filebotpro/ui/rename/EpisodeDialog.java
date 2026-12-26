@@ -6,7 +6,6 @@ import static javax.swing.KeyStroke.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Component;
-import java.awt.Dimension;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -20,6 +19,7 @@ import javax.swing.JPanel;
 
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.SelectDialog;
+import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.i18n.Translator;
 import dev.davamu.filebotpro.util.ui.DefaultFancyListCellRenderer;
@@ -54,7 +54,7 @@ class EpisodeDialog extends SelectDialog<Episode> {
 		Accessibility.name(getList(), "Episodes");
 		installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_ESCAPE, 0), getCancelAction());
 
-		setMinimumSize(new Dimension(520, 420));
+		setMinimumSize(WindowFit.scale(520, 420));
 	}
 
 	private static JComponent createHeader(String file, JCheckBox companions) {

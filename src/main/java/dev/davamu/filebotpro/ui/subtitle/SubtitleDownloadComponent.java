@@ -53,6 +53,8 @@ import ca.odell.glazedlists.matchers.MatcherEditor;
 import ca.odell.glazedlists.swing.DefaultEventListModel;
 import ca.odell.glazedlists.swing.DefaultEventSelectionModel;
 import ca.odell.glazedlists.swing.TextComponentMatcherEditor;
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
@@ -76,7 +78,7 @@ class SubtitleDownloadComponent extends JComponent {
 
 	public SubtitleDownloadComponent() {
 		final JList packageList = new JList(createPackageListModel());
-		packageList.setFixedCellHeight(32);
+		packageList.setFixedCellHeight(UIScale.scale(32));
 		packageList.setCellRenderer(renderer);
 
 		// better selection behaviour
@@ -123,13 +125,13 @@ class SubtitleDownloadComponent extends JComponent {
 		setLayout(new MigLayout("nogrid, fill, novisualpadding", "[fill]", "[pref!][fill]"));
 
 		add(new JLabel("Filter:"), "gap indent:push");
-		add(filterEditor, "wmin 120px, gap rel");
+		add(filterEditor, "wmin 120, gap rel");
 		add(clearButton, "w pref!, h pref!");
-		add(new JScrollPane(packageList), "newline, hmin 80px");
+		add(new JScrollPane(packageList), "newline, hmin 80");
 
 		JScrollPane scrollPane = new JScrollPane(fileList);
 		scrollPane.setViewportBorder(new LineBorder(fileList.getBackground()));
-		add(scrollPane, "newline, hmin max(80px, 30%)");
+		add(scrollPane, "newline, hmin max(80, 30%)");
 
 		// install fetch action
 		SwingUI.installAction(packageList, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), new AbstractAction("Fetch") {

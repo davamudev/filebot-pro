@@ -38,6 +38,8 @@ import org.imgscalr.Scalr.Method;
 import org.imgscalr.Scalr.Mode;
 
 import com.formdev.flatlaf.extras.FlatSVGIcon;
+import com.formdev.flatlaf.util.ScaledImageIcon;
+import com.formdev.flatlaf.util.UIScale;
 
 public final class ResourceManager {
 
@@ -59,12 +61,19 @@ public final class ResourceManager {
 			// load image
 			URL[] resource = getMultiResolutionImageResource(i);
 			if (resource.length > 0) {
-				return new ImageIcon(getMultiResolutionImage(resource));
+				return scale(new ImageIcon(getMultiResolutionImage(resource)));
 			}
 
 			// default image
 			return null;
 		});
+	}
+
+	/**
+	 * Pictures in the size of the interface, as the icons that are drawn from shapes
+	 */
+	public static Icon scale(ImageIcon icon) {
+		return UIScale.getUserScaleFactor() == 1 ? icon : new ScaledImageIcon(icon);
 	}
 
 	public static List<Image> getApplicationIconImages() {
@@ -76,7 +85,7 @@ public final class ResourceManager {
 	 * Application icon (resources/logo.png, see generateIcons).
 	 */
 	public static Icon getApplicationLogo(int size) {
-		return new ImageIcon(new ScalableImage(getLogoImage("logo"), size, size));
+		return scale(new ImageIcon(new ScalableImage(getLogoImage("logo"), size, size)));
 	}
 
 	/**
@@ -85,7 +94,7 @@ public final class ResourceManager {
 	 */
 	public static Icon getApplicationFullLogo(int height, boolean dark) {
 		BufferedImage logo = getLogoImage(dark ? "logo.full.dark" : "logo.full");
-		return new ImageIcon(new ScalableImage(logo, height * logo.getWidth() / logo.getHeight(), height));
+		return scale(new ImageIcon(new ScalableImage(logo, height * logo.getWidth() / logo.getHeight(), height)));
 	}
 
 	/**
@@ -102,7 +111,7 @@ public final class ResourceManager {
 			if (getImageResource(logo) != null) {
 				BufferedImage image = getLogoImage(logo);
 				double scale = Math.min((double) width / image.getWidth(), (double) height / image.getHeight());
-				return new ImageIcon(new ScalableImage(image, (int) Math.round(image.getWidth() * scale), (int) Math.round(image.getHeight() * scale)));
+				return scale(new ImageIcon(new ScalableImage(image, (int) Math.round(image.getWidth() * scale), (int) Math.round(image.getHeight() * scale))));
 			}
 		}
 		return null;

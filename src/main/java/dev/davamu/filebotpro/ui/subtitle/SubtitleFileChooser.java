@@ -47,7 +47,7 @@ public class SubtitleFileChooser extends JFileChooser {
 		acessory.add(new JLabel("Format:"), "wrap rel");
 		acessory.add(format, "sg w, wrap para");
 		acessory.add(new JLabel("Timing Offset:"), "wrap rel");
-		acessory.add(offset, "wmax 50px");
+		acessory.add(offset, "wmax 50");
 		acessory.add(new JLabel("ms"));
 
 		return acessory;

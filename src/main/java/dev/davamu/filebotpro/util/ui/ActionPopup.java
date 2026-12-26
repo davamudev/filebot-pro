@@ -23,6 +23,8 @@ import javax.swing.KeyStroke;
 
 import net.miginfocom.swing.MigLayout;
 
+import com.formdev.flatlaf.util.UIScale;
+
 public class ActionPopup extends JPopupMenu {
 
 	protected final JLabel headerLabel = new JLabel();
@@ -42,16 +44,16 @@ public class ActionPopup extends JPopupMenu {
 
 		actionPanel.setOpaque(false);
 
-		statusLabel.setFont(statusLabel.getFont().deriveFont(10f));
+		statusLabel.setFont(statusLabel.getFont().deriveFont(UIScale.scale(10f)));
 		statusLabel.setForeground(getPassiveColor());
 
 		setLayout(new MigLayout("nogrid, fill, insets 0"));
 
-		add(headerLabel, "gapx 5px 5px, gapy 3px 1px, wrap 3px");
-		add(new JSeparator(), "growx, wrap 1px");
-		add(actionPanel, "growx, wrap 0px");
-		add(new JSeparator(), "growx, wrap 0px");
-		add(statusLabel, "growx, h 11px!, gapx 3px, wrap 1px");
+		add(headerLabel, "gapx 5 5, gapy 3 1, wrap 3");
+		add(new JSeparator(), "growx, wrap 1");
+		add(actionPanel, "growx, wrap 0");
+		add(new JSeparator(), "growx, wrap 0");
+		add(statusLabel, "growx, h 11!, gapx 3, wrap 1");
 
 		// make it look better (e.g. window shadows) by forcing heavy-weight windows
 		setLightWeightPopupEnabled(false);
@@ -76,12 +78,12 @@ public class ActionPopup extends JPopupMenu {
 	}
 
 	public void addDescription(String text) {
-		actionPanel.add(createLabel(text), "gapx 4px 4px, growx, wrap 3px");
+		actionPanel.add(createLabel(text), "gapx 4 4, growx, wrap 3");
 	}
 
 	@Override
 	public void addSeparator() {
-		actionPanel.add(new JSeparator(), "growx, wrap 1px");
+		actionPanel.add(new JSeparator(), "growx, wrap 1");
 	}
 
 	@Override
@@ -105,10 +107,10 @@ public class ActionPopup extends JPopupMenu {
 			String keyText = KeyEvent.getKeyText(key.getKeyCode());
 			JLabel hint = createLabel(modifiers.isEmpty() ? keyText : modifiers + "+" + keyText);
 			hint.setForeground(getPassiveColor());
-			actionPanel.add(link, "gapx 12px 6px, growx");
-			actionPanel.add(hint, "gapx 6px 12px, wrap");
+			actionPanel.add(link, "gapx 12 6, growx");
+			actionPanel.add(hint, "gapx 6 12, wrap");
 		} else {
-			actionPanel.add(link, "gapx 12px 12px, growx, wrap");
+			actionPanel.add(link, "gapx 12 12, growx, wrap");
 		}
 		return null;
 	}
@@ -117,14 +119,14 @@ public class ActionPopup extends JPopupMenu {
 	 * Add options that can be ticked without closing the popup, in two columns
 	 */
 	public void addOptions(List<? extends JCheckBox> options) {
-		JPanel panel = new JPanel(new MigLayout("insets 0, wrap 2, gapx 12px, gapy 2px"));
+		JPanel panel = new JPanel(new MigLayout("insets 0, wrap 2, gapx 12, gapy 2"));
 		panel.setOpaque(false);
 		for (JCheckBox option : options) {
 			option.setOpaque(false);
 			option.setForeground(getForeground());
 			panel.add(option);
 		}
-		actionPanel.add(panel, "gapx 12px 12px, growx, wrap 3px");
+		actionPanel.add(panel, "gapx 12 12, growx, wrap 3");
 	}
 
 	@Override

@@ -16,6 +16,8 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.web.Datasource;
 import dev.davamu.filebotpro.web.Episode;
@@ -136,7 +138,7 @@ class MatchInfoCard extends JPanel {
 					if (result[1] != null) {
 						MovieInfo details = (MovieInfo) result[1];
 						text.setText(html(getLines(info, details), details.getOverview()));
-						text.setToolTipText(details.getOverview() == null || details.getOverview().isEmpty() ? null : "<html><body style='width:360px'>" + escapeHTML(details.getOverview()) + "</body></html>");
+						text.setToolTipText(details.getOverview() == null || details.getOverview().isEmpty() ? null : "<html><body style='width:" + UIScale.scale(360) + "px'>" + escapeHTML(details.getOverview()) + "</body></html>");
 					}
 				} catch (Exception e) {
 					debug.log(Level.FINE, e, e::toString);
@@ -226,7 +228,7 @@ class MatchInfoCard extends JPanel {
 	}
 
 	private static String html(List<String> lines, String overview) {
-		StringBuilder html = new StringBuilder("<html><body style='width:").append(TEXT_WIDTH).append("px'>");
+		StringBuilder html = new StringBuilder("<html><body style='width:").append(UIScale.scale(TEXT_WIDTH)).append("px'>");
 		for (int i = 0; i < lines.size(); i++) {
 			html.append(i == 0 ? "<b>" : "<br>").append(escapeHTML(lines.get(i))).append(i == 0 ? "</b>" : "");
 		}
