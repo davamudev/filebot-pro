@@ -145,7 +145,7 @@ class ConflictDialog extends JDialog {
 		// delete existing destination files and create new data model
 		List<Conflict> data = model.stream().map(c -> {
 			// safety check
-			if (!c.override) {
+			if (!c.override || isSameFile(c.source, c.destination)) {
 				return c;
 			}
 
@@ -342,6 +342,29 @@ class ConflictDialog extends JDialog {
 	}
 
 	public static boolean check(Component parent, Map<File, File> renameMap) {
+		List<Conflict> conflicts = getConflicts(renameMap);
+		if (conflicts.isEmpty()) {
+			return true;
+		}
+
+		conflicts.sort(Conflict.SEVERITY_ORDER);
+
+		ConflictDialog dialog = new ConflictDialog(getWindow(parent), conflicts, renameMap.size());
+		setOffsetLocation(dialog);
+		dialog.setVisible(true);
+
+		if (dialog.cancel()) {
+			return false;
+		}
+
+		// exclude conflicts from rename map
+		for (Conflict it : dialog.getConflicts()) {
+			renameMap.remove(it.source);
+		}
+		return true;
+	}
+
+	static List<Conflict> getConflicts(Map<File, File> renameMap) {
 		List<Conflict> conflicts = new ArrayList<Conflict>();
 
 		Map<File, List<File>> sourceFilesForDestination = getSourceFilesForDestination(renameMap, VideoQuality.DESCENDING_ORDER);
@@ -375,39 +398,24 @@ class ConflictDialog extends JDialog {
 				issues.put(Conflict.Kind.OVERLAP, issue);
 			}
 
-			// check if destination path already exists
-			if (to.exists() && !to.equals(from)) {
-				String message = "A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.";
+			// the same file by another path (e.g. of a network drive) or a link to it: replacing it would delete the only copy
+			boolean sameFile = !to.equals(from) && isSameFile(from, to);
+
+			// check if destination path already exists, unless only lower/upper-case changes
+			if (to.exists() && !to.equals(from) && !(sameFile && to.getPath().equalsIgnoreCase(from.getPath()))) {
+				String message = sameFile ? "The new name leads to the same file, so there is nothing to rename. Continue skips this file." : "A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.";
 				Issue issue = new Issue(message, new Detail("Source", nameAndSize(from)), new Detail("Overwrites", nameAndSize(to)), folder(to));
 				issues.put(Conflict.Kind.FILE_EXISTS, issue);
 			}
 
 			if (issues.size() > 0) {
 				// allow override if this is the only issue
-				boolean override = issues.containsKey(Conflict.Kind.FILE_EXISTS) && issues.size() == 1;
+				boolean override = issues.containsKey(Conflict.Kind.FILE_EXISTS) && issues.size() == 1 && !sameFile;
 				conflicts.add(new Conflict(from, to, issues, override));
 			}
 		});
 
-		if (conflicts.isEmpty()) {
-			return true;
-		}
-
-		conflicts.sort(Conflict.SEVERITY_ORDER);
-
-		ConflictDialog dialog = new ConflictDialog(getWindow(parent), conflicts, renameMap.size());
-		setOffsetLocation(dialog);
-		dialog.setVisible(true);
-
-		if (dialog.cancel()) {
-			return false;
-		}
-
-		// exclude conflicts from rename map
-		for (Conflict it : dialog.getConflicts()) {
-			renameMap.remove(it.source);
-		}
-		return true;
+		return conflicts;
 	}
 
 }
