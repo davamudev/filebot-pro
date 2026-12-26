@@ -120,6 +120,13 @@ public class RenameMovieTest {
 		assertEquals(List.of(hd + " = " + hd, uhd + " = " + uhd), rename(null, "{ny}", ConflictAction.AUTO, hd, uhd));
 	}
 
+	@Test
+	public void filesThatAnEarlierRunHasPutAsideStay() throws Exception {
+		Files.writeString(folder.resolve("Avatar (2009).mkv"), "old");
+		Files.writeString(folder.resolve("Avatar (2009).mkv.filebot-old"), "from a run that was killed");
+		assertEquals(List.of("Avatar (2009).mkv = Avatar.2009.mkv", "Avatar (2009).mkv.filebot-old = from a run that was killed"), rename("{ny}", ConflictAction.OVERRIDE, "Avatar.2009.mkv"));
+	}
+
 	private static final String[] ALIEN = { "Alien/Alien.1979.mkv", "Alien/Subs/2_English.srt", "Alien/Subs/3_English(SDH).srt", "Alien/Subs/4_Latin American.spa.srt", "Alien/Subs/5_English.srt" };
 
 	@Test
