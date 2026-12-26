@@ -40,6 +40,7 @@ All notable changes to FileBot Pro.
 - A damaged archive is no longer in use until the application is closed.
 - Watch folders and `fn:watcher` no longer miss files that arrive right after their folder has been created.
 - `fn:watcher -extract` renames the files that an earlier run has extracted, and is not stopped by a damaged archive.
+- `fn:watcher` leaves a library alone when its network share is connected again.
 
 ## [Unreleased]
 

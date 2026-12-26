@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -179,6 +180,92 @@ public class WatcherTest {
 		}
 	}
 
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void triesAgainWhenTheFolderComesBack() throws Throwable {
+		Path file = file("in/download/a.mkv"), in = file.getParent().getParent(), out = Files.createDirectories(library.resolve("out"));
+		for (String poll : List.of("poll=n", "poll=1")) {
+			Files.createDirectories(file.getParent());
+			Files.writeString(file, "video");
+			file("out/done-a.mkv");
+			try (AutoCloseable watcher = watch(List.of(in), out, "move", poll)) {
+				file("in/b.mkv");
+				await(out.resolve("done-b.mkv"));
+				Thread.sleep(2500);
+				assertTrue(Files.exists(file));
+
+				Files.delete(out.resolve("done-a.mkv"));
+				Files.delete(out.resolve("done-b.mkv"));
+				Files.move(file.getParent(), library.resolve("somewhere else"));
+				Thread.sleep(2500);
+				Files.move(library.resolve("somewhere else"), file.getParent());
+				await(out.resolve("done-a.mkv"));
+			}
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void leavesALibraryAloneThatWasNotConnected() throws Throwable {
+		Path lib = file("lib/Movies/keep.mkv").getParent().getParent(), out = Files.createDirectories(library.resolve("out")), other = Files.createDirectories(library.resolve("other"));
+		try (AutoCloseable watcher = watch(List.of(lib, other), out, "move", "poll=1", "existing=n")) {
+			for (int i = 0; files().stream().noneMatch(f -> f.startsWith("out/done-new")); i++) {
+				assertTrue(i < 30, "timeout");
+				file("other/new" + i + ".mkv");
+				Thread.sleep(2000);
+			}
+
+			// the folder of a network share is there but empty if it is not connected
+			Files.move(lib.resolve("Movies"), library.resolve("somewhere else"));
+			Thread.sleep(2500);
+			Files.move(library.resolve("somewhere else"), lib.resolve("Movies"));
+			file("other/last.mkv");
+			await(out.resolve("done-last.mkv"));
+			Thread.sleep(2500);
+		}
+		assertTrue(files().contains("lib/Movies/keep.mkv"), files().toString());
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void takesDownloadsThatAreInTheOutputFolder() throws Throwable {
+		Path in = Files.createDirectories(library.resolve("media/downloads")), out = in.getParent();
+		try (AutoCloseable watcher = watch(List.of(in), out, "move")) {
+			for (int i = 0; files().stream().noneMatch(f -> f.startsWith("media/done-new")); i++) {
+				assertTrue(i < 30, "timeout");
+				file("media/downloads/new" + i + ".mkv");
+				Thread.sleep(2000);
+			}
+			Thread.sleep(2500);
+		}
+
+		// it is known by now that this folder is not the library
+		file("media/downloads/arrived while stopped.mkv");
+		try (AutoCloseable watcher = watch(List.of(in), out, "move")) {
+			await(out.resolve("done-arrived while stopped.mkv"));
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void takesAnotherFileWithTheSameNameAndAnOlderDate() throws Throwable {
+		Path file = file("in/IMG_0001.mkv"), out = Files.createDirectories(library.resolve("out"));
+		try (AutoCloseable watcher = watch(List.of(file.getParent()), out, "copy")) {
+			await(out.resolve("done-IMG_0001.mkv"));
+		}
+		Files.delete(file);
+
+		try (AutoCloseable watcher = watch(List.of(file.getParent()), out, "copy", "poll=n", "--conflict", "index")) {
+			file("in/start.mkv");
+			await(out.resolve("done-start.mkv"));
+
+			// another recording, which was copied from the camera with its date
+			Path other = Files.writeString(library.resolve("IMG_0001.mkv"), "another video");
+			Files.setLastModifiedTime(other, FileTime.fromMillis(1_000_000_000_000L));
+			Files.move(other, file);
+			await(out.resolve("done-IMG_0001.1.mkv"));
+		}
+	}
 
 	@Test
 	@Execution(ExecutionMode.CONCURRENT)

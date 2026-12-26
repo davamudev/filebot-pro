@@ -65,9 +65,10 @@ archivos. Añade dos líneas, `--def` y `poll=60`, para revisar la carpeta cada 
 ### Qué renombra
 
 Al arrancar, el vigilante renombra los archivos que ya están en la carpeta, para que no se quede atrás nada de lo que
-llegó mientras estaba parado. Los archivos que ya copió o enlazó no se vuelven a tocar. Si la carpeta es la de
-salida o está dentro de ella, es decir, tu biblioteca, solo se renombran los archivos nuevos. Los archivos ocultos y las
-descargas sin terminar (`.part`, `.!qB`, `.crdownload`, `.aria2`) se dejan como están.
+llegó mientras estaba parado. Los archivos que ya copió o enlazó no se vuelven a tocar. La carpeta de
+salida, o una que está dentro de ella, se toma por tu biblioteca y entonces solo se renombran los archivos nuevos, salvo
+que la mayoría de los suyos hayan ido hasta ahora a otras carpetas, como los de una carpeta de descargas. Los archivos
+ocultos y las descargas sin terminar (`.part`, `.!qB`, `.crdownload`, `.aria2`) se dejan como están.
 
 Para vigilar varias carpetas, pon cada una en su línea después de `fn:watcher`. Más opciones, una por línea después de
 `--def`:

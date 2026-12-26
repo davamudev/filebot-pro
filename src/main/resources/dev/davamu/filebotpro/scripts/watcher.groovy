@@ -48,30 +48,58 @@ started = [] as Set
 // file: when it had last been modified when it was processed
 processed = [:] as java.util.concurrent.ConcurrentHashMap
 
+// files that have not been renamed, e.g. because the new name is taken
+failed = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
 // file: when it was renamed or extracted by an earlier session
 renamed = [:]
+
+// file: the copy of it in the library, or the link to it
+copies = [:]
 
 // files that are not complete according to another file
 waiting = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
 
+// a folder that is in the output folder may be the library itself, or the folder of the downloads: then most of its files have been renamed to another folder
+score = folders.collectEntries{ [it, 0] }
+history = []
+
 HistorySpooler.instance.completeHistory.sequences().each{ sequence ->
 	sequence.elements().each{ e ->
+		def from = new File(e.dir(), e.from())
 		def to = e.to() as File
 		if (!to.isAbsolute()) {
 			to = new File(e.dir(), e.to())
 		}
-		// but a file that has been renamed in the folder of the downloads still has to go into the library
 		if (to.toPath().startsWith(outputFolder.toPath())) {
-			renamed[to] = Long.MAX_VALUE
+			history << to
 		}
 
 		// the original stays where it is if it is copied or linked
 		if (_args.renameAction != StandardRenameAction.MOVE) {
-			renamed[new File(e.dir(), e.from())] = sequence.date().time
+			renamed[from] = sequence.date().time
+			copies[from] = to
+		}
+
+		folders.each{ f ->
+			score[f] += to.toPath().startsWith(f.toPath()) ? 1 : from.toPath().startsWith(f.toPath()) ? -1 : 0
 		}
 	}
 }
+
+def isLibrary(File folder) {
+	return folder.canonicalFile.toPath().startsWith(outputFolder.toPath()) && score[folder] >= 0
+}
+
+// but a file that has been renamed in the folder of the downloads still has to go into the library
+def downloads = folders.findAll{ it != outputFolder && !isLibrary(it) && it.toPath().startsWith(outputFolder.toPath()) }
+history.each{ to ->
+	if (!downloads.any{ to.toPath().startsWith(it.toPath()) }) {
+		renamed[to] = Long.MAX_VALUE
+	}
+}
+
 
 // archives are not in the rename history
 archiveLog = ApplicationFolder.AppData.resolve('watcher-archives.txt')
@@ -88,6 +116,15 @@ if (_args.extract && archiveLog.isFile()) {
 def isNew(File f) {
 	def time = f.lastModified()
 	return processed[f] != time && !(renamed[f] >= time)
+}
+
+
+/**
+ * Another file with the name of one that has been copied before, but an older date
+ */
+def isReplaced(File f) {
+	def copy = copies[f]
+	return processed[f] != f.lastModified() && copy?.isFile() && copy.length() != f.length()
 }
 
 
@@ -156,9 +193,19 @@ def process(files) {
 		}
 		return true
 	} finally {
-		// the new files may be in a folder that is watched, and a file that is moved back has to be renamed again
-		destinationFiles.each{ processed[it] = it.lastModified() }
-		files.findAll{ !it.exists() }.each{ processed.remove(it) }
+		// the new files may be in a folder that is watched, also those that were renamed before one of them failed
+		def renameLog = getRenameLog()
+		changes.collect{ renameLog[it] }.findAll().each{ processed[it] = it.lastModified() }
+
+		files.each{ f ->
+			if (!f.exists()) {
+				// a file that is moved back has to be renamed again
+				processed.remove(f)
+				failed.remove(f)
+			} else if (_args.renameAction == StandardRenameAction.MOVE || !renameLog[f]) {
+				failed.add(f)
+			}
+		}
 	}
 }
 
@@ -166,7 +213,12 @@ def process(files) {
 def processAll(files) {
 	synchronized (lock) {
 		// files of the same download, e.g. a movie and its Subs folder, so that one that fails does not stop the others
-		def downloads = files.findAll{ isInput(it) && isNew(it) }.groupBy{ f ->
+		def input = files.findAll{ isInput(it) && processed[it] != it.lastModified() }.split{ isNew(it) || isReplaced(it) }
+		input[1].each{ f ->
+			log.fine "Skip $f because it has been renamed before"
+			processed[f] = f.lastModified()
+		}
+		def downloads = input[0].groupBy{ f ->
 			def folder = folders.find{ f.toPath().startsWith(it.toPath()) }.toPath()
 			def path = folder.relativize(f.toPath())
 			path.nameCount > 1 ? folder.resolve(path.getName(0)) : folder
@@ -181,10 +233,21 @@ def processAll(files) {
 }
 
 
+/**
+ * A file that comes back has to be renamed again, and also if the folder it is in comes back
+ */
+def forget(File deleted) {
+	if (processed.remove(deleted) == null) {
+		def folder = deleted.path + File.separator
+		processed.keySet().removeIf{ it.path.startsWith(folder) }
+	}
+}
+
+
 def startWatching(File folder) {
 	try {
 		if (watchService == null) {
-			watchService = folder.watchFolder(true, false, settle, { processed.remove(it) }){ changes -> processAll(changes) }
+			watchService = folder.watchFolder(true, false, settle, { forget(it) }){ changes -> processAll(changes) }
 		} else {
 			watchService.watchFolder(folder)
 		}
@@ -222,7 +285,7 @@ def findFolders() {
 		}
 
 		// a library that is renamed in place: nobody knows where the files come from that are there when the watcher starts
-		if (started.add(folder) && (existing == null ? folder.canonicalFile.toPath().startsWith(outputFolder.toPath()) : !existing)) {
+		if (started.add(folder) && (existing == null ? isLibrary(folder) : !existing)) {
 			log.info "Files that are already in $folder are left alone" + (existing == null ? " (use --def existing=y to rename them as well)" : "")
 			synchronized (lock) {
 				folder.getFiles().each{ processed[it] = it.lastModified() }
@@ -237,8 +300,9 @@ def findFiles() {
 	def newFolders = findFolders()
 	def files = (poll ? folders : newFolders).getFiles() as LinkedHashSet
 	if (poll) {
-		// forget the files that are gone, unless the whole folder is gone (e.g. a network share that is not connected)
-		processed.keySet().removeIf{ f -> !(f in files) && watched.any{ f.toPath().startsWith(it.toPath()) } && !f.exists() }
+		// forget the files that are gone, unless the whole folder is gone or empty (e.g. a network share that is not connected), because all of them would be new when it is back
+		def connected = watched.findAll{ folder -> files.any{ it.toPath().startsWith(folder.toPath()) } }
+		processed.keySet().removeIf{ f -> !(f in files) && (f in failed ? watched : connected).any{ f.toPath().startsWith(it.toPath()) } && !f.exists() }
 	}
 
 	files += waiting
