@@ -11,7 +11,7 @@ subtitles and artwork. Free and open source (GPL-3.0).
 
 | Tag | Contents |
 | --- | --- |
-| `latest`, `<version>` (e.g. `1.1.0`) | Command line. By default it watches `/input` and moves every new file into `/output` with the Plex naming scheme |
+| `latest`, `<version>` (e.g. `1.1.0`) | Command line. By default it watches `/input` and moves the files in it, now and when new ones arrive, into `/output` with the Plex naming scheme |
 | `gui`, `<version>-gui` | The full desktop app in the browser at `http://<host>:5800` |
 
 Architectures: `linux/amd64` and `linux/arm64`. Java, MediaInfo, fpcalc, mkvpropedit, mkvextract, AtomicParsley and

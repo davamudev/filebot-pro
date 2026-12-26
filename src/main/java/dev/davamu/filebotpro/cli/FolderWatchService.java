@@ -110,6 +110,12 @@ public abstract class FolderWatchService implements Closeable {
 
 	public abstract void processCommitSet(File[] files, File dir);
 
+	/**
+	 * A file has been deleted or has got another name
+	 */
+	public void processDeletion(File file) {
+	}
+
 	public void watchFolder(File folder) throws IOException {
 		if (!watchTree) {
 			startWatch(folder);
@@ -117,6 +123,16 @@ public abstract class FolderWatchService implements Closeable {
 		}
 
 		watchFolderTree(folder);
+	}
+
+	/**
+	 * @return false if the folder has been replaced by another one with the same name since it was watched
+	 */
+	public boolean isWatching(File folder) throws IOException {
+		synchronized (watchKeys) {
+			// a folder that is watched already keeps its key
+			return watchService != null && watchKeys.containsKey(folder.toPath().register(watchService, ENTRY_CREATE, ENTRY_MODIFY, ENTRY_DELETE));
+		}
 	}
 
 	private void watchFolderTree(File root) throws IOException {
@@ -188,6 +204,7 @@ public abstract class FolderWatchService implements Closeable {
 					modified(file);
 				} else if (event.kind() == ENTRY_DELETE) {
 					commitSet.remove(file);
+					processDeletion(file);
 				}
 			}
 		}

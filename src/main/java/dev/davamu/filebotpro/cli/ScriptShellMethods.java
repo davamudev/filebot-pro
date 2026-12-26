@@ -381,12 +381,27 @@ public class ScriptShellMethods {
 		return watchFolder(self, false, false, 1000, callback);
 	}
 
-	public static FolderWatchService watchFolder(File self, boolean watchTree, boolean commitPerFolder, long commitDelay, final Closure<?> callback) throws IOException {
+	public static FolderWatchService watchFolder(File self, boolean watchTree, boolean commitPerFolder, long commitDelay, Closure<?> callback) throws IOException {
+		return watchFolder(self, watchTree, commitPerFolder, commitDelay, null, callback);
+	}
+
+	/**
+	 * @param deleted
+	 *            called with each file that has been deleted or has got another name
+	 */
+	public static FolderWatchService watchFolder(File self, boolean watchTree, boolean commitPerFolder, long commitDelay, Closure<?> deleted, Closure<?> callback) throws IOException {
 		FolderWatchService watchService = new FolderWatchService(watchTree) {
 
 			@Override
 			public void processCommitSet(File[] files, File dir) {
 				callback.call(asList(files));
+			}
+
+			@Override
+			public void processDeletion(File file) {
+				if (deleted != null) {
+					deleted.call(file);
+				}
 			}
 		};
 

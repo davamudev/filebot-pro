@@ -1,5 +1,5 @@
 #!/usr/bin/env filebot-pro -script
-// Modified for FileBot Pro on 2026-10-10, licensed under the GPL-3.0, see README.md
+// Modified for FileBot Pro on 2026-12-26, licensed under the GPL-3.0, see README.md
 
 import dev.davamu.filebotpro.cli.PostProcess
 
@@ -12,72 +12,268 @@ if (outputFolder == null || !outputFolder.isDirectory() || !outputFolder.canWrit
 }
 
 
-// --def poll=60 scans the folder every 60 seconds instead of waiting for file system events (network shares such as SMB or NFS mounts do not send events)
+// --def poll=60 scans the folders every 60 seconds instead of waiting for file system events (network shares such as SMB or NFS mounts do not send events)
 poll = tryQuietly{ poll as int }
 
+// --def settle=30 waits until a file has not changed for 30 seconds
+settle = (tryQuietly{ settle as int } ?: 5) * 1000L
 
-def process(changes) {
-	// log input files
-	changes.each{ f -> log.fine "Input: $f" }
+// --def existing=n leaves the files alone that are in a folder when the watcher starts
+existing = tryQuietly{ existing.toBoolean() }
 
-	// extract archives to output directory
-	if (_args.extract) {
-		changes += extract(file: changes.findAll{ it.archive }, output: outputFolder / 'Archive')
+// --def ignore=pattern skips files by their path
+ignore = tryQuietly{ ignore }
+
+if (ignore && !tryQuietly{ java.util.regex.Pattern.compile(ignore) }) {
+	die "Invalid usage: --def ignore=$ignore is not a regular expression"
+}
+
+
+folders = args.collect{ it.absoluteFile }.unique()
+
+if (!folders || folders.any{ it.isFile() } || (!poll && !folders.any{ it.isDirectory() })) {
+	die "Invalid usage: folders to watch must exist: $folders"
+}
+
+outputInside = folders.any{ it.canonicalFile != outputFolder && outputFolder.toPath().startsWith(it.canonicalFile.toPath()) }
+
+lock = new Object()
+watchService = null
+
+// folders that are there, folders that are not, and folders that have been there at some time
+watched = [] as Set
+missing = [] as Set
+started = [] as Set
+
+// file: when it had last been modified when it was processed
+processed = [:] as java.util.concurrent.ConcurrentHashMap
+
+// file: when it was renamed or extracted by an earlier session
+renamed = [:]
+
+// files that are not complete according to another file
+waiting = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+
+HistorySpooler.instance.completeHistory.sequences().each{ sequence ->
+	sequence.elements().each{ e ->
+		def to = e.to() as File
+		if (!to.isAbsolute()) {
+			to = new File(e.dir(), e.to())
+		}
+		// but a file that has been renamed in the folder of the downloads still has to go into the library
+		if (to.toPath().startsWith(outputFolder.toPath())) {
+			renamed[to] = Long.MAX_VALUE
+		}
+
+		// the original stays where it is if it is copied or linked
+		if (_args.renameAction != StandardRenameAction.MOVE) {
+			renamed[new File(e.dir(), e.from())] = sequence.date().time
+		}
+	}
+}
+
+// archives are not in the rename history
+archiveLog = ApplicationFolder.AppData.resolve('watcher-archives.txt')
+if (_args.extract && archiveLog.isFile()) {
+	archiveLog.eachLine('UTF-8'){ line ->
+		def fields = line.split('\t', 2)
+		if (fields.length == 2 && fields[0].isLong()) {
+			renamed[fields[1] as File] = fields[0] as long
+		}
+	}
+}
+
+
+def isNew(File f) {
+	def time = f.lastModified()
+	return processed[f] != time && !(renamed[f] >= time)
+}
+
+
+def isInput(File f) {
+	// hidden files, incomplete downloads and what the user does not want
+	if (!f.isFile() || f.isHidden() || [f, f.parentFile].any{ it.name =~ /(?i)[.](part|partial|filepart|crdownload|download|aria2|tmp|!qb|!ut|bc!)$/ } || (ignore && f.path.findMatch(ignore))) {
+		return false
 	}
 
-	// rename input files
-	if (_args.rename) {
-		def destinationFiles = rename(file: changes)
+	// the output folder may be in a folder that is watched
+	if (outputInside && f.canonicalFile.toPath().startsWith(outputFolder.toPath())) {
+		return false
+	}
+
+	// some programs give the file its name before it is complete (e.g. Firefox and aria2)
+	if (['.part', '.aria2'].any{ new File(f.path + it).exists() }) {
+		waiting << f
+		return false
+	}
+
+	return true
+}
+
+
+/**
+ * @return false if the files could not be renamed
+ */
+def process(files) {
+	// log input files
+	files.each{ f -> log.fine "Input: $f" }
+	files.each{ processed[it] = it.lastModified() }
+
+	def changes = files as List
+	def destinationFiles = []
+
+	try {
+		// extract archives to output directory
+		def archives = _args.extract ? files.findAll{ it.archive } : []
+		def extracted = archives ? extract(file: archives, output: outputFolder / 'Archive') : []
+		changes += extracted ?: []
+
+		// rename input files
+		if (_args.rename) {
+			destinationFiles = rename(file: changes)
+		}
+
+		if (destinationFiles == null) {
+			return false
+		}
+		if (_args.renameAction == StandardRenameAction.TEST) {
+			return true
+		}
+
+		// not before the extracted files are in their place
+		if (extracted != null) {
+			archives.each{ archiveLog.append("${System.currentTimeMillis()}\t$it\n", 'UTF-8') }
+		}
 
 		// post-process renamed files (e.g. --apply artwork nfo prune)
 		def features = _args.postProcessFeatures
-		if (destinationFiles && features && _args.renameAction != StandardRenameAction.TEST) {
+		if (destinationFiles && features) {
 			PostProcess.apply(destinationFiles, features)
 
 			// delete left-behind empty folders, but never the watched folder itself
 			if (features.contains(PostProcess.Feature.prune) && _args.renameAction == StandardRenameAction.MOVE) {
-				PostProcess.prune(changes, args)
+				PostProcess.prune(changes, folders)
+			}
+		}
+		return true
+	} finally {
+		// the new files may be in a folder that is watched, and a file that is moved back has to be renamed again
+		destinationFiles.each{ processed[it] = it.lastModified() }
+		files.findAll{ !it.exists() }.each{ processed.remove(it) }
+	}
+}
+
+
+def processAll(files) {
+	synchronized (lock) {
+		// files of the same download, e.g. a movie and its Subs folder, so that one that fails does not stop the others
+		def downloads = files.findAll{ isInput(it) && isNew(it) }.groupBy{ f ->
+			def folder = folders.find{ f.toPath().startsWith(it.toPath()) }.toPath()
+			def path = folder.relativize(f.toPath())
+			path.nameCount > 1 ? folder.resolve(path.getName(0)) : folder
+		}
+		downloads.each{ folder, group ->
+			if (!tryLogCatch{ process(group) } && group.size() > 1) {
+				// e.g. only one of them is still in use
+				group.findAll{ it.exists() }.each{ f -> tryLogCatch{ process([f]) } }
 			}
 		}
 	}
 }
 
 
-if (poll) {
-	// files that have been processed before (and have not been modified since)
-	def processed = [:]
-
-	log.info "Scan $args every $poll seconds"
-	while (true) {
-		def now = System.currentTimeMillis()
-		// all files in the folder tree (hidden files and NAS system folders excluded)
-		def files = args[0].getFiles{ it.isFile() }
-
-		// only files that have not been modified for a few seconds (e.g. still being copied)
-		def changes = files.findAll{ f -> processed[f] != f.lastModified() && now - f.lastModified() > 5000 }
-		processed.keySet().retainAll(files)
-
-		if (changes) {
-			changes.each{ processed[it] = it.lastModified() }
-			tryLogCatch{ process(changes) }
+def startWatching(File folder) {
+	try {
+		if (watchService == null) {
+			watchService = folder.watchFolder(true, false, settle, { processed.remove(it) }){ changes -> processAll(changes) }
+		} else {
+			watchService.watchFolder(folder)
 		}
-
-		sleep(poll * 1000)
+	} catch (IOException e) {
+		// e.g. Linux only watches a limited number of folders
+		poll = 60
+		log.warning "Cannot wait for changes in $folder ($e.message): scan the folders every $poll seconds instead"
 	}
 }
 
 
-// watch the folder tree (downloads usually arrive in subfolders) and process files that were added / modified, in
-// batches per folder after 5s of settle down time
-def watchman = args[0].watchFolder(true, true, 5000){ changes -> process(changes) }
+/**
+ * Start watching the folders that are there now but have not been there before
+ *
+ * @return folders that may have files that nobody knows about
+ */
+def findFolders() {
+	return folders.findAll{ folder ->
+		if (!folder.isDirectory()) {
+			watched.remove(folder)
+			if (missing.add(folder)) {
+				log.warning "Folder not found, waiting for it: $folder"
+			}
+			return false
+		}
+		missing.remove(folder)
 
-if (System.console() != null && System.console().isTerminal()) {
-	println "Press ENTER to exit..."
-	console.readLine()
-} else {
-	// no interactive console (e.g. Docker container or background service): keep watching until the process is stopped
-	log.info "Watching $args (stop the process to exit)"
-	while (true) {
-		sleep(Long.MAX_VALUE)
+		// the folder may have been deleted and created again
+		if (!watched.add(folder) && (poll || tryQuietly{ watchService.isWatching(folder) })) {
+			return false
+		}
+
+		if (!poll) {
+			startWatching(folder)
+		}
+
+		// a library that is renamed in place: nobody knows where the files come from that are there when the watcher starts
+		if (started.add(folder) && (existing == null ? folder.canonicalFile.toPath().startsWith(outputFolder.toPath()) : !existing)) {
+			log.info "Files that are already in $folder are left alone" + (existing == null ? " (use --def existing=y to rename them as well)" : "")
+			synchronized (lock) {
+				folder.getFiles().each{ processed[it] = it.lastModified() }
+			}
+		}
+		return true
 	}
+}
+
+
+def findFiles() {
+	def newFolders = findFolders()
+	def files = (poll ? folders : newFolders).getFiles() as LinkedHashSet
+	if (poll) {
+		// forget the files that are gone, unless the whole folder is gone (e.g. a network share that is not connected)
+		processed.keySet().removeIf{ f -> !(f in files) && watched.any{ f.toPath().startsWith(it.toPath()) } && !f.exists() }
+	}
+
+	files += waiting
+	waiting.removeAll(files)
+	return files.findAll{ isInput(it) && isNew(it) }
+}
+
+
+def watch() {
+	while (true) {
+		def files = tryLogCatch{ findFiles() }
+		if (files) {
+			// leave out the files that are still being copied: they are found again when they are complete
+			def before = files.collectEntries{ [it, [it.length(), it.lastModified()]] }
+			Thread.sleep(settle)
+			processAll(files.findAll{ before[it] == [it.length(), it.lastModified()] })
+		}
+		Thread.sleep((poll ?: 60) * 1000L)
+	}
+}
+
+
+log.info "Watching $folders" + (poll ? " (scan every $poll seconds)" : "")
+
+try {
+	if (System.console() != null && System.console().isTerminal()) {
+		Thread.startDaemon{ watch() }
+		println "Press ENTER to exit..."
+		console.readLine()
+	} else {
+		// no interactive console (e.g. Docker container or background service): keep watching until the process is stopped
+		watch()
+	}
+} finally {
+	watchService?.close()
 }

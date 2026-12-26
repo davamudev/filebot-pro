@@ -4,6 +4,10 @@ All notable changes to FileBot Pro.
 
 ## [1.7.0] - Unreleased
 
+### Changed
+
+- `fn:watcher` also renames the files that are already in its folders when it starts. `--def existing=n` leaves them alone.
+
 ### Fixed
 
 - Photos keep the time that the camera saved, and use the date they were taken instead of the date of the last edit.
@@ -13,6 +17,8 @@ All notable changes to FileBot Pro.
 - Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
 - Folders can be renamed to change only the case of their name.
 - `fn:watcher` no longer stops because of a subfolder that it cannot read.
+- `fn:watcher` watches every folder it is given, not only the first one.
+- `fn:watcher` waits for downloads that are not complete.
 
 ## [Unreleased]
 

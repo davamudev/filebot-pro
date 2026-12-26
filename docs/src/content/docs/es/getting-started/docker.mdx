@@ -6,8 +6,8 @@ description: Ejecuta FileBot Pro sin escritorio en un contenedor Docker en un se
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components'
 
 La imagen Docker ejecuta la [línea de comandos](/es/reference/command-line/) sin escritorio. Por defecto vigila
-una carpeta y renombra cada archivo nuevo dentro de tu biblioteca, así que encaja bien en un NAS o un servidor
-doméstico junto al cliente de descargas.
+una carpeta y renombra sus archivos dentro de tu biblioteca, también los que llegaron con el contenedor parado. Por eso
+encaja bien en un NAS o un servidor doméstico junto al cliente de descargas.
 
 | | |
 | --- | --- |
@@ -24,7 +24,7 @@ en Docker Hub por defecto.
 
 | Carpeta del contenedor | Contenido |
 | --- | --- |
-| `/input` | Carpeta vigilada, por ejemplo las descargas completadas |
+| `/input` | Carpeta vigilada, por ejemplo las descargas completadas ([qué se renombra](/es/reference/background-watcher/#qué-renombra)) |
 | `/output` | Biblioteca a la que se mueven los archivos renombrados |
 | `/data` | Ajustes, cachés, historial de renombrados y logs. Guárdala en un volumen para que se conserven al actualizar |
 

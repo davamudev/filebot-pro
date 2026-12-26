@@ -5,7 +5,7 @@ description: Keep fn:watcher running in the background without a terminal, start
 
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components'
 
-`fn:watcher` watches a folder and renames every new file, but only while its terminal is open. To keep it running in
+`fn:watcher` watches folders and renames the files in them, but only while its terminal is open. To keep it running in
 the background, let the system start it: a scheduled task on Windows, a systemd service on Linux, a launchd agent on
 macOS or a boot task on Synology. Each one only needs a few lines, shown below.
 
@@ -59,6 +59,22 @@ file into the watched folder, check that it is renamed, and press ENTER to stop.
 Folders mounted from another machine (SMB or NFS, mapped network drives) do not send file system events. Add two lines,
 `--def` and `poll=60`, to scan the folder every 60 seconds instead.
 :::
+
+### What it renames
+
+When it starts, the watcher renames the files that are already in the folder, so that nothing is left behind that
+arrived while it was stopped. Files that it has copied or linked before are not taken again. If the folder is
+the output folder or a folder in it, i.e. your library, only new files are renamed. Hidden files and incomplete
+downloads (`.part`, `.!qB`, `.crdownload`, `.aria2`) are left alone.
+
+To watch several folders, put each one on its own line after `fn:watcher`. More options, one per line after `--def`:
+
+| Option | Effect |
+| --- | --- |
+| `poll=60` | Scan the folders every 60 seconds instead of waiting for changes |
+| `existing=n` | Only rename new files, and `existing=y` renames the files of a library as well |
+| `settle=30` | Wait until a file has not changed for 30 seconds (default `5`) |
+| `ignore=[/\\]incomplete[/\\]` | Skip files whose path matches the regular expression |
 
 ## 2. Start it with the system
 
@@ -218,7 +234,8 @@ restart it after changing `watcher.txt`, run `pkill -f watcher.txt` over SSH and
 - Check `logs/watcher.log` in the data folder, or the system log of the service (`journalctl` on Linux,
   `~/Library/Logs/FileBot Pro watcher.log` on macOS).
 - Stop the task or service and run the same command in a terminal (`filebot-pro @<path of watcher.txt>`): an invalid
-  option, a missing folder or an output folder that cannot be written stop the watcher right away with a message.
+  option, an output folder that cannot be written or a folder that does not exist stop the watcher right away with a
+  message. If it has other folders, or with `poll`, it only warns about the one that is missing and waits for it.
 - A second watcher with the same `--log-file` waits until the first one stops, without a message. Stop the background
-  watcher before trying `watcher.txt` in a terminal, and to watch several folders make one argument file and one task
-  or service per folder, each with its own `--log-file`.
+  watcher before trying `watcher.txt` in a terminal. For folders that need other options, make one argument file and
+  one task or service each, with its own `--log-file`.

@@ -6,8 +6,8 @@ description: Run FileBot Pro without a desktop in a Docker container on a server
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components'
 
 The Docker image runs the [command line](/reference/command-line/) without a desktop. By default it watches a
-folder and renames every new file into your media library, which makes it a good fit for a NAS or a home server
-next to your download client.
+folder and renames its files into your media library, also the ones that arrived while the container was stopped. That
+makes it a good fit for a NAS or a home server next to your download client.
 
 | | |
 | --- | --- |
@@ -24,7 +24,7 @@ default.
 
 | Container folder | Contents |
 | --- | --- |
-| `/input` | Folder that is watched, e.g. the completed downloads |
+| `/input` | Folder that is watched, e.g. the completed downloads ([what is renamed](/reference/background-watcher/#what-it-renames)) |
 | `/output` | Media library the renamed files are moved into |
 | `/data` | Settings, caches, rename history and logs. Keep it on a volume, so they survive updates |
 

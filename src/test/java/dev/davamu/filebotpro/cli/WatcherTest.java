@@ -1,0 +1,212 @@
+package dev.davamu.filebotpro.cli;
+
+import static java.nio.charset.StandardCharsets.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+
+import dev.davamu.filebotpro.StandardRenameAction;
+
+/**
+ * fn:watcher on small folders, without looking up anything online. The tests mostly wait, so they run at the same time.
+ */
+public class WatcherTest {
+
+	@TempDir
+	Path library;
+
+	/**
+	 * The watcher in the background, with the plain file names as matches
+	 */
+	private AutoCloseable watch(List<Path> folders, Path output, String action, String... defines) throws Exception {
+		List<String> arguments = new ArrayList<String>();
+		folders.forEach(folder -> arguments.add(folder.toString()));
+		arguments.addAll(List.of("-script", "fn:watcher", "--output", output.toString(), "--db", "file", "--format", "done-{fn}", "--action", action, "-rename", "--def", "settle=1"));
+		arguments.addAll(List.of(defines));
+		ArgumentBean args = new ArgumentBean(arguments.toArray(new String[0]));
+
+		Thread thread = new Thread(() -> {
+			try {
+				new ArgumentProcessor().runScript(new CmdlineOperations(), args);
+			} catch (Throwable e) {
+				if (!(e instanceof InterruptedException)) {
+					e.printStackTrace();
+				}
+			}
+		});
+		thread.start();
+
+		return () -> {
+			thread.interrupt();
+			thread.join(20_000);
+			assertFalse(thread.isAlive());
+		};
+	}
+
+	private Path file(String path) throws Exception {
+		Path file = library.resolve(path);
+		Files.createDirectories(file.getParent());
+		return Files.writeString(file, "video");
+	}
+
+	private static void await(Path file) throws Exception {
+		for (long end = System.currentTimeMillis() + 60_000; !Files.exists(file);) {
+			assertTrue(System.currentTimeMillis() < end, "timeout: " + file);
+			Thread.sleep(50);
+		}
+	}
+
+	private List<String> files() throws Exception {
+		try (var files = Files.walk(library)) {
+			return files.filter(Files::isRegularFile).map(f -> library.relativize(f).toString().replace('\\', '/')).sorted().toList();
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void takesWhatIsThereInEveryFolder() throws Throwable {
+		file("in1/old.mkv");
+		file("in1/sub/deep.mkv");
+		file("in1/half.mkv.part");
+		file("in1/full.mkv");
+		file("in1/full.mkv.aria2");
+		file("in2/second.mkv");
+		Path out = Files.createDirectories(library.resolve("out"));
+
+		try (AutoCloseable watcher = watch(List.of(library.resolve("in1"), library.resolve("in2")), out, "move")) {
+			await(out.resolve("done-old.mkv"));
+			await(out.resolve("done-deep.mkv"));
+			await(out.resolve("done-second.mkv"));
+
+			file("in2/new.mkv");
+			await(out.resolve("done-new.mkv"));
+			Files.move(library.resolve("in1/half.mkv.part"), library.resolve("in1/half.mkv"));
+			await(out.resolve("done-half.mkv"));
+		}
+		assertEquals(List.of("in1/full.mkv", "in1/full.mkv.aria2", "out/done-deep.mkv", "out/done-half.mkv", "out/done-new.mkv", "out/done-old.mkv", "out/done-second.mkv"), files());
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void scansFoldersThatAreNotThereYet() throws Throwable {
+		file("in/a.mkv");
+		file("later/b.mkv");
+		Path out = Files.createDirectories(library.resolve("out"));
+
+		try (AutoCloseable watcher = watch(List.of(library.resolve("in"), library.resolve("late")), out, "move", "poll=1")) {
+			await(out.resolve("done-a.mkv"));
+			Files.move(library.resolve("later"), library.resolve("late"));
+			await(out.resolve("done-b.mkv"));
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void doesNotRenameAnythingTwice() throws Throwable {
+		// the copies are in the folder that is watched, and the originals stay there
+		file("in/a.mkv");
+		Path in = library.resolve("in"), out = Files.createDirectories(in.resolve("library"));
+
+		for (String poll : List.of("poll=1", "poll=n")) {
+			String next = poll.equals("poll=1") ? "b" : "c";
+			try (AutoCloseable watcher = watch(List.of(in), out, "copy", poll)) {
+				await(out.resolve("done-a.mkv"));
+				file("in/" + next + ".mkv");
+				await(out.resolve("done-" + next + ".mkv"));
+				Thread.sleep(2500);
+			}
+		}
+		assertEquals(List.of("in/a.mkv", "in/b.mkv", "in/c.mkv", "in/library/done-a.mkv", "in/library/done-b.mkv", "in/library/done-c.mkv"), files());
+
+		// also if the copy has been deleted since
+		Files.delete(out.resolve("done-a.mkv"));
+		try (AutoCloseable watcher = watch(List.of(in), out, "copy")) {
+			file("in/d.mkv");
+			await(out.resolve("done-d.mkv"));
+		}
+		assertFalse(Files.exists(out.resolve("done-a.mkv")));
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void takesFilesThatComeBack() throws Throwable {
+		Path file = file("in/a.mkv"), out = Files.createDirectories(library.resolve("out"));
+		try (AutoCloseable watcher = watch(List.of(file.getParent()), out, "move")) {
+			await(out.resolve("done-a.mkv"));
+
+			// with the time it had before
+			Files.move(out.resolve("done-a.mkv"), file);
+			await(out.resolve("done-a.mkv"));
+		}
+
+		// a name that was given by hand in the same folder is not the one in the library
+		new CmdlineOperations().rename(Map.of(file("in/b.mkv").toFile(), library.resolve("in/by hand.mkv").toFile()), StandardRenameAction.MOVE, ConflictAction.FAIL);
+		try (AutoCloseable watcher = watch(List.of(file.getParent()), out, "move", "poll=1")) {
+			await(out.resolve("done-by hand.mkv"));
+		}
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void extractsArchivesOnce() throws Throwable {
+		Path in = Files.createDirectories(library.resolve("in")), out = Files.createDirectories(library.resolve("out"));
+		try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(in.resolve("release.zip")))) {
+			zip.putNextEntry(new ZipEntry("inside.mkv"));
+			zip.write("video".getBytes(UTF_8));
+		}
+
+		// a test run does not count
+		try (AutoCloseable watcher = watch(List.of(in), out, "test", "-extract")) {
+			await(out.resolve("Archive/inside.mkv"));
+			Thread.sleep(500);
+		}
+		Files.delete(out.resolve("Archive/inside.mkv"));
+		try (AutoCloseable watcher = watch(List.of(in), out, "copy", "-extract")) {
+			await(out.resolve("done-inside.mkv"));
+			await(out.resolve("done-release.zip"));
+			Thread.sleep(500);
+		}
+
+		Files.delete(out.resolve("done-inside.mkv"));
+		Files.delete(out.resolve("Archive/inside.mkv"));
+		try (AutoCloseable watcher = watch(List.of(in), out, "copy", "-extract")) {
+			file("in/last.mkv");
+			await(out.resolve("done-last.mkv"));
+		}
+		assertFalse(Files.exists(out.resolve("Archive/inside.mkv")));
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void leavesALibraryAlone() throws Throwable {
+		Path lib = file("lib/keep.mkv").getParent();
+		try (AutoCloseable watcher = watch(List.of(lib), lib, "move", "poll=1")) {
+			Thread.sleep(500);
+			// the watcher may take a while to start, and a file that is there by then is left alone as well
+			for (int i = 0; files().stream().noneMatch(f -> f.startsWith("lib/done-new")); i++) {
+				assertTrue(i < 30, "timeout");
+				file("lib/new" + i + ".mkv");
+				Thread.sleep(2000);
+			}
+			Thread.sleep(2500);
+		}
+		assertTrue(files().contains("lib/keep.mkv"));
+		assertTrue(files().stream().noneMatch(f -> f.contains("done-done")), files().toString());
+
+		try (AutoCloseable watcher = watch(List.of(lib), lib, "move", "poll=1", "existing=y")) {
+			await(lib.resolve("done-keep.mkv"));
+		}
+	}
+
+}
