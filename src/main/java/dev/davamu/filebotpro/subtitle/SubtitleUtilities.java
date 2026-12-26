@@ -66,11 +66,13 @@ import dev.davamu.filebotpro.web.VideoHashSubtitleService;
 
 public final class SubtitleUtilities {
 
-	public static Map<File, List<SubtitleDescriptor>> lookupSubtitlesByHash(VideoHashSubtitleService service, Collection<File> files, Locale locale, boolean addOptions, boolean strict) throws Exception {
+	public static Map<File, List<SubtitleDescriptor>> lookupSubtitlesByHash(VideoHashSubtitleService service, Collection<File> files, Locale locale, Predicate<SubtitleDescriptor> filter, boolean addOptions, boolean strict) throws Exception {
 		Map<File, List<SubtitleDescriptor>> options = service.getSubtitleList(files.toArray(new File[files.size()]), locale);
 		Map<File, List<SubtitleDescriptor>> results = new LinkedHashMap<File, List<SubtitleDescriptor>>(options.size());
 
-		options.forEach((k, v) -> {
+		options.forEach((k, all) -> {
+			List<SubtitleDescriptor> v = all.stream().filter(filter).collect(toList());
+
 			// guess best hash match (default order is open bad due to invalid hash links)
 			SubtitleDescriptor bestMatch = getBestMatch(k, v, strict);
 
@@ -89,7 +91,7 @@ public final class SubtitleUtilities {
 		return results;
 	}
 
-	public static Map<File, List<SubtitleDescriptor>> findSubtitlesByName(SubtitleProvider service, Collection<File> fileSet, Locale locale, String forceQuery, boolean addOptions, boolean strict) throws Exception {
+	public static Map<File, List<SubtitleDescriptor>> findSubtitlesByName(SubtitleProvider service, Collection<File> fileSet, Locale locale, String forceQuery, Predicate<SubtitleDescriptor> filter, boolean addOptions, boolean strict) throws Exception {
 		// ignore anything that is not a video
 		fileSet = filter(fileSet, VIDEO_FILES);
 
@@ -182,7 +184,7 @@ public final class SubtitleUtilities {
 						}
 					}
 
-					subtitles.addAll(service.getSubtitleList(it, episodeFilter, locale));
+					service.getSubtitleList(it, episodeFilter, locale).stream().filter(filter).forEach(subtitles::add);
 				}
 
 				// allow early abort

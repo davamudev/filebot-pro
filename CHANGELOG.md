@@ -11,6 +11,7 @@ All notable changes to FileBot Pro.
 - Episodes that are not translated have their English title instead of "Episodio 3" (**Preferences** › **Matching** turns it off).
 - `{edition}` in formats: the edition of a movie, e.g. Extended or Director's Cut.
 - The Subtitles panel and the download dialog show which subtitles are forced or for the hearing impaired.
+- **Preferences** › **Subtitles** and `--def forcedSubtitles` choose whether forced and hearing impaired subtitles are downloaded.
 
 ### Changed
 
@@ -18,6 +19,7 @@ All notable changes to FileBot Pro.
 - `{plex}`, `{jellyfin}`, `{emby}` and `{kodi}` keep the edition of a movie in its name (**Preferences** › **Matching**).
 - Subtitles in regional languages are named `.pt-BR`, `.es-419`, `.zh-TW`, `.zh-HK` or `.fr-CA`, as media servers expect.
 - Downloaded subtitles that are forced or for the hearing impaired are named `.forced` or `.SDH`.
+- Forced subtitles are only downloaded if you ask for them, and do not count as the subtitles of a video.
 
 ### Fixed
 

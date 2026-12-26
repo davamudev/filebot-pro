@@ -21,6 +21,7 @@ import javax.script.Bindings;
 import javax.script.SimpleBindings;
 
 import dev.davamu.filebotpro.format.ExpressionFormat;
+import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.StandardRenameAction;
 
 public class ArgumentProcessor {
@@ -134,6 +135,7 @@ public class ArgumentProcessor {
 			((CmdlineOperations) cli).setConflictResolver(args.getConflictResolver());
 			((CmdlineOperations) cli).setFileOrder(args.getFileOrder());
 		}
+		setSubtitleOptions(cli, args);
 
 		// print episode info or rename files in linear order
 		if (args.list) {
@@ -254,7 +256,20 @@ public class ArgumentProcessor {
 		return values.peek(System.out::println).mapToInt(v -> 1).sum() > 0 ? SUCCESS : ERROR;
 	}
 
+	private static void setSubtitleOptions(CmdlineInterface cli, ArgumentBean args) {
+		// --def forcedSubtitles=include
+		if (cli instanceof CmdlineOperations) {
+			try {
+				((CmdlineOperations) cli).setSubtitleOptions(SubtitleOptions.of(args.defines));
+			} catch (IllegalArgumentException e) {
+				throw new CmdlineException("Illegal kind of subtitles: " + e.getMessage());
+			}
+		}
+	}
+
 	public void runScript(CmdlineInterface cli, ArgumentBean args) throws Throwable {
+		setSubtitleOptions(cli, args);
+
 		Bindings bindings = new SimpleBindings();
 		bindings.put(ScriptShell.SHELL_ARGS_BINDING_NAME, args);
 		// pass folders as they are, unless -r or --file-filter ask to select files before calling the script

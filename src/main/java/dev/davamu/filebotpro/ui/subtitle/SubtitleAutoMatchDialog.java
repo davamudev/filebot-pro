@@ -1,5 +1,6 @@
 package dev.davamu.filebotpro.ui.subtitle;
 
+import static java.util.stream.Collectors.*;
 import static javax.swing.BorderFactory.*;
 import static javax.swing.JOptionPane.*;
 import static dev.davamu.filebotpro.Logging.*;
@@ -34,6 +35,7 @@ import java.util.TreeSet;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 
 import javax.swing.AbstractAction;
@@ -65,6 +67,7 @@ import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.subtitle.SubtitleMetrics;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
+import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.util.ui.AbstractBean;
 import dev.davamu.filebotpro.util.ui.DashedSeparator;
 import dev.davamu.filebotpro.util.ui.EmptySelectionModel;
@@ -721,11 +724,16 @@ class SubtitleAutoMatchDialog extends JDialog {
 		private final Collection<File> remainingVideos;
 		private final Locale locale;
 
+		private final Predicate<SubtitleDescriptor> filter;
+
 		public QueryTask(Collection<SubtitleServiceBean> services, Collection<File> videoFiles, Locale locale, Component parent) {
 			this.parent = parent;
 			this.services = services;
 			this.remainingVideos = new TreeSet<File>(videoFiles);
 			this.locale = locale;
+
+			SubtitleOptions options = SubtitleOptions.getDefault();
+			this.filter = options.getFilter(options.forced() == SubtitleOptions.Choice.only);
 		}
 
 		@Override
@@ -744,12 +752,16 @@ class SubtitleAutoMatchDialog extends JDialog {
 					for (final Entry<File, List<SubtitleDescriptor>> result : service.lookupSubtitles(remainingVideos, locale, parent).entrySet()) {
 						Set<SubtitleDescriptor> subtitlesByRelevance = new LinkedHashSet<SubtitleDescriptor>();
 
+						// the kind of subtitles that the user prefers first, e.g. no forced subtitles
+						List<SubtitleDescriptor> preferred = result.getValue().stream().filter(filter).collect(toList());
+
 						// guess best hash match (default order is open bad due to invalid hash links)
-						SubtitleDescriptor bestMatch = getBestMatch(result.getKey(), result.getValue(), false);
+						SubtitleDescriptor bestMatch = getBestMatch(result.getKey(), preferred.isEmpty() ? result.getValue() : preferred, false);
 						if (bestMatch != null) {
 							subtitlesByRelevance.add(bestMatch);
 						}
 
+						subtitlesByRelevance.addAll(preferred);
 						subtitlesByRelevance.addAll(result.getValue());
 
 						// associate subtitles with services
@@ -910,7 +922,7 @@ class SubtitleAutoMatchDialog extends JDialog {
 
 		@Override
 		protected Map<File, List<SubtitleDescriptor>> getSubtitleList(Collection<File> files, Locale locale, Component parent) throws Exception {
-			return lookupSubtitlesByHash(service, files, locale, true, false);
+			return lookupSubtitlesByHash(service, files, locale, s -> true, true, false);
 		}
 
 		@Override
@@ -936,7 +948,7 @@ class SubtitleAutoMatchDialog extends JDialog {
 
 		@Override
 		protected Map<File, List<SubtitleDescriptor>> getSubtitleList(Collection<File> fileSet, Locale locale, Component parent) throws Exception {
-			return findSubtitlesByName(service, fileSet, locale, null, true, false);
+			return findSubtitlesByName(service, fileSet, locale, null, s -> true, true, false);
 		}
 
 		@Override

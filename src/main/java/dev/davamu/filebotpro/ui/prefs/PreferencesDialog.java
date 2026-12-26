@@ -55,7 +55,6 @@ import net.miginfocom.swing.MigLayout;
  */
 public class PreferencesDialog extends JDialog {
 
-	private static final String SUBTITLES = "Subtitles";
 	private static final String ADVANCED = "Advanced";
 	private static final String TRAKT = "Trakt";
 	private static final String HELP = "Help";
@@ -92,8 +91,6 @@ public class PreferencesDialog extends JDialog {
 		model.getSections().forEach((name, options) -> {
 			// the login belongs between the lookups and the keys
 			if (name.equals("API keys")) {
-				names.add(SUBTITLES);
-				pages.add(scroll(createSubtitlesPage()), SUBTITLES);
 				names.add(TRAKT);
 				pages.add(scroll(createTraktPage()), TRAKT);
 			}
@@ -101,6 +98,9 @@ public class PreferencesDialog extends JDialog {
 			JPanel page = createPage();
 			if (name.equals("Appearance")) {
 				addAppearance(page);
+			}
+			if (name.equals(PreferencesModel.SUBTITLES)) {
+				addSubtitlesLogin(page);
 			}
 			if (name.equals("API keys")) {
 				addNote(page, "Keys are included for most services. A key of your own takes their place, and is stored in " + getUserApiKeysFile().getName() + " in the user data folder.");
@@ -397,8 +397,7 @@ public class PreferencesDialog extends JDialog {
 		page.add(help("The language changes the next time the application starts.", 300), "skip 1, span 2, gapbottom 8");
 	}
 
-	private JPanel createSubtitlesPage() {
-		JPanel page = createPage();
+	private void addSubtitlesLogin(JPanel page) {
 		addNote(page, "Subtitles are found and downloaded without an account, five a day. With your OpenSubtitles.com account, downloads use your own allowance.");
 
 		loginUser.setText(login[0]);
@@ -413,8 +412,7 @@ public class PreferencesDialog extends JDialog {
 		password.setLabelFor(loginPassword);
 		page.add(password, "gaptop 4");
 		page.add(loginPassword, "span 2, growx 0, w 240::, gaptop 4");
-		page.add(help("Leave both empty to log out. The login applies at once.", 300), "skip 1, span 2");
-		return page;
+		page.add(help("Leave both empty to log out. The login applies at once.", 300), "skip 1, span 2, gapbottom 12");
 	}
 
 	/**
@@ -649,7 +647,6 @@ public class PreferencesDialog extends JDialog {
 
 	public List<String> getSectionNames() {
 		List<String> names = new ArrayList<String>(model.getSections().keySet());
-		names.add(names.indexOf("API keys"), SUBTITLES);
 		names.add(names.indexOf("API keys"), TRAKT);
 		names.add(ADVANCED);
 		names.add(HELP);

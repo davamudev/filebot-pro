@@ -65,6 +65,17 @@ Plex, Jellyfin y Emby leen las dos etiquetas. Kodi lee `forced`. Los esquemas `{
 `{kodi}`, y [`{subt}`](/es/formats/bindings/#información-de-la-versión) en tus propios formatos, las conservan al
 renombrar.
 
+Cuando no eliges tú los subtítulos (**Descargar subtítulos** en las Opciones de renombrado, `-get-subtitles`, `fn:suball` y
+`fn:amc`), los forzados se dejan fuera, porque no sustituyen a los completos. En **Preferencias** › **Subtítulos** puedes
+pedirlos además de los completos o en lugar de ellos, y decidir lo mismo sobre los subtítulos para personas sordas. En
+la línea de comandos:
+
+```bash
+filebot-pro -get-subtitles "/media/Movies" -r --lang es --def forcedSubtitles=include hearingImpairedSubtitles=exclude
+```
+
+Los dos admiten `exclude`, `include` u `only`.
+
 Para subtítulos en chino también busca en Shooter (射手网), que no necesita clave.
 
 :::note

@@ -186,7 +186,7 @@ public class PreferencesModelTest {
 				assertEquals(option.values.size(), option.names.size());
 			}
 		}
-		assertEquals(8, model.getSections().size());
+		assertEquals(9, model.getSections().size());
 		assertTrue(model.getSections().containsKey(PreferencesModel.AI));
 	}
 

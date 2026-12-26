@@ -9,6 +9,8 @@ import java.util.Map;
 
 import dev.davamu.filebotpro.media.ImageMetadata;
 import dev.davamu.filebotpro.media.MovieVersion;
+import dev.davamu.filebotpro.subtitle.SubtitleNaming;
+import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.ui.prefs.Option.Kind;
 import dev.davamu.filebotpro.ui.rename.RenameModel;
 import dev.davamu.filebotpro.web.NameAssistant;
@@ -21,6 +23,9 @@ public class PreferencesModel {
 
 	public static final String ON = "true";
 	public static final String OFF = "false";
+
+	/** the section with the login of OpenSubtitles */
+	public static final String SUBTITLES = "Subtitles";
 
 	/** the section of the file name assistant */
 	public static final String AI = "AI Assistant";
@@ -69,6 +74,11 @@ public class PreferencesModel {
 				Option.apiKey(NameAssistant.Provider.openai.keyName, "API Key", "The key of that service. Not needed for a local server."), //
 				Option.text("Model ID", "Empty: claude-haiku-5-5. OpenAI Compatible needs the name the service gives to the model, e.g. llama3.2 in Ollama.", NameAssistant.MODEL), //
 				Option.choice(NameAssistant.EFFORT, "Reasoning Effort", "Low is enough to name files, and is fast and cheap. Models that do not reason ignore it.", "", "Default", "low", "Low", "medium", "Medium", "high", "High"));
+
+		section(SUBTITLES, //
+				Option.choice(SubtitleOptions.FORCED, "Forced subtitles", "They only translate the parts in a foreign language. For subtitles that you do not pick by hand.", "", "Never", "include", "As well as the full ones", "only", "Instead of the full ones"), //
+				Option.choice(SubtitleOptions.HEARING_IMPAIRED, "Subtitles for the hearing impaired", "They also describe the sounds.", "", "Like any other", "exclude", "Never", "only", "Only these"), //
+				Option.on(SubtitleNaming.SDH_TAG, OFF, "Mark subtitles for the hearing impaired in their names", "E.g. Avatar.eng.SDH.srt, so that media servers tell them apart."));
 
 		section("API keys", //
 				Option.apiKey("themoviedb", "TheMovieDB", "themoviedb.org › Settings › API"), //

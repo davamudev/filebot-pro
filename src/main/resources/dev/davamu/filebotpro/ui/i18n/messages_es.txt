@@ -1554,6 +1554,39 @@ Secciones
 Matching
 Emparejado
 
+Forced subtitles
+Subtítulos forzados
+
+They only translate the parts in a foreign language. For subtitles that you do not pick by hand.
+Solo traducen las partes en otro idioma. Se aplica a los subtítulos que no eliges a mano.
+
+Never
+Nunca
+
+As well as the full ones
+Además de los completos
+
+Instead of the full ones
+En lugar de los completos
+
+Subtitles for the hearing impaired
+Subtítulos para personas sordas
+
+They also describe the sounds.
+Además describen los sonidos.
+
+Like any other
+Como cualquier otro
+
+Only these
+Solo estos
+
+Mark subtitles for the hearing impaired in their names
+Marcar los subtítulos para personas sordas en su nombre
+
+E.g. Avatar.eng.SDH.srt, so that media servers tell them apart.
+Por ejemplo, Avatar.eng.SDH.srt, para que los servidores los distingan.
+
 API keys
 Claves API
 

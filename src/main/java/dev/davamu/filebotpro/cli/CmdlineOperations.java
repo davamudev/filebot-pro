@@ -41,6 +41,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
@@ -83,6 +84,7 @@ import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.similarity.NameSimilarityMetric;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
+import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.util.EntryList;
 import dev.davamu.filebotpro.util.FileUtilities.ParentFilter;
 import dev.davamu.filebotpro.vfs.FileInfo;
@@ -1118,8 +1120,26 @@ public class CmdlineOperations implements CmdlineInterface {
 		return IntStream.range(1, 100).mapToObj(i -> new File(parent, name + '.' + i + '.' + ext)).filter(f -> !f.exists()).findFirst().get();
 	}
 
+	private SubtitleOptions subtitleOptions = SubtitleOptions.getDefault();
+
+	/**
+	 * @param subtitleOptions
+	 *            which subtitles to download, e.g. no forced ones
+	 */
+	public void setSubtitleOptions(SubtitleOptions subtitleOptions) {
+		this.subtitleOptions = subtitleOptions;
+	}
+
 	@Override
 	public List<File> getSubtitles(Collection<File> files, String query, Language language, SubtitleFormat output, Charset encoding, SubtitleNaming format, boolean strict) throws Exception {
+		List<File> subtitleFiles = new ArrayList<File>();
+		for (boolean forced : subtitleOptions.getKinds(format)) {
+			subtitleFiles.addAll(getSubtitles(files, forced, query, language, output, encoding, format, strict));
+		}
+		return subtitleFiles;
+	}
+
+	private List<File> getSubtitles(Collection<File> files, boolean forced, String query, Language language, SubtitleFormat output, Charset encoding, SubtitleNaming format, boolean strict) throws Exception {
 		// ignore anything that is not a video
 		files = filter(files, VIDEO_FILES);
 
@@ -1132,7 +1152,10 @@ public class CmdlineOperations implements CmdlineInterface {
 		// parallel download
 		List<File> subtitleFiles = new ArrayList<File>();
 
-		log.finest(format("Get [%s] subtitles for %d files", language.getName(), remainingVideos.size()));
+		String kind = forced ? "forced subtitles" : "subtitles";
+		Predicate<SubtitleDescriptor> filter = subtitleOptions.getFilter(forced);
+
+		log.finest(format("Get [%s] %s for %d files", language.getName(), kind, remainingVideos.size()));
 		if (remainingVideos.isEmpty()) {
 			throw new CmdlineException("No video files: " + files);
 		}
@@ -1144,8 +1167,8 @@ public class CmdlineOperations implements CmdlineInterface {
 			}
 
 			try {
-				log.fine("Looking up subtitles by hash via " + service.getName());
-				Map<File, List<SubtitleDescriptor>> options = lookupSubtitlesByHash(service, remainingVideos, language.getLocale(), false, strict);
+				log.fine(format("Looking up %s by hash via %s", kind, service.getName()));
+				Map<File, List<SubtitleDescriptor>> options = lookupSubtitlesByHash(service, remainingVideos, language.getLocale(), filter, false, strict);
 				Map<File, File> downloads = downloadSubtitleBatch(service, options, output, encoding, format);
 				remainingVideos.removeAll(downloads.keySet());
 				subtitleFiles.addAll(downloads.values());
@@ -1160,8 +1183,8 @@ public class CmdlineOperations implements CmdlineInterface {
 			}
 
 			try {
-				log.fine(format("Looking up subtitles by name via %s", service.getName()));
-				Map<File, List<SubtitleDescriptor>> options = findSubtitlesByName(service, remainingVideos, language.getLocale(), query, false, strict);
+				log.fine(format("Looking up %s by name via %s", kind, service.getName()));
+				Map<File, List<SubtitleDescriptor>> options = findSubtitlesByName(service, remainingVideos, language.getLocale(), query, filter, false, strict);
 				Map<File, File> downloads = downloadSubtitleBatch(service, options, output, encoding, format);
 				remainingVideos.removeAll(downloads.keySet());
 				subtitleFiles.addAll(downloads.values());
@@ -1172,7 +1195,8 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		// no subtitles for remaining video files
 		for (File it : remainingVideos) {
-			log.warning("No matching subtitles found: " + it);
+			// most videos have no forced subtitles
+			log.log(forced && subtitleOptions.forced() == SubtitleOptions.Choice.include ? Level.FINE : Level.WARNING, format("No matching %s found: %s", kind, it));
 		}
 
 		return subtitleFiles;
@@ -1194,50 +1218,50 @@ public class CmdlineOperations implements CmdlineInterface {
 
 	@Override
 	public List<File> getMissingSubtitles(Collection<File> files, String query, Language language, SubtitleFormat output, Charset encoding, SubtitleNaming format, boolean strict) throws Exception {
-		List<File> videoFiles = filter(filter(files, VIDEO_FILES), new FileFilter() {
+		List<File> subtitleFiles = new ArrayList<File>();
+		boolean complete = true;
 
+		for (boolean forced : subtitleOptions.getKinds(format)) {
 			// save time on repeating filesystem calls
-			private Map<File, List<File>> cache = new HashMap<File, List<File>>();
+			Map<File, List<File>> subtitlesByFolder = new HashMap<File, List<File>>();
 
-			public boolean matchesLanguageCode(File f) {
-				Language languageSuffix = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(getName(f)));
-				if (languageSuffix != null) {
-					// most subtitles in Latin American Spanish are tagged as Spanish
-					return languageSuffix.getCode().equals(language.getCode()) || (language.getCode().equals("mx") && languageSuffix.getCode().equals("es"));
-				}
-				return false;
+			List<File> videoFiles = filter(filter(files, VIDEO_FILES), video -> {
+				return video.isFile() && isMissing(video, subtitlesByFolder.computeIfAbsent(video.getParentFile(), folder -> getChildren(folder, SUBTITLE_FILES)), language, forced, format, subtitleOptions);
+			});
+
+			if (videoFiles.size() > 0) {
+				complete = false;
+				subtitleFiles.addAll(getSubtitles(videoFiles, forced, query, language, output, encoding, format, strict));
 			}
-
-			@Override
-			public boolean accept(File video) {
-				if (!video.isFile()) {
-					return false;
-				}
-
-				List<File> subtitleFiles = cache.computeIfAbsent(video.getParentFile(), parent -> {
-					return getChildren(parent, SUBTITLE_FILES);
-				});
-
-				// can't tell which subtitle belongs to which file -> if any subtitles exist skip the whole folder
-				if (format == SubtitleNaming.ORIGINAL) {
-					return subtitleFiles.size() == 0;
-				}
-
-				return subtitleFiles.stream().allMatch(f -> {
-					if (isDerived(f, video)) {
-						return format != SubtitleNaming.MATCH_VIDEO && !matchesLanguageCode(f);
-					}
-					return true;
-				});
-			}
-		});
-
-		if (videoFiles.isEmpty()) {
-			log.info("No missing subtitles");
-			return emptyList();
 		}
 
-		return getSubtitles(videoFiles, query, language, output, encoding, format, strict);
+		if (complete) {
+			log.info("No missing subtitles");
+		}
+		return subtitleFiles;
+	}
+
+	/**
+	 * @param subtitles
+	 *            subtitles in the folder of the video
+	 */
+	static boolean isMissing(File video, List<File> subtitles, Language language, boolean forced, SubtitleNaming naming, SubtitleOptions options) {
+		// can't tell which subtitle belongs to which file -> if any subtitles exist skip the whole folder
+		if (naming == SubtitleNaming.ORIGINAL) {
+			return subtitles.isEmpty();
+		}
+
+		return subtitles.stream().filter(f -> isDerived(f, video)).noneMatch(f -> {
+			// the name says neither which language nor which kind of subtitle it is
+			if (naming == SubtitleNaming.MATCH_VIDEO) {
+				return true;
+			}
+
+			// most subtitles in Latin American Spanish are tagged as Spanish
+			Language suffix = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(getName(f)));
+			boolean sameLanguage = suffix != null && (suffix.getCode().equals(language.getCode()) || (language.getCode().equals("mx") && suffix.getCode().equals("es")));
+			return sameLanguage && options.isSatisfiedBy(releaseInfo.getSubtitleCategoryTag(getName(f)), forced);
+		});
 	}
 
 	private Map<File, File> downloadSubtitleBatch(Datasource service, Map<File, List<SubtitleDescriptor>> subtitles, SubtitleFormat outputFormat, Charset outputEncoding, SubtitleNaming naming) {

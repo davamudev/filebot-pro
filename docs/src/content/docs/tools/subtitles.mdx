@@ -64,6 +64,17 @@ Saved next to a video, their names say so:
 Plex, Jellyfin and Emby read both tags. Kodi reads `forced`. The naming schemes `{plex}`, `{jellyfin}`, `{emby}` and
 `{kodi}`, and [`{subt}`](/formats/bindings/#release-information) in your own formats, keep them when you rename.
 
+When you do not pick the subtitles yourself (**Download subtitles** in the Rename Options, `-get-subtitles`, `fn:suball` and
+`fn:amc`), forced subtitles are left out, because they do not take the place of the full ones. **Preferences** ›
+**Subtitles** gets them as well as the full ones or instead of them, and does the same for the ones for the hearing
+impaired. On the command line:
+
+```bash
+filebot-pro -get-subtitles "/media/Movies" -r --lang es --def forcedSubtitles=include hearingImpairedSubtitles=exclude
+```
+
+Both take `exclude`, `include` or `only`.
+
 For Chinese subtitles it also searches Shooter (射手网), which needs no key.
 
 :::note
