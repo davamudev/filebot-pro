@@ -598,6 +598,39 @@ public class MediaBindingBean {
 		return format.contains("Dolby Vision") ? "DV" : null;
 	}
 
+	@Define("doviProfile")
+	public String getDolbyVisionProfile() {
+		// e.g. Profile 8.1, dvhe.08.06, BL+RPU, HDR10 compatible, or only dvhe.08 in earlier versions of MediaInfo. Each field has one value for each HDR format.
+		String[] formats = getMediaInfo().get(StreamKind.Video, 0, "HDR_Format").split(" / "), compatibility = getMediaInfo().get(StreamKind.Video, 0, "HDR_Format_Compatibility").split(" / ");
+		int index = asList(formats).indexOf("Dolby Vision");
+		if (index < 0) {
+			return null;
+		}
+
+		String text = getMediaInfo().get(StreamKind.Video, 0, "HDR_Format/String") + " " + getMediaInfo().get(StreamKind.Video, 0, "HDR_Format_Profile");
+		String profile = matchLastOccurrence(text, DOLBY_VISION_PROFILE);
+		if (profile == null) {
+			String number = matchLastOccurrence(text, DOLBY_VISION_CODEC);
+			profile = number == null ? null : String.valueOf(Integer.parseInt(number));
+		}
+
+		// profile 8 plays as another format where there is no Dolby Vision
+		if ("8".equals(profile) && index < compatibility.length) {
+			switch (compatibility[index]) {
+			case "HDR10":
+				return "8.1";
+			case "SDR":
+				return "8.2";
+			case "HLG":
+				return "8.4";
+			}
+		}
+		return profile;
+	}
+
+	private static final Pattern DOLBY_VISION_PROFILE = Pattern.compile("(?<=Profile )\\d{1,2}(?:[.]\\d)?");
+	private static final Pattern DOLBY_VISION_CODEC = Pattern.compile("(?<=\\bdv[a-z][a-z0-9][.])\\d{2}");
+
 	@Define("ws")
 	public String getWidescreen() {
 		List<Integer> dim = getDimension();

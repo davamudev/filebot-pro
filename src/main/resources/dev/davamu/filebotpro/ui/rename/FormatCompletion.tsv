@@ -73,6 +73,7 @@ binding	vc	Video codec	x265
 binding	vcf	Video compression format	HEVC
 binding	hdr	HDR format: DV, DV HDR10, DV HDR10+, DV HLG, HDR10+, HDR10, HLG, or HDR for 10-bit BT.2020 video without HDR metadata	HDR10
 binding	dovi	DV for Dolby Vision video	DV
+binding	doviProfile	Dolby Vision profile	5, 7, 8.1
 binding	bitdepth	Bit depth	10
 binding	fps	Frame rate ({fps.format()} = 23.976 fps)	23.976
 binding	ac	Audio codec	AAC
