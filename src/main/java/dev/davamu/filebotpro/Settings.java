@@ -134,6 +134,13 @@ public final class Settings {
 		return !"false".equalsIgnoreCase(System.getProperty("useEnglishTitles"));
 	}
 
+	/**
+	 * Move the subtitles of Subs folders next to their video
+	 */
+	public static boolean useSubtitleFolders() {
+		return !"false".equalsIgnoreCase(System.getProperty("useSubtitleFolders"));
+	}
+
 	public static boolean useLocalIndex() {
 		return !"false".equalsIgnoreCase(System.getProperty("useLocalIndex"));
 	}

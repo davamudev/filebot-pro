@@ -3,10 +3,14 @@ package dev.davamu.filebotpro.ui.rename;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.web.Episode;
@@ -66,6 +70,30 @@ public class RenameModelTest {
 		System.setProperty(RenameModel.MOVIE_WARNINGS, "false");
 		add(new Movie("Inception", 2010), MATRIX);
 		assertEquals(1, probability(0));
+	}
+
+	@Test
+	public void subtitlesOfASubsFolder(@TempDir Path folder) throws Exception {
+		Files.createDirectories(folder.resolve("Subs"));
+		File video = Files.createFile(folder.resolve("The.Matrix.1999.mkv")).toFile(), subtitle = Files.createFile(folder.resolve("Subs/2_English.srt")).toFile(), other = Files.createFile(folder.resolve("Subs/3_English.srt")).toFile();
+		Movie matrix = new Movie("The Matrix", 1999);
+		add(matrix, video);
+		add(matrix.clone(), subtitle);
+		add(matrix.clone(), other);
+
+		assertEquals(1, probability(0));
+		assertEquals(1, probability(1));
+		assertEquals("The Matrix (1999)", model.names().get(0).toString());
+		assertEquals("The Matrix (1999).eng", model.names().get(1).toString());
+		assertEquals("The Matrix (1999).eng.2", model.names().get(2).get(10, TimeUnit.SECONDS));
+
+		// next to the video
+		assertEquals(Map.of(video, new File("The Matrix (1999).mkv"), subtitle, new File(folder.toFile(), "The Matrix (1999).eng.srt"), other, new File(folder.toFile(), "The Matrix (1999).eng.2.srt")), model.getRenameMap());
+
+		// a name that the user has typed is what it is
+		model.values().set(1, "My name");
+		model.names().get(1).get(10, TimeUnit.SECONDS);
+		assertEquals(new File("My name.srt"), model.getRenameMap().get(subtitle));
 	}
 
 	@Test

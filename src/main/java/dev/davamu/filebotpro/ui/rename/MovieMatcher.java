@@ -46,6 +46,7 @@ import javax.swing.JLabel;
 import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.media.MovieVersions;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.similarity.NameSimilarityMetric;
 import dev.davamu.filebotpro.similarity.SimilarityMetric;
@@ -104,6 +105,9 @@ class MovieMatcher implements AutoCompleteMatcher {
 		Map<File, File> movieFileByDerivate = CompanionFiles.mapToMediaFiles(orphanedFiles, movieFiles);
 		movieFileByDerivate.forEach((file, movieFile) -> derivatesByMovieFile.get(movieFile).add(file));
 		orphanedFiles.removeAll(movieFileByDerivate.keySet());
+
+		// e.g. Subs/2_English.srt if it is not known which movie it belongs to
+		orphanedFiles.removeIf(SubtitleFolders::isTrack);
 
 		// match movie hashes online
 		Map<File, Movie> movieByFile = new TreeMap<File, Movie>();

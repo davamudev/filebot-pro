@@ -49,6 +49,13 @@ public final class CompanionFiles {
 					}
 				}
 			}
+			if (match == null) {
+				// e.g. Subs/2_English.srt
+				File video = SubtitleFolders.getVideo(file);
+				if (video != null && mediaFilesByFolder.getOrDefault(video.getParentFile(), emptyList()).contains(video)) {
+					match = video;
+				}
+			}
 			if (match != null) {
 				mapping.put(file, match);
 			}

@@ -14,6 +14,7 @@ import javax.script.ScriptException;
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.format.MediaBindingBean;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.Match;
 
 class ExpressionFormatter implements MatchFormatter {
@@ -71,7 +72,9 @@ class ExpressionFormatter implements MatchFormatter {
 		// lazy initialize script engine
 		String destination = getFormat().format(bindingBean);
 
-		return getPath((File) match.getCandidate(), destination);
+		// subtitles in a Subs folder go where their video goes
+		File video = SubtitleFolders.getVideo((File) match.getCandidate(), match.getValue());
+		return getPath(video != null ? video : (File) match.getCandidate(), destination);
 	}
 
 	private String getPath(File source, String destination) {

@@ -157,8 +157,12 @@ public class AutoDetection {
 
 	public Map<Group, Set<File>> group() {
 		Map<Group, Set<File>> groups = new LinkedHashMap<Group, Set<File>>();
+		Map<File, File> subtitles = getSubtitles();
 
 		for (File file : files) {
+			if (subtitles.containsKey(new File(file.getPath()))) {
+				continue;
+			}
 			try {
 				Group group = detectGroup(file);
 				groups.computeIfAbsent(group, g -> new LinkedHashSet<File>()).add(new File(file.getPath())); // use FastFile internally but do not expose to outside code that expects File objects
@@ -167,13 +171,32 @@ public class AutoDetection {
 			}
 		}
 
+		return addSubtitles(groups, subtitles);
+	}
+
+	/**
+	 * Subtitles in Subs folders (e.g. Subs/2_English.srt), with their video or null if it is not known. Their names tell neither a movie nor an episode.
+	 */
+	private Map<File, File> getSubtitles() {
+		return SubtitleFolders.mapToVideos(stream(files).map(f -> new File(f.getPath())).collect(toList()));
+	}
+
+	private static Map<Group, Set<File>> addSubtitles(Map<Group, Set<File>> groups, Map<File, File> subtitles) {
+		groups.values().forEach(group -> {
+			subtitles.forEach((subtitle, video) -> {
+				if (video != null && group.contains(video)) {
+					group.add(subtitle);
+				}
+			});
+		});
 		return groups;
 	}
 
 	public Map<Group, Set<File>> groupParallel(ExecutorService threadPool) {
 		Map<Group, Set<File>> groups = new LinkedHashMap<Group, Set<File>>();
+		Map<File, File> subtitles = getSubtitles();
 
-		stream(files).collect(toMap(f -> f, f -> threadPool.submit(() -> detectGroup(f)), (a, b) -> a, LinkedHashMap::new)).forEach((file, group) -> {
+		stream(files).filter(f -> !subtitles.containsKey(new File(f.getPath()))).collect(toMap(f -> f, f -> threadPool.submit(() -> detectGroup(f)), (a, b) -> a, LinkedHashMap::new)).forEach((file, group) -> {
 			try {
 				groups.computeIfAbsent(group.get(), k -> new LinkedHashSet<File>()).add(new File(file.getPath())); // use FastFile internally but do not expose to outside code that expects File objects
 			} catch (Exception e) {
@@ -181,7 +204,7 @@ public class AutoDetection {
 			}
 		});
 
-		return groups;
+		return addSubtitles(groups, subtitles);
 	}
 
 	private Group detectGroup(File f) throws Exception {

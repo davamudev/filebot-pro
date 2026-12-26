@@ -118,6 +118,27 @@ Several files of the same movie are told apart by their names:
 - In a format of your own, add [`{edition}`](/formats/bindings/#release-information), e.g.
   `{n} ({y}){' - '+edition}{' CD'+pi}`. Without it both editions get the same name, and only one of them is renamed.
 
+### Subtitles in a Subs folder
+
+Many releases have their subtitles in a folder: `Subs`, `Sub`, `Subtitles` or `Subtitle`. Add it together with the video,
+and each subtitle goes next to its video, with the same name and its language:
+
+| Original file | New name |
+| --- | --- |
+| `Subs/2_English.srt` | `Alien (1979).eng.srt` |
+| `Subs/3_English(SDH).srt` | `Alien (1979).eng.SDH.srt` |
+| `Subs/4_English.srt` | `Alien (1979).eng.2.srt` |
+| `Subs/Latin American.spa.srt` | `Alien (1979).es-419.srt` |
+
+- They belong to the only video next to the `Subs` folder. If there are several videos, each one needs a folder with its
+  name (`Subs/Firefly.S01E02.1080p/2_English.srt` for `Firefly.S01E02.1080p.mkv`), or the names of the subtitles have to
+  begin with the name of the video. Any other subtitle stays where it is.
+- If there are several in the same language, much shorter ones come last, because they are likely to be forced subtitles
+  that do not say so.
+- Formats without [`{subt}`](/formats/bindings/#release-information) or `{lang}` get the language as well.
+- **Preferences** › **Subtitles** › **Collect the subtitles of Subs folders** turns it off.
+- On the command line, `-r` selects the files in subfolders.
+
 To match or re-match only some files, select them and right-click the selection (or use **Match …** in the menu of a
 single file). The other files keep their matches.
 

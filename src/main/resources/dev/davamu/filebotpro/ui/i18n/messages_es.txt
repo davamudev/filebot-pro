@@ -1554,6 +1554,12 @@ Secciones
 Matching
 Emparejado
 
+Collect the subtitles of Subs folders
+Recoger los subtítulos de las carpetas Subs
+
+They go next to their video and are named by language. Otherwise they stay where they are.
+Van junto a su vídeo y se nombran por idioma. Si no, se quedan donde están.
+
 Forced subtitles
 Subtítulos forzados
 

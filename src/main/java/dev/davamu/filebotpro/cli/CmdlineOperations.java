@@ -76,6 +76,7 @@ import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.media.LocalDatasource;
 import dev.davamu.filebotpro.media.MovieVersions;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.media.VideoQuality;
 import dev.davamu.filebotpro.platform.windows.SessionEndHandler;
 import dev.davamu.filebotpro.similarity.CommonSequenceMatcher;
@@ -204,6 +205,9 @@ public class CmdlineOperations implements CmdlineInterface {
 		if (mediaFiles.isEmpty()) {
 			throw new CmdlineException("No media files: " + files);
 		}
+
+		// the number of Subs/2_English.srt is not the number of an episode
+		mediaFiles.removeAll(SubtitleFolders.mapToVideos(fileset).keySet());
 
 		// similarity metrics for matching
 		List<Match<File, ?>> matches = new ArrayList<Match<File, ?>>();
@@ -404,6 +408,9 @@ public class CmdlineOperations implements CmdlineInterface {
 		Map<File, File> movieFileByDerivate = CompanionFiles.mapToMediaFiles(orphanedFiles, movieFiles);
 		movieFileByDerivate.forEach((file, movieFile) -> derivatesByMovieFile.get(movieFile).add(file));
 		orphanedFiles.removeAll(movieFileByDerivate.keySet());
+
+		// e.g. Subs/2_English.srt if it is not known which movie it belongs to
+		orphanedFiles.removeIf(SubtitleFolders::isTrack);
 
 		// match movie hashes online
 		Map<File, Movie> movieByFile = new TreeMap<File, Movie>();
@@ -776,15 +783,46 @@ public class CmdlineOperations implements CmdlineInterface {
 		Map<File, File> renameMap = new LinkedHashMap<File, File>();
 		Map<File, Object> context = getContext(matches);
 
+		// subtitles that come out of a Subs folder
+		Set<File> subtitles = new LinkedHashSet<File>();
+
 		for (Match<File, ?> match : matches) {
 			File file = match.getValue();
 			Object object = match.getCandidate();
-			String destinationPath = format != null ? format.format(new MediaBindingBean(object, file, context)) : getDefaultName(object, file, context);
+			String destinationPath = SubtitleFolders.addTags(file, object, getNewName(object, file, context, format), video -> getNewName(object, video, context, format));
 
-			renameMap.put(file, getDestinationFile(file, destinationPath, outputDir));
+			File destination = getDestinationFile(file, destinationPath, outputDir);
+			File video = SubtitleFolders.getVideo(file, object);
+			if (video != null) {
+				// next to the video, and not in the Subs folder
+				if (!destination.isAbsolute()) {
+					destination = new File(video.getParentFile(), destination.getPath());
+				}
+				subtitles.add(file);
+			}
+			renameMap.put(file, destination);
+		}
+
+		// formats that only tell the language, e.g. {n}.{lang.ISO2}, give two English subtitles the same name
+		Set<File> destinations = new TreeSet<File>(CASE_INSENSITIVE_PATH_ORDER);
+		renameMap.forEach((file, destination) -> {
+			if (!subtitles.contains(file)) {
+				destinations.add(destination);
+			}
+		});
+		for (File file : subtitles) {
+			File destination = renameMap.get(file), unique = destination;
+			for (int i = 2; !destinations.add(unique); i++) {
+				unique = new File(destination.getParentFile(), getName(destination) + '.' + i + '.' + getExtension(destination));
+			}
+			renameMap.put(file, unique);
 		}
 
 		return renameMap;
+	}
+
+	private static String getNewName(Object object, File file, Map<File, Object> context, ExpressionFileFormat format) throws Exception {
+		return format != null ? format.format(new MediaBindingBean(object, file, context)) : getDefaultName(object, file, context);
 	}
 
 	private Map<File, File> renameLog = emptyMap();
@@ -1260,11 +1298,14 @@ public class CmdlineOperations implements CmdlineInterface {
 			// e.g. .eng.forced of Avatar.eng.forced.2.srt
 			String tags = getName(f).substring(getName(video).length()).replaceFirst("[.]\\d{1,2}$", "");
 
-			// most subtitles in Latin American Spanish are tagged as Spanish
 			Language suffix = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(tags));
-			boolean sameLanguage = suffix != null && (suffix.getCode().equals(language.getCode()) || (language.getCode().equals("mx") && suffix.getCode().equals("es")));
-			return sameLanguage && options.isSatisfiedBy(releaseInfo.getSubtitleCategoryTag(tags), forced);
-		});
+			return isLanguage(suffix, language) && options.isSatisfiedBy(releaseInfo.getSubtitleCategoryTag(tags), forced);
+		}) && SubtitleFolders.getSubtitles(video).stream().map(SubtitleFolders::getTrack).noneMatch(it -> isLanguage(it.getLanguage(), language) && options.isSatisfiedBy(it.getCategory(), forced));
+	}
+
+	private static boolean isLanguage(Language subtitle, Language language) {
+		// most subtitles in Latin American Spanish are tagged as Spanish
+		return subtitle != null && (subtitle.getCode().equals(language.getCode()) || (language.getCode().equals("mx") && subtitle.getCode().equals("es")));
 	}
 
 	private Map<File, File> downloadSubtitleBatch(Datasource service, Map<File, List<SubtitleDescriptor>> subtitles, SubtitleFormat outputFormat, Charset outputEncoding, SubtitleNaming naming) {

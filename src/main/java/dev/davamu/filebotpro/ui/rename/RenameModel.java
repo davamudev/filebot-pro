@@ -32,6 +32,7 @@ import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.TransformedList;
 import ca.odell.glazedlists.event.ListEvent;
 import dev.davamu.filebotpro.media.MovieNameCheck;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.EpisodeMetrics;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.util.ui.SwingUI;
@@ -90,6 +91,12 @@ public class RenameModel extends MatchModel<Object, File> {
 		}
 
 		try {
+			// subtitles in a Subs folder have the match of their video
+			File video = SubtitleFolders.getVideo(match.getCandidate(), match.getValue());
+			if (video != null) {
+				return getMatchProbability(new Match<Object, File>(match.getValue(), video));
+			}
+
 			if (match.getValue() instanceof Movie) {
 				return !"false".equals(System.getProperty(MOVIE_WARNINGS)) && MovieNameCheck.isDoubtful((Movie) match.getValue(), match.getCandidate()) ? 0.5f : 1;
 			}
@@ -162,8 +169,15 @@ public class RenameModel extends MatchModel<Object, File> {
 					}
 				}
 
+				// next to the video, and not in the Subs folder
+				File target = new File(destination.toString());
+				File video = SubtitleFolders.getVideo(source, task.getMatch().getValue());
+				if (video != null && !target.isAbsolute()) {
+					target = new File(video.getParentFile(), target.getPath());
+				}
+
 				// insert mapping
-				if (map.put(source, new File(destination.toString())) != null) {
+				if (map.put(source, target) != null) {
 					throw new IllegalStateException("Duplicate source file: " + source.getName());
 				}
 			}
@@ -413,7 +427,8 @@ public class RenameModel extends MatchModel<Object, File> {
 		@Override
 		protected String doInBackground() throws Exception {
 			probability = getMatchProbability(match);
-			return formatter.format(match, extension, context).trim();
+			String name = formatter.format(match, extension, context).trim();
+			return SubtitleFolders.addTags(match.getCandidate(), match.getValue(), name, video -> formatter.format(new Match<Object, File>(match.getValue(), video), extension, context).trim());
 		}
 
 		@Override

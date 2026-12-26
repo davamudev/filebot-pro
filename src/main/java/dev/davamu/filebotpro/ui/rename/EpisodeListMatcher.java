@@ -45,6 +45,7 @@ import dev.davamu.filebotpro.Cache.TypedCache;
 import dev.davamu.filebotpro.CacheType;
 import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.EpisodeMatcher;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.ui.SelectDialog;
@@ -85,6 +86,9 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 
 		// focus on movie and subtitle files
 		List<File> mediaFiles = filter(fileset, VIDEO_FILES, SUBTITLE_FILES);
+
+		// the number of Subs/2_English.srt is not the number of an episode
+		mediaFiles.removeAll(SubtitleFolders.mapToVideos(fileset).keySet());
 
 		// merge episode matches
 		List<Match<File, ?>> matches = new ArrayList<Match<File, ?>>();

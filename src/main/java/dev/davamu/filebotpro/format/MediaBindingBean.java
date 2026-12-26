@@ -70,6 +70,7 @@ import dev.davamu.filebotpro.media.MetaAttributes;
 import dev.davamu.filebotpro.media.MovieVersion;
 import dev.davamu.filebotpro.media.MovieVersions;
 import dev.davamu.filebotpro.media.NamingStandard;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.media.VideoFormat;
 import dev.davamu.filebotpro.media.XattrChecksum;
 import dev.davamu.filebotpro.mediainfo.CachedMediaInfo;
@@ -798,6 +799,13 @@ public class MediaBindingBean {
 			return null;
 		}
 
+		// e.g. Subs/2_English.srt
+		File video = SubtitleFolders.getVideo(getMediaFile());
+		if (video != null) {
+			String tags = SubtitleFolders.getTags(getMediaFile(), video);
+			return tags.isEmpty() ? null : tags;
+		}
+
 		Language language = getLanguageTag();
 		if (language != null) {
 			String tag = '.' + (language.getRegionalTag() != null ? language.getRegionalTag() : language.getISO3B()); // Plex only supports ISO 639-2/B language codes
@@ -830,6 +838,10 @@ public class MediaBindingBean {
 
 	@Define("lang")
 	public Language getLanguageTag() throws Exception {
+		if (SubtitleFolders.getVideo(getMediaFile()) != null) {
+			return SubtitleFolders.getTrack(getMediaFile()).getLanguage();
+		}
+
 		// grep language from filename
 		Locale languageTag = releaseInfo.getSubtitleLanguageTag(getSubtitleNames());
 		if (languageTag != null) {
@@ -1963,6 +1975,12 @@ public class MediaBindingBean {
 	}
 
 	private File getInferredMediaFile(File file) {
+		// e.g. Subs/2_English.srt
+		File video = SubtitleFolders.getVideo(file);
+		if (video != null) {
+			return video;
+		}
+
 		if (file.isDirectory()) {
 			// just select the first video file in the folder as media sample
 			List<File> videos = getChildren(file, VIDEO_FILES, HUMAN_NAME_ORDER);
@@ -1997,9 +2015,9 @@ public class MediaBindingBean {
 			String baseName = stripReleaseInfo(FileUtilities.getName(file)).toLowerCase();
 			List<File> videos = getChildren(file.getParentFile(), VIDEO_FILES);
 
-			File video = CompanionFiles.getMediaFile(file, videos);
-			if (video != null) {
-				return video;
+			File match = CompanionFiles.getMediaFile(file, videos);
+			if (match != null) {
+				return match;
 			}
 
 			// find corresponding movie file

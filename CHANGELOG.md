@@ -12,6 +12,7 @@ All notable changes to FileBot Pro.
 - `{edition}` in formats: the edition of a movie, e.g. Extended or Director's Cut.
 - The Subtitles panel and the download dialog show which subtitles are forced or for the hearing impaired.
 - **Preferences** › **Subtitles** and `--def forcedSubtitles` choose whether forced and hearing impaired subtitles are downloaded.
+- Subtitles in a `Subs` folder go next to their video and are named by language (**Preferences** › **Subtitles** turns it off).
 
 ### Changed
 
@@ -50,6 +51,7 @@ All notable changes to FileBot Pro.
 - Subtitle names with `.cc`, `.default`, `.sdh.forced`, `.pt-BR` or `.es-419` keep their language and tags, and such subtitles are not downloaded again every time.
 - `fn:health` does not take a forced subtitle for the subtitles of a video.
 - Subtitles with a number, such as `Movie.eng.2.srt`, keep their language and number.
+- Subtitles such as `Subs/2_English.srt` are no longer taken for another episode or for a part of a movie.
 
 ## [Unreleased]
 

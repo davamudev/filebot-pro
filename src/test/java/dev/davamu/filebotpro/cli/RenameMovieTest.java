@@ -17,7 +17,6 @@ import javax.swing.Icon;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import dev.davamu.filebotpro.RenameAction;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.web.Movie;
@@ -55,13 +54,17 @@ public class RenameMovieTest {
 	};
 
 	private List<String> rename(String format, ConflictAction conflict, String... names) throws Exception {
+		return rename(folder.toFile(), format, conflict, names);
+	}
+
+	private List<String> rename(File output, String format, ConflictAction conflict, String... names) throws Exception {
 		List<File> files = new ArrayList<File>();
 		for (String name : names) {
 			Files.createDirectories(folder.resolve(name).getParent());
 			files.add(Files.writeString(folder.resolve(name), name).toFile());
 		}
 
-		new CmdlineOperations().renameMovie(files, StandardRenameAction.MOVE, conflict, folder.toFile(), format == null ? null : new ExpressionFileFormat(format), DATABASE, "Avatar", null, Locale.ENGLISH, true, null);
+		new CmdlineOperations().renameMovie(files, StandardRenameAction.MOVE, conflict, output, format == null ? null : new ExpressionFileFormat(format), DATABASE, "Avatar", null, Locale.ENGLISH, true, null);
 
 		try (Stream<Path> tree = Files.walk(folder)) {
 			// the new name, and what is in the file
@@ -95,6 +98,39 @@ public class RenameMovieTest {
 			assertEquals(2, files.size(), action + ": " + files);
 			Files.delete(folder.resolve("Avatar (2009).mkv"));
 		}
+	}
+
+	private static final String[] ALIEN = { "Alien/Alien.1979.mkv", "Alien/Subs/2_English.srt", "Alien/Subs/3_English(SDH).srt", "Alien/Subs/4_Latin American.spa.srt", "Alien/Subs/5_English.srt" };
+
+	@Test
+	public void subtitlesOfASubsFolder() throws Exception {
+		assertEquals(List.of( //
+				"Movies/Avatar (2009)/Avatar (2009).eng.2.srt = Alien/Subs/5_English.srt", //
+				"Movies/Avatar (2009)/Avatar (2009).eng.SDH.srt = Alien/Subs/3_English(SDH).srt", //
+				"Movies/Avatar (2009)/Avatar (2009).eng.srt = Alien/Subs/2_English.srt", //
+				"Movies/Avatar (2009)/Avatar (2009).es-419.srt = Alien/Subs/4_Latin American.spa.srt", //
+				"Movies/Avatar (2009)/Avatar (2009).mkv = Alien/Alien.1979.mkv" //
+		), rename("{plex}", ConflictAction.OVERRIDE, ALIEN));
+	}
+
+	@Test
+	public void subtitlesOfASubsFolderWithoutFormat() throws Exception {
+		// next to the video, and not in the Subs folder
+		List<String> names = rename(null, null, ConflictAction.OVERRIDE, ALIEN).stream().map(s -> s.replaceFirst(" = .*", "")).collect(toList());
+		assertEquals(List.of("Alien/Avatar (2009).eng.2.srt", "Alien/Avatar (2009).eng.SDH.srt", "Alien/Avatar (2009).eng.srt", "Alien/Avatar (2009).es-419.srt", "Alien/Avatar (2009).mkv"), names);
+	}
+
+	@Test
+	public void noSubtitleIsReplacedByAnotherOne() throws Exception {
+		// the format does not tell the English subtitles apart
+		List<String> names = rename("{ny}{'.'+lang.ISO2}", ConflictAction.OVERRIDE, ALIEN).stream().map(s -> s.replaceFirst(" = .*", "")).collect(toList());
+		assertEquals(List.of("Avatar (2009).en.2.srt", "Avatar (2009).en.3.srt", "Avatar (2009).en.srt", "Avatar (2009).mkv", "Avatar (2009).mx.srt"), names);
+	}
+
+	@Test
+	public void subtitlesOfAnUnknownVideoStay() throws Exception {
+		List<String> files = rename("{n} {vf}{subt}", ConflictAction.AUTO, "Avatar/Avatar.2009.1080p.mkv", "Avatar/Avatar.2009.2160p.mkv", "Avatar/Subs/2_English.srt");
+		assertTrue(files.contains("Avatar/Subs/2_English.srt = Avatar/Subs/2_English.srt"), files.toString());
 	}
 
 	@Test

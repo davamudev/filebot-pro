@@ -76,6 +76,7 @@ public class PreferencesModel {
 				Option.choice(NameAssistant.EFFORT, "Reasoning Effort", "Low is enough to name files, and is fast and cheap. Models that do not reason ignore it.", "", "Default", "low", "Low", "medium", "Medium", "high", "High"));
 
 		section(SUBTITLES, //
+				Option.on("useSubtitleFolders", OFF, "Collect the subtitles of Subs folders", "They go next to their video and are named by language. Otherwise they stay where they are."), //
 				Option.choice(SubtitleOptions.FORCED, "Forced subtitles", "They only translate the parts in a foreign language. For subtitles that you do not pick by hand.", "", "Never", "include", "As well as the full ones", "only", "Instead of the full ones"), //
 				Option.choice(SubtitleOptions.HEARING_IMPAIRED, "Subtitles for the hearing impaired", "They also describe the sounds.", "", "Like any other", "exclude", "Never", "only", "Only these"), //
 				Option.on(SubtitleNaming.SDH_TAG, OFF, "Mark subtitles for the hearing impaired in their names", "E.g. Avatar.eng.SDH.srt, so that media servers tell them apart."));

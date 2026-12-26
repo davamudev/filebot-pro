@@ -42,7 +42,6 @@ public final class MovieNameCheck {
 	private static final Set<String> GENERIC = Set.of("movie", "film", "video", "title", "vts", "disc", "disk", "dvd", "cd", "part", "pt", "sample", "feature", "main", "pelicula", "peli", "sub", "subs", "subtitle", "subtitles", "forced", "sdh", "mkv");
 	private static final Pattern GENERIC_NUMBER = Pattern.compile("\\d{1,2}|0\\d+|(?:t|title|cd|dvd|disc|disk|part|pt)\\d+");
 	private static final Set<String> DISC_FOLDERS = Set.of("BDMV", "STREAM", "PLAYLIST", "VIDEO_TS");
-	private static final Set<String> SUBTITLE_FOLDERS = Set.of("SUB", "SUBS", "SUBTITLE", "SUBTITLES");
 
 	private static final Set<String> PART = Set.of("part", "pt", "chapter", "vol", "volume", "parte");
 	private static final Pattern YEAR = Pattern.compile("(?:19|20)\\d{2}");
@@ -96,7 +95,7 @@ public final class MovieNameCheck {
 		File folder = file.getParentFile();
 
 		// e.g. Subs/2_English.srt
-		boolean generic = !evidence.contradicts() && (isGeneric(name) || folder != null && SUBTITLE_FOLDERS.contains(folder.getName().toUpperCase(Locale.ROOT)));
+		boolean generic = !evidence.contradicts() && (isGeneric(name) || folder != null && SubtitleFolders.isSubtitleFolder(folder));
 		boolean named = !generic;
 
 		for (int i = 0; i < 2 && folder != null && !isStructureRoot(folder); folder = folder.getParentFile()) {

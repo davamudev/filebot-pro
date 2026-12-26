@@ -123,6 +123,27 @@ Varios archivos de la misma película se distinguen por sus nombres:
 - En un formato propio, añade [`{edition}`](/es/formats/bindings/#información-de-la-versión), por ejemplo
   `{n} ({y}){' - '+edition}{' CD'+pi}`. Sin ella, las dos ediciones reciben el mismo nombre y solo se renombra una.
 
+### Subtítulos en una carpeta Subs
+
+Muchas versiones traen los subtítulos en una carpeta: `Subs`, `Sub`, `Subtitles` o `Subtitle`. Añádela junto con el vídeo
+y cada subtítulo irá junto a su vídeo, con el mismo nombre y su idioma:
+
+| Archivo original | Nombre nuevo |
+| --- | --- |
+| `Subs/2_English.srt` | `Alien (1979).eng.srt` |
+| `Subs/3_English(SDH).srt` | `Alien (1979).eng.SDH.srt` |
+| `Subs/4_English.srt` | `Alien (1979).eng.2.srt` |
+| `Subs/Latin American.spa.srt` | `Alien (1979).es-419.srt` |
+
+- Pertenecen al único vídeo que hay junto a la carpeta `Subs`. Si hay varios vídeos, cada uno necesita una carpeta con su
+  nombre (`Subs/Firefly.S01E02.1080p/2_English.srt` para `Firefly.S01E02.1080p.mkv`), o los nombres de los subtítulos
+  tienen que empezar por el del vídeo. Cualquier otro subtítulo se queda donde está.
+- Si hay varios en el mismo idioma, los que son mucho más cortos van al final, porque lo más probable es que sean
+  subtítulos forzados que no lo dicen.
+- Los formatos sin [`{subt}`](/es/formats/bindings/#información-de-la-versión) ni `{lang}` también reciben el idioma.
+- **Preferencias** › **Subtítulos** › **Recoger los subtítulos de las carpetas Subs** permite desactivarlo.
+- En la línea de comandos, `-r` selecciona los archivos de las subcarpetas.
+
 Para emparejar o volver a emparejar solo algunos archivos, selecciónalos y haz clic derecho sobre la selección (o usa
 **Emparejar …** en el menú de un solo archivo). Los demás archivos conservan su coincidencia.
 
