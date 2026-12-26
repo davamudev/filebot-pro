@@ -41,6 +41,7 @@ All notable changes to FileBot Pro.
 - Watch folders and `fn:watcher` no longer miss files that arrive right after their folder has been created.
 - `fn:watcher -extract` renames the files that an earlier run has extracted, and is not stopped by a damaged archive.
 - `fn:watcher` leaves a library alone when its network share is connected again.
+- Subtitle names with `.cc`, `.default`, `.sdh.forced`, `.pt-BR` or `.es-419` keep their language and tags, and such subtitles are not downloaded again every time.
 
 ## [Unreleased]
 

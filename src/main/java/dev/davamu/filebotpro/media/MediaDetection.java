@@ -1216,7 +1216,8 @@ public class MediaDetection {
 					try {
 						Language language = detectSubtitleLanguage(f);
 						if (language != null) {
-							return asList(language.getCode());
+							// a forced subtitle is not the second part of the full one
+							return asList(language.getCode(), releaseInfo.getSubtitleCategoryTag(getName(f)));
 						}
 					} catch (Exception e) {
 						debug.warning(format("Failed to detect subtitle language: %s", e.getMessage()));

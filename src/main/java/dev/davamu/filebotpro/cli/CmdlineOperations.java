@@ -1202,7 +1202,8 @@ public class CmdlineOperations implements CmdlineInterface {
 			public boolean matchesLanguageCode(File f) {
 				Language languageSuffix = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(getName(f)));
 				if (languageSuffix != null) {
-					return languageSuffix.getCode().equals(language.getCode());
+					// most subtitles in Latin American Spanish are tagged as Spanish
+					return languageSuffix.getCode().equals(language.getCode()) || (language.getCode().equals("mx") && languageSuffix.getCode().equals("es"));
 				}
 				return false;
 			}

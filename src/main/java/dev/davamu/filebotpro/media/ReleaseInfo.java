@@ -44,6 +44,7 @@ import java.util.stream.IntStream;
 import org.tukaani.xz.XZInputStream;
 
 import dev.davamu.filebotpro.ApplicationFolder;
+import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.Cache;
 import dev.davamu.filebotpro.DataUpdate;
 import dev.davamu.filebotpro.CacheType;
@@ -314,13 +315,19 @@ public class ReleaseInfo {
 	}
 
 	public Pattern getSubtitleCategoryTagPattern() {
-		// e.g. ".en.srt" or ".en.forced.srt"
-		return compile("(?<=[._-](" + or(quoteAll(getDefaultLanguageMap().keySet())) + ")[._-])" + or(getSubtitleCategoryTags()) + "$", CASE_INSENSITIVE);
+		// e.g. ".en.srt" or ".en.forced.srt" or ".en.sdh.forced.srt", and some programs write ".forced.en.srt"
+		String language = "[._-]" + or(quoteAll(getDefaultLanguageMap().keySet()));
+		return compile("(?<=" + language + "[._-])" + getSubtitleCategoryTagSequence() + "$|(?<=[._-])" + getSubtitleCategoryTagSequence() + "(?=" + language + "$)", CASE_INSENSITIVE);
 	}
 
 	public Pattern getSubtitleLanguageTagPattern() {
 		// e.g. ".en.srt" or ".en.forced.srt"
-		return compile("(?<=[._-])" + or(quoteAll(getDefaultLanguageMap().keySet())) + "(?=([._-]" + or(getSubtitleCategoryTags()) + ")?$)", CASE_INSENSITIVE);
+		return compile("(?<=[._-])" + or(quoteAll(getDefaultLanguageMap().keySet())) + "(?=([._-]" + getSubtitleCategoryTagSequence() + ")?$)", CASE_INSENSITIVE);
+	}
+
+	private String getSubtitleCategoryTagSequence() {
+		String tag = or(getSubtitleCategoryTags());
+		return tag + "([._-]" + tag + ")*";
 	}
 
 	public Pattern getResolutionPattern() {
@@ -716,6 +723,8 @@ public class ReleaseInfo {
 		return values.stream().map((s) -> Pattern.quote(s)).toArray(String[]::new);
 	}
 
+	private static final Map<String, String> REGIONAL_TAGS = Map.of("en-GB", "en", "es-419", "mx", "pt-BR", "pb", "zh-Hans", "zh", "zh-Hant", "tw", "zh-HK", "hk", "fr-CA", "qc");
+
 	private Map<String, Locale> defaultLanguageMap;
 
 	public Map<String, Locale> getDefaultLanguageMap() {
@@ -778,6 +787,20 @@ public class ReleaseInfo {
 		languageMap.put("slo", new Locale("slk"));
 		languageMap.put("alb", new Locale("sqi"));
 		languageMap.put("chi", new Locale("zho"));
+
+		// codes and tags (e.g. pt-BR) of all languages of the application, because some of them are regional and have no ISO 639 code
+		for (Language language : Language.availableLanguages()) {
+			Locale locale = new Locale(language.getISO3());
+			for (String code : new String[] { language.getISO3(), language.getISO3B(), language.getTag() }) {
+				languageMap.putIfAbsent(code, locale);
+				languageMap.putIfAbsent(code.replace('-', '_'), locale);
+			}
+		}
+		REGIONAL_TAGS.forEach((tag, code) -> {
+			Locale locale = new Locale(Language.getLanguage(code).getISO3());
+			languageMap.put(tag, locale);
+			languageMap.put(tag.replace('-', '_'), locale);
+		});
 
 		// remove illegal tokens
 		languageMap.remove("");
