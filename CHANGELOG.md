@@ -2,6 +2,12 @@
 
 All notable changes to FileBot Pro.
 
+## [1.7.0] - Unreleased
+
+### Fixed
+
+- Photos keep the time that the camera saved, and use the date they were taken instead of the date of the last edit.
+
 ## [Unreleased]
 
 ### Added

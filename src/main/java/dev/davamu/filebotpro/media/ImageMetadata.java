@@ -10,14 +10,22 @@ import java.io.FileFilter;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.time.DateTimeException;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.zone.ZoneRules;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import com.drew.imaging.ImageMetadataReader;
@@ -26,8 +34,8 @@ import com.drew.lang.GeoLocation;
 import com.drew.metadata.Directory;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.Tag;
+import com.drew.metadata.exif.ExifDirectoryBase;
 import com.drew.metadata.exif.ExifIFD0Directory;
-import com.drew.metadata.exif.ExifSubIFDDirectory;
 import com.drew.metadata.exif.GpsDirectory;
 import com.drew.metadata.file.FileSystemDirectory;
 
@@ -37,6 +45,9 @@ import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
 import dev.davamu.filebotpro.web.ApiKeys;
 
 public class ImageMetadata {
+
+	// e.g. 2024:07:14 18:30:00
+	private static final Pattern DATE_TIME = Pattern.compile("(\\d{4})\\D(\\d{1,2})\\D(\\d{1,2})[T\\s]+(\\d{1,2})\\D(\\d{2})(?:\\D(\\d{2}))?(?:[.,]\\d+)?\\s*(Z|[+-]\\d{2}:?\\d{2})?");
 
 	private final Metadata metadata;
 
@@ -77,10 +88,54 @@ public class ImageMetadata {
 		return extract(m -> m.getFirstDirectoryOfType(FileSystemDirectory.class)).map(d -> d.getString(FileSystemDirectory.TAG_FILE_NAME));
 	}
 
+	/**
+	 * The time on the clock of the camera, which is never converted to another time zone. Only recent cameras store the time zone of their clock, for the others it is
+	 * the one of this computer.
+	 */
 	public Optional<ZonedDateTime> getDateTaken() {
-		return extract(m -> m.getFirstDirectoryOfType(ExifIFD0Directory.class)).map(d -> d.getDate(ExifSubIFDDirectory.TAG_DATETIME)).map(d -> {
-			return d.toInstant().atZone(ZoneOffset.UTC);
-		});
+		// DateTime is the last resort, since programs change it when they edit the photo
+		return getExifDate(ExifDirectoryBase.TAG_DATETIME_ORIGINAL, ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL) //
+				.or(() -> getExifDate(ExifDirectoryBase.TAG_DATETIME_DIGITIZED, ExifDirectoryBase.TAG_TIME_ZONE_DIGITIZED)) //
+				.or(() -> getExifDate(ExifDirectoryBase.TAG_DATETIME, ExifDirectoryBase.TAG_TIME_ZONE));
+	}
+
+	private Optional<ZonedDateTime> getExifDate(int date, int timeZone) {
+		String offset = getText(ExifDirectoryBase.class, timeZone).findFirst().orElse("");
+		return getText(ExifDirectoryBase.class, date).map(s -> parseDateTime(s, offset)).filter(Objects::nonNull).findFirst();
+	}
+
+	private Stream<String> getText(Class<? extends Directory> type, int tag) {
+		return metadata.getDirectoriesOfType(type).stream().map(d -> d.getString(tag)).filter(Objects::nonNull);
+	}
+
+	private static ZonedDateTime parseDateTime(String value, String offset) {
+		// an unknown date is blank, e.g. "    :  :     :  :  "
+		Matcher m = DATE_TIME.matcher(value.trim());
+		if (!m.lookingAt()) {
+			return null;
+		}
+
+		LocalDateTime time;
+		try {
+			int[] n = IntStream.rangeClosed(1, 6).map(i -> m.group(i) == null ? 0 : Integer.parseInt(m.group(i))).toArray();
+			time = LocalDateTime.of(n[0], n[1], n[2], n[3], n[4], n[5]);
+		} catch (DateTimeException e) {
+			// e.g. 0000:00:00 00:00:00
+			return null;
+		}
+
+		try {
+			return time.atZone(ZoneOffset.of(m.group(7) != null ? m.group(7) : offset.trim()));
+		} catch (DateTimeException e) {
+			return atLocalTime(time);
+		}
+	}
+
+	private static ZonedDateTime atLocalTime(LocalDateTime time) {
+		ZoneId zone = ZoneId.systemDefault();
+		ZoneRules rules = zone.getRules();
+		// the hour that is skipped in spring exists on the clock of a camera that nobody has changed
+		return time.atZone(rules.getValidOffsets(time).isEmpty() ? rules.getOffset(time) : zone);
 	}
 
 	public Optional<Map<CameraProperty, String>> getCameraModel() {
