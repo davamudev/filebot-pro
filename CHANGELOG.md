@@ -4,6 +4,11 @@ All notable changes to FileBot Pro.
 
 ## [1.7.0] - Unreleased
 
+### Added
+
+- `fn:amc` refreshes `jellyfin` and sends notifications with ntfy, Gotify, Telegram and webhooks.
+- `kodi=user:password@host` refreshes a Kodi that asks for a password.
+
 ### Changed
 
 - `fn:watcher` also renames the files that are already in its folders when it starts. `--def existing=n` leaves them alone.
@@ -19,6 +24,7 @@ All notable changes to FileBot Pro.
 - `fn:watcher` no longer stops because of a subfolder that it cannot read.
 - `fn:watcher` watches every folder it is given, not only the first one.
 - `fn:watcher` waits for downloads that are not complete.
+- `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
 
 ## [Unreleased]
 

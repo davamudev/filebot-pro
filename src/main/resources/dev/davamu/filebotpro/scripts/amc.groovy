@@ -1,11 +1,18 @@
 #!/usr/bin/env filebot-pro -script
-// Modified for FileBot Pro on 2026-10-07, licensed under the GPL-3.0, see README.md
+// Modified for FileBot Pro on 2026-12-26, licensed under the GPL-3.0, see README.md
+
+
+import dev.davamu.filebotpro.cli.LibraryRefresh
+import dev.davamu.filebotpro.cli.Notifier
 
 
 // log input parameters
 log.fine("Run script [$_args.script] at [$now]")
 
-_def.each{ n, v -> log.finest('Parameter: ' + [n, n =~ /plex|kodi|emby|pushover|pushbullet|discord/ ? '*****' : v].join(' = ')) }
+// passwords, tokens and addresses that contain them
+def secret = /(?i)plex|kodi|xbmc|emby|jellyfin|pushover|pushbullet|discord|ntfy|gotify|telegram|webhook|mailto/
+
+_def.each{ n, v -> log.finest('Parameter: ' + [n, n =~ secret ? '*****' : v].join(' = ')) }
 args.withIndex().each{ f, i -> if (f.exists()) { log.finest "Argument[$i]: $f" } else { log.warning "Argument[$i]: File does not exist: $f" } }
 
 
@@ -25,10 +32,9 @@ artwork   = tryQuietly{ artwork.toBoolean() }
 clean     = tryQuietly{ clean.toBoolean() }
 exec      = tryQuietly{ exec.toString() }
 
-// array of kodi/plex/emby hosts
-kodi = tryQuietly{ any{kodi}{xbmc}.split(/[ ,;|]+/)*.split(/:(?=\d+$)/).collect{ it.length >= 2 ? [host: it[0], port: it[1] as int] : [host: it[0]] } }
-plex = tryQuietly{ plex.split(/[ ,;|]+/)*.split(/:/).collect{ it.length >= 2 ? [host: it[0], token: it[1]] : [host: it[0]] } }
-emby = tryQuietly{ emby.split(/[ ,;|]+/)*.split(/:/).collect{ it.length >= 2 ? [host: it[0], token: it[1]] : [host: it[0]] } }
+// media servers and services as for --apply refresh and --apply notify
+mediaServers    = [plex: any{plex}{null}, kodi: any{kodi}{xbmc}{null}, emby: any{emby}{null}, jellyfin: any{jellyfin}{null}].findAll{ k, v -> v }.collectEntries{ k, v -> [k, v.toString()] }
+messageServices = [ntfy: any{ntfy}{null}, gotify: any{gotify}{null}, telegram: any{telegram}{null}, webhook: any{webhook}{null}].findAll{ k, v -> v }.collectEntries{ k, v -> [k, v.toString()] }
 
 // extra options and notifications
 extractFolder      = tryQuietly{ extractFolder as File }
@@ -64,7 +70,7 @@ unsortedFormat = any{ unsortedFormat }{ 'Unsorted/{f.structurePathTail}' }
 
 
 // include artwork/nfo, pushover/pushbullet and ant utilities as required
-if (artwork || kodi || plex || emby) { include('lib/htpc') }
+if (artwork) { include('lib/htpc') }
 if (pushover || pushbullet || discord) { include('lib/web') }
 
 
@@ -80,7 +86,7 @@ def ut = _def.findAll{ k, v -> k.startsWith('ut_') }.collectEntries{ k, v ->
 
 _def.each{ k, v ->
 	if (v =~ /^[@'"]|[@'"]$/) {
-		log.warning "Bad $k value: $v"
+		log.warning "Bad $k value: ${k =~ secret ? '*****' : v}"
 	}
 	if (k =~ /^[A-Z]/) {
 		log.warning "Invalid usage: upper-case script parameter --def $k has no effect"
@@ -366,6 +372,17 @@ def forceGroup() {
 }
 
 
+// the address of a service contains its token, so an error only tells the name of the server
+def sendMessage(service, send) {
+	try {
+		log.fine "Notify $service"
+		send()
+	} catch (Exception e) {
+		log.warning "Failed to notify $service: ${Notifier.describe(e)}"
+	}
+}
+
+
 def group(files) {
 	def singleGroupKey = forceGroup()
 	if (singleGroupKey) {
@@ -521,7 +538,7 @@ if (exec) {
 
 
 if (getRenameLog().size() > 0) {
-	// messages used for kodi / plex / emby pushover notifications
+	// messages used for kodi and pushover notifications
 	def getNotificationTitle = {
 		def count = getRenameLog().count{ k, v -> !v.isSubtitle() }
 		return "${Settings.applicationName} finished processing $count files"
@@ -531,34 +548,17 @@ if (getRenameLog().size() > 0) {
 		return ut.title ?: (input.findAll{ !it.isSubtitle() } ?: input).collect{ relativeInputPath(it) as File }.root.nameWithoutExtension.unique().collect{ prefix + it }.join(postfix).trim()
 	}.memoize()
 
-	// make Kodi scan for new content and display notification message
-	if (kodi) tryLogCatch {
-		kodi.each{ instance ->
-			log.fine "Notify Kodi [$instance.host]"
-			showNotification(instance.host, instance.port, getNotificationTitle(), getNotificationMessage(), 'info')
-			scanVideoLibrary(instance.host, instance.port)
-		}
+	// make Plex, Kodi, Emby and Jellyfin scan for new content (Kodi also shows a message)
+	if (mediaServers) tryLogCatch {
+		LibraryRefresh.refresh(mediaServers, destinationFiles, getNotificationTitle(), getNotificationMessage())
 	}
 
-	// make Plex scan for new content
-	if (plex) tryLogCatch {
-		plex.each{ instance ->
-			log.fine "Notify Plex [$instance.host]"
-			refreshPlexLibrary(instance.host, null, instance.token, destinationFiles)
-		}
-	}
-
-	// make Emby scan for new content
-	if (emby) tryLogCatch {
-		emby.each{ instance ->
-			log.fine "Notify Emby [$instance.host]"
-			refreshEmbyLibrary(instance.host, null, instance.token)
-		}
+	if (messageServices) tryLogCatch {
+		Notifier.send(messageServices, destinationFiles)
 	}
 
 	// pushover only supports plain text messages
-	if (pushover) tryLogCatch {
-		log.fine 'Sending Pushover notification'
+	if (pushover) sendMessage('Pushover') {
 		Pushover(pushover[0], pushover[1]).send(getNotificationTitle(), getNotificationMessage())
 	}
 
@@ -622,14 +622,12 @@ if (getRenameLog().size() > 0) {
 	}
 
 	// send pushbullet report
-	if (pushbullet) tryLogCatch {
-		log.fine 'Sending PushBullet report'
+	if (pushbullet) sendMessage('PushBullet') {
 		PushBullet(pushbullet).sendFile(getNotificationTitle() + '.html', getReportMessage(), 'text/html', getNotificationMessage(), any{ mailto }{ null })
 	}
 
 	// call discord webhook
-	if (discord) tryLogCatch {
-		log.fine 'Calling Discord webhook'
+	if (discord) sendMessage('Discord') {
 		Discord(discord).postRenameMap(getReportSubject(), renameLog)
 	}
 }

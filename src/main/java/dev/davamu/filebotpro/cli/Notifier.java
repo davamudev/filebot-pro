@@ -7,6 +7,7 @@ import static java.util.stream.Collectors.*;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -63,11 +64,14 @@ public final class Notifier {
 	/**
 	 * The address of a service is a secret (it contains the token), so only the name of the server is left in an error message
 	 */
-	static String describe(Exception e) {
-		if (e instanceof FileNotFoundException) {
-			return "address not found: " + String.valueOf(e.getMessage()).replaceAll("https?://([^/\\s:]+)\\S*", "$1");
+	public static String describe(Exception e) {
+		// the message has the whole address
+		if (e instanceof MalformedURLException || String.valueOf(e.getMessage()).startsWith("Unsupported URL scheme")) {
+			return "http(s) address expected";
 		}
-		return e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage()).replaceAll("https?://([^/\\s:]+)\\S*", "$1");
+
+		String message = String.valueOf(e.getMessage()).replaceAll("https?://(?:[^/\\s@]+@)?(\\[[^\\]\\s]*\\]|[^/\\s:]+)\\S*", "$1");
+		return (e instanceof FileNotFoundException ? "address not found" : e.getClass().getSimpleName()) + ": " + message;
 	}
 
 	static String getMessage(Collection<File> files) {

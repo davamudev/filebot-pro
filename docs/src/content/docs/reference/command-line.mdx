@@ -125,8 +125,9 @@ them into `--output`. Options are passed with `--def name=value`:
 | `clean=y` | Delete clutter and empty folders after moving |
 | `music=y`, `unsorted=y` | Also process music, move unrecognized files to `Unsorted` |
 | `excludeList=amc.txt` | Remember processed files so they are never processed twice |
-| `kodi=host`, `plex=host:token`, `emby=host:apikey` | Refresh your media center |
+| `kodi=host`, `plex=host:token`, `emby=host:apikey`, `jellyfin=host:apikey` | Refresh your [media center](#media-servers-and-notifications). Kodi also shows a message |
 | `pushover=user:token`, `pushbullet=apikey`, `discord=webhook` | Send a notification (Pushover needs your own application token) |
+| `ntfy=URL`, `gotify=URL`, `telegram=BOT_TOKEN:CHAT_ID`, `webhook=URL` | Send the notification of [`--apply notify`](#media-servers-and-notifications) |
 | `minFileSize` | Skip files smaller than this many bytes (default `50000000`, 50 MB) |
 | `minLengthMS` | Skip videos shorter than this many milliseconds (default `600000`, 10 minutes); `0` turns the check off |
 | `minFileAge` | Skip files modified less than this many days ago (default `0`, off) |
@@ -393,7 +394,7 @@ filebot-pro -rename "D:/Downloads" --db TheMovieDB --output "D:/Media" --apply r
 | `webhook` | Any address: it receives a JSON document with `title`, `message` and the `files` |
 
 A server is `host`, `host:port` or a full address (`http://nas:8096`); without a port the usual one is used, and
-`https` for host names outside your network. Several servers or services are separated by commas. A server or
+`https` for host names outside your network. A Kodi that asks for a password is `user:password@host`. Several servers or services are separated by commas. A server or
 service that fails is reported as a warning and does not stop the others.
 
 ## Argument files

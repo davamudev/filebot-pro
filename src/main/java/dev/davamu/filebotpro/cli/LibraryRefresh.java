@@ -9,13 +9,13 @@ import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.logging.Level;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,6 +24,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import dev.davamu.filebotpro.web.WebRequest;
+import groovy.json.JsonOutput;
 
 /**
  * Tell media servers to scan their library after files have been renamed (--apply refresh). The servers are given with --def, like in fn:amc:
@@ -32,13 +33,15 @@ import dev.davamu.filebotpro.web.WebRequest;
  * --def plex=host:token kodi=host emby=host:apikey jellyfin=host:apikey
  * </pre>
  *
- * A server is host, host:port or a full address (http://host:port), followed by its token or API key. Several servers are separated by spaces or commas.
+ * A server is host, host:port or a full address (http://host:port), followed by its token or API key. Kodi has a user name and password instead (user:password@host).
+ * Several servers are separated by spaces or commas.
  */
 public final class LibraryRefresh {
 
 	public static final List<String> SERVERS = List.of("plex", "kodi", "emby", "jellyfin");
 
-	private static final Pattern SERVER = Pattern.compile("(?:(https?)://)?([^:/\\s]+)(?::(\\d+))?(?::([^:\\s]+))?");
+	// [http(s)://][user:password@]host[:port][:token]
+	private static final Pattern SERVER = Pattern.compile("(?:(https?)://)?(?:([^/\\s]+)@)?(\\[[\\p{XDigit}:.]+\\]|[^:/@\\[\\]\\s]+)(?::(\\d+))?(?::([^:@\\s]*))?");
 
 	/**
 	 * Address of a server and its token or API key, if it needs one
@@ -49,28 +52,27 @@ public final class LibraryRefresh {
 		final String host;
 		final int port;
 		final String token;
+		final String user;
 
-		Server(String protocol, String host, int port, String token) {
+		Server(String protocol, String host, int port, String token, String user) {
 			this.protocol = protocol;
 			this.host = host;
 			this.port = port;
 			this.token = token;
+			this.user = user;
 		}
 
-		/**
-		 * @param value
-		 *            [http(s)://]host[:port][:token]
-		 */
 		static Server parse(String value, boolean token, int httpPort, int httpsPort) {
 			Matcher m = SERVER.matcher(value.trim());
 			if (!m.matches()) {
-				throw new IllegalArgumentException("Illegal server: " + value);
+				// the value may have a token in it
+				throw new IllegalArgumentException("host[:port][:token] expected");
 			}
 
 			// plain http for this computer and addresses in the local network, https for host names (the same rule as fn:amc)
-			String protocol = m.group(1) != null ? m.group(1) : httpsPort <= 0 || m.group(2).matches("localhost|[0-9.]+") ? "http" : "https";
-			String port = m.group(3);
-			String key = m.group(4);
+			String protocol = m.group(1) != null ? m.group(1) : httpsPort <= 0 || m.group(3).matches("localhost|[0-9.]+|\\[.+\\]") ? "http" : "https";
+			String port = m.group(4);
+			String key = m.group(5) == null || m.group(5).isEmpty() ? null : m.group(5);
 
 			// host:token is a token and not a port, unless the server needs no token
 			if (token && key == null && port != null) {
@@ -78,7 +80,7 @@ public final class LibraryRefresh {
 				port = null;
 			}
 
-			return new Server(protocol, m.group(2), port != null ? Integer.parseInt(port) : protocol.equals("https") ? httpsPort : httpPort, key);
+			return new Server(protocol, m.group(3), port != null ? Integer.parseInt(port) : protocol.equals("https") ? httpsPort : httpPort, key, m.group(2));
 		}
 
 		URL url(String path) throws Exception {
@@ -95,6 +97,14 @@ public final class LibraryRefresh {
 	 * @return number of servers that have been told to scan their library
 	 */
 	public static int refresh(Map<String, String> defines, Collection<File> files) {
+		return refresh(defines, files, null, null);
+	}
+
+	/**
+	 * @param title
+	 *            title of the message that Kodi shows, or null for no message
+	 */
+	public static int refresh(Map<String, String> defines, Collection<File> files, String title, String message) {
 		int count = 0;
 
 		for (String name : SERVERS) {
@@ -105,7 +115,7 @@ public final class LibraryRefresh {
 						refreshPlex(Server.parse(value, true, 32400, 32400), files);
 						break;
 					case "kodi":
-						refreshKodi(Server.parse(value, false, 8080, 0));
+						refreshKodi(Server.parse(value, false, 8080, 0), title, message);
 						break;
 					default:
 						refreshEmby(Server.parse(value, true, 8096, 8920));
@@ -113,7 +123,7 @@ public final class LibraryRefresh {
 					}
 					count++;
 				} catch (Exception e) {
-					log.log(Level.WARNING, e, cause(String.format("[refresh] Failed to refresh %s", name), e));
+					log.warning(String.format("[refresh] Failed to refresh %s: %s", name, Notifier.describe(e)));
 				}
 			}
 		}
@@ -139,9 +149,29 @@ public final class LibraryRefresh {
 		return values;
 	}
 
-	private static void refreshKodi(Server kodi) throws Exception {
+	private static void refreshKodi(Server kodi, String title, String message) throws Exception {
 		log.fine(String.format("[refresh] Kodi %s", kodi));
-		WebRequest.post(kodi.url("/jsonrpc"), "{\"jsonrpc\":\"2.0\",\"method\":\"VideoLibrary.Scan\",\"id\":1}".getBytes(UTF_8), "application/json", null);
+		if (title != null) {
+			Map<String, String> parameters = new LinkedHashMap<String, String>();
+			parameters.put("title", title);
+			parameters.put("message", message);
+			parameters.put("image", "info");
+			postKodi(kodi, "GUI.ShowNotification", parameters);
+		}
+		postKodi(kodi, "VideoLibrary.Scan", null);
+	}
+
+	private static void postKodi(Server kodi, String method, Map<String, String> parameters) throws Exception {
+		Map<String, Object> json = new LinkedHashMap<String, Object>();
+		json.put("jsonrpc", "2.0");
+		json.put("method", method);
+		if (parameters != null) {
+			json.put("params", parameters);
+		}
+		json.put("id", 1);
+
+		Map<String, String> headers = kodi.user == null ? null : Map.of("Authorization", "Basic " + Base64.getEncoder().encodeToString(kodi.user.getBytes(UTF_8)));
+		WebRequest.post(kodi.url("/jsonrpc"), JsonOutput.toJson(json).getBytes(UTF_8), "application/json", headers);
 	}
 
 	private static void refreshEmby(Server server) throws Exception {
