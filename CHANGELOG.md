@@ -30,6 +30,7 @@ All notable changes to FileBot Pro.
 - Forced subtitles are only downloaded if you ask for them, and do not count as the subtitles of a video.
 - `--apply subtitles` names the subtitles for the hearing impaired of mkv files `.SDH` instead of `.2`.
 - `fn:subshift` keeps ASS, SubViewer, SAMI and MicroDVD files in their format instead of writing an `.srt`, and keeps a copy of the original.
+- `fn:miss` leaves out episodes that have not been aired yet (`--def unaired=y` lists them).
 
 ### Fixed
 

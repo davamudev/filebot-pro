@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,7 @@ import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.EpisodeCache;
 import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.SeriesInfo;
+import dev.davamu.filebotpro.web.SimpleDate;
 import dev.davamu.filebotpro.web.SortOrder;
 
 /**
@@ -91,6 +93,27 @@ public class ScriptsTest {
 
 		// without the log messages
 		assertEquals(List.of("Firefly - 1x01 - The Train Job", "Firefly - 1x03 - Our Mrs. Reynolds"), run("fn:miss").lines().filter(line -> line.startsWith("Firefly")).toList());
+	}
+
+	@Test
+	public void missLeavesOutEpisodesThatHaveNotBeenAired() throws Throwable {
+		SeriesInfo show = series(181, "New Show");
+		SimpleDate past = new SimpleDate(LocalDateTime.now().minusDays(20)), today = new SimpleDate(LocalDateTime.now()), future = new SimpleDate(LocalDateTime.now().plusDays(20));
+		List<Episode> episodes = List.of(aired(show, 1, null), aired(show, 2, past), aired(show, 3, null), aired(show, 4, today), aired(show, 5, null), aired(show, 6, future));
+		EpisodeCache.put(WebServices.TVmaze, show, episodes);
+		video("New Show/New Show - S01E02.mkv", episodes.get(1));
+
+		// one without a date has been aired if a later one has
+		assertEquals(List.of("New Show - 1x01 - Title 1", "New Show - 1x03 - Title 3", "New Show - 1x04 - Title 4"), run("fn:miss").lines().filter(line -> line.startsWith("New Show")).toList());
+		assertEquals(5, run("fn:miss", "unaired=y").lines().filter(line -> line.startsWith("New Show")).count());
+
+		// nothing to tell by
+		EpisodeCache.put(WebServices.TVmaze, show, List.of(aired(show, 1, null), aired(show, 2, null), aired(show, 3, null)));
+		assertEquals(2, run("fn:miss").lines().filter(line -> line.startsWith("New Show")).count());
+	}
+
+	private static Episode aired(SeriesInfo show, int episode, SimpleDate date) {
+		return new Episode(show.getName(), 1, episode, "Title " + episode, null, null, date, 1000 + episode, show);
 	}
 
 	@Test
