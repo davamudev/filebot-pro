@@ -273,7 +273,7 @@ red de confianza.
 | `POST /api/v1/jobs` | Lanza un trabajo de renombrado y responde con su `id` |
 | `GET /api/v1/jobs` | Los últimos 200 trabajos, del más reciente al más antiguo |
 | `GET /api/v1/jobs/<id>` | Estado (`queued`, `running`, `done`, `failed`), registro y resultado de un trabajo; el resultado es el [documento JSON](#salida-json) de `-json` |
-| `POST /api/v1/webhook/sonarr`, `/radarr` | Para el webhook **On Import** de Sonarr y Radarr: renombra el archivo importado |
+| `POST /api/v1/webhook/sonarr`, `/radarr` | Para los webhooks de Sonarr y Radarr: renombra los archivos importados |
 
 Un trabajo es un objeto JSON con los campos de abajo, que significan lo mismo que las opciones de `-rename`. Los
 trabajos se ejecutan uno detrás de otro. No pueden ejecutar scripts ni comandos: `action`, `conflict` y `apply` solo
@@ -308,8 +308,9 @@ Los trabajos con cualquier otra cosa, como `{if (hdr) ' ' + hdr}`, se rechazan. 
 
 ### Sonarr y Radarr
 
-En Sonarr y Radarr, añade una conexión **Webhook** para **On Import** con la dirección de abajo y el token como
-contraseña (con cualquier usuario). Las opciones del trabajo van en la dirección:
+Añade una conexión **Webhook** para **On File Import** con la dirección de abajo y el token como contraseña (con
+cualquier usuario). En Sonarr puedes elegir **On Import Complete** en su lugar, que renombra todos los archivos de una
+descarga en un solo trabajo. Marca solo una de las dos. Las opciones del trabajo van en la dirección:
 
 ```text
 http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink

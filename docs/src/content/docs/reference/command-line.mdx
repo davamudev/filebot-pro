@@ -269,7 +269,7 @@ trust.
 | `POST /api/v1/jobs` | Starts a rename job and answers with its `id` |
 | `GET /api/v1/jobs` | The last 200 jobs, newest first |
 | `GET /api/v1/jobs/<id>` | Status (`queued`, `running`, `done`, `failed`), log and result of a job; the result is the [JSON document](#json-output) of `-json` |
-| `POST /api/v1/webhook/sonarr`, `/radarr` | For the **On Import** webhook of Sonarr and Radarr: renames the imported file |
+| `POST /api/v1/webhook/sonarr`, `/radarr` | For the webhooks of Sonarr and Radarr: renames the imported files |
 
 A job is a JSON object with the fields below, which mean the same as the options of `-rename`. Jobs run one after the
 other. They cannot run scripts or commands: `action`, `conflict` and `apply` only take the names that are listed under
@@ -304,8 +304,9 @@ allow every expression, only if you trust everyone who has the token.
 
 ### Sonarr and Radarr
 
-In Sonarr and Radarr, add a **Webhook** connection for **On Import** with the address below and the token as password
-(any user name). The options of the job go in the address:
+Add a **Webhook** connection for **On File Import** with the address below and the token as password (any user name). In
+Sonarr you can choose **On Import Complete** instead, which renames all files of a download in one job. Choose only one
+of them. The options of the job go in the address:
 
 ```text
 http://127.0.0.1:8642/api/v1/webhook/sonarr?db=TheTVDB&format={plex}&output=/media&action=hardlink

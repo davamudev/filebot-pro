@@ -268,6 +268,13 @@ public class ApiServerTest {
 
 		assertEquals(List.of("-rename", new File(series, "Season 01/Show - S01E01.mkv").getPath(), "--db", "TheTVDB", "--format", "{plex}", "--action", "hardlink", "--apply", "artwork", "nfo", "-non-strict"), runs.get(0));
 
+		// all files of a download (On Import Complete) are one job
+		String download = "{\"eventType\":\"Download\",\"series\":{\"path\":" + json(series) + "},\"episodeFiles\":[{\"relativePath\":\"Season 01/Show - S01E01.mkv\"},{\"path\":" + json(new File(series, "Season 01/Show - S01E02.mkv").getPath()) + "}]}";
+		response = post("/api/v1/webhook/sonarr?format=%7Bplex%7D", download);
+		assertEquals(200, response.statusCode(), response.body());
+		awaitJob(getString(readJson(response.body()), "id"));
+		assertEquals(List.of("-rename", new File(series, "Season 01/Show - S01E01.mkv").getPath(), new File(series, "Season 01/Show - S01E02.mkv").getPath(), "--format", "{plex}"), runs.remove(1));
+
 		String movie = folder.resolve("movies").resolve("Movie (2020)").resolve("Movie.mkv").toString();
 		String radarr = "{\"eventType\":\"Download\",\"movie\":{\"id\":1,\"folderPath\":" + json(new File(movie).getParent()) + "},\"movieFile\":{\"relativePath\":\"Movie.mkv\",\"path\":" + json(movie) + "}}";
 

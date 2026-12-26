@@ -407,8 +407,8 @@ public class ApiServer implements Closeable {
 	}
 
 	/**
-	 * Sonarr and Radarr call their webhook when they have imported a file ("On Import"). The file is renamed with the options in the address of the webhook, e.g.
-	 * /api/v1/webhook/sonarr?db=TheTVDB&amp;format={plex}&amp;output=/media
+	 * Sonarr and Radarr call their webhook when they have imported a file ("On File Import"), Sonarr also when it has imported all files of a download ("On Import
+	 * Complete"). The files are renamed with the options in the address of the webhook, e.g. /api/v1/webhook/sonarr?db=TheTVDB&amp;format={plex}&amp;output=/media
 	 */
 	Map<String, Object> webhook(Map<?, ?> payload, Map<String, String> query) {
 		String event = String.valueOf(payload.get("eventType"));
@@ -421,20 +421,30 @@ public class ApiServer implements Closeable {
 			return response;
 		}
 
-		// Sonarr: series and episodeFile, Radarr: movie and movieFile
-		Map<?, ?> file = payload.containsKey("episodeFile") ? getMap(payload, "episodeFile") : getMap(payload, "movieFile");
+		// Sonarr: series and episodeFile (episodeFiles if a download is complete), Radarr: movie and movieFile
+		List<Map<?, ?>> imported = new ArrayList<Map<?, ?>>(List.of(asMapArray(payload.get("episodeFiles"))));
+		if (imported.isEmpty()) {
+			imported.add(payload.containsKey("episodeFile") ? getMap(payload, "episodeFile") : getMap(payload, "movieFile"));
+		}
 		String folder = payload.containsKey("series") ? getString(getMap(payload, "series"), "path") : getString(getMap(payload, "movie"), "folderPath");
 
-		String path = getString(file, "path");
-		if (path == null && folder != null && getString(file, "relativePath") != null) {
-			path = new File(folder, getString(file, "relativePath")).getPath();
+		List<String> files = new ArrayList<String>();
+		for (Map<?, ?> file : imported) {
+			String path = getString(file, "path");
+			if (path == null && folder != null && getString(file, "relativePath") != null) {
+				path = new File(folder, getString(file, "relativePath")).getPath();
+			}
+			if (path != null) {
+				files.add(path);
+			}
 		}
-		if (path == null) {
+		if (files.isEmpty()) {
 			throw new IllegalArgumentException("No file in the " + event + " event");
 		}
 
 		Map<String, Object> request = new LinkedHashMap<String, Object>(query);
-		request.put("path", path);
+		request.put("files", files.toArray());
+		request.remove("path");
 		if ("false".equals(query.get("strict"))) {
 			request.put("strict", Boolean.FALSE);
 		} else {
