@@ -65,6 +65,10 @@ All notable changes to FileBot Pro.
 - The NFO file of a series is named `tvshow.nfo`, so that Kodi and Jellyfin read it.
 - Artwork and NFO files of a series without season folders go into the folder of the series.
 
+### Security
+
+- Extracting archives uses 7-Zip 26.06, which fixes a vulnerability with RAR archives.
+
 ## [1.5.0] - 2026-11-26
 
 ### Added
