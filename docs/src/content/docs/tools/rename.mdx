@@ -201,7 +201,8 @@ they are and `F3` the data stored on earlier renames, without looking anything u
 ## Presets
 
 A preset stores a format, a source, a language, an episode order, a match mode and a rename action under a name.
-It can also hold an **Input Folder** with an **Includes** filter and a **File Order**. Create presets with
+It can also hold an **Input Folder** with an **Includes** filter, a **File Order** and an
+[**Output Folder**](#output-folder). Create presets with
 **Presets** › **Edit Presets**, then apply them from the same menu or with the number keys `1` to `9`. Each preset can
 have its own **Shortcut**: a fixed number key, **None**, or **Automatic**, which gives it the next free number in
 alphabetical order. The **Presets** menu groups the presets by mode (episodes, movies, music, files, format only)
@@ -210,6 +211,13 @@ and shows the key of each preset. Number keys never apply a preset while you typ
 **File Order** sorts the files before matching: `name`, `path`, `date` (newest first), `size` (largest first),
 `resolution` (best video quality first) or an `{expression}` that gives each file a sort key, e.g. `{-bytes}`. It also
 decides which file wins when two files get the same new name.
+
+### Output folder
+
+The **Output Folder** of a preset is where its new names go, e.g. `D:/Media` for `{plex.id}`. The title of **New Names**
+shows it, and each row the path in there. Without one, files stay in their media folder, and an expression with a full
+path (`D:/Media/{plex.id}`) comes first. The folder is used until you fetch data without the preset or choose **Keep Files
+in Their Folder** in the options next to **Fetch Data**.
 
 ### Presets to start with
 
@@ -229,9 +237,9 @@ have presets of your own. **Edit Presets** › **Add Default Presets** brings ba
 | Music | ID3 tags | | `Music/{artist}/{album}/{pi.pad(2)} - {t}` | Move |
 | Photos | Exif | | `Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM')}/{dt.format('yyyy-MM-dd HH.mm.ss')}` | Move |
 
-The expressions are relative, so the folders are created where the files are: put your library folder in front of
-the expression to move the files there (e.g. `D:/Media/{plex.id}`). These presets have no number key, so that you
-don't apply one by accident: give them a **Shortcut** in the editor.
+The expressions are relative, so the folders are created where the files are: set your library folder as
+[**Output Folder**](#output-folder) to move the files there. These presets have no number key, so that you don't apply
+one by accident: give them a **Shortcut** in the editor.
 
 `{plex.id}` and `{jellyfin.id}` add the TheTVDB or TheMovieDB id to the series or movie folder, so the media server
 never picks the wrong one. Check the **New Names** column before you press **Rename**: nothing changes on disk until

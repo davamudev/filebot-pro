@@ -53,6 +53,9 @@ public class Preset {
 	// order of the selected files: name, path, date, size, resolution, a {expression} or null for the default order
 	public String fileOrder;
 
+	// folder for new names that are not a full path, or null
+	public String outputFolder;
+
 	public static final String SHORTCUT_NONE = "none";
 
 	/**
@@ -171,6 +174,18 @@ public class Preset {
 
 	public Preset withFileOrder(String fileOrder) {
 		this.fileOrder = fileOrder == null || fileOrder.isBlank() ? null : fileOrder.trim();
+		return this;
+	}
+
+	/**
+	 * @return folder for new names that are not a full path, or null if files stay in their media folder
+	 */
+	public File getOutputFolder() {
+		return getValue(outputFolder, File::new);
+	}
+
+	public Preset withOutputFolder(String folder) {
+		this.outputFolder = folder == null || folder.isBlank() ? null : folder.trim();
 		return this;
 	}
 

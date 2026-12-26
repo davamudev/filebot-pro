@@ -1211,6 +1211,27 @@ Atajo
 Number key that applies this preset in the Rename panel
 Tecla numérica que aplica este preset en el panel Renombrar
 
+Output Folder:
+Carpeta de destino:
+
+Output Folder
+Carpeta de destino
+
+Select Output Folder
+Seleccionar carpeta de destino
+
+Where the new names go. Empty: files stay in their media folder. A format with a full path comes first.
+Adónde van los nombres nuevos. Vacía: los archivos se quedan en su carpeta de medios. Si el formato lleva una ruta completa, manda el formato.
+
+The media folder of each file
+La carpeta de medios de cada archivo
+
+The output folder needs a full path: %s
+La carpeta de destino necesita una ruta completa: %s
+
+Keep Files in Their Folder
+Dejar los archivos en su carpeta
+
 Select Input Folder
 Seleccionar la carpeta de entrada
 

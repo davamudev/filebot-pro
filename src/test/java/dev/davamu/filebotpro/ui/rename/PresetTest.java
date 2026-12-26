@@ -2,15 +2,33 @@ package dev.davamu.filebotpro.ui.rename;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.File;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
+
+import dev.davamu.filebotpro.StandardRenameAction;
 
 /**
  * The presets added for new users must work as they are: a known datasource, a format that compiles and no number key
  */
 public class PresetTest {
+
+	@Test
+	public void storedPresets() {
+		Map<String, Preset> presets = Preset.getStoredPresets();
+		File folder = new File("/media/Library").getAbsoluteFile();
+		presets.put("Test", new Preset("Test", null, null, null, null, null, null, null, StandardRenameAction.COPY).withOutputFolder(" " + folder + " "));
+		try {
+			assertEquals(folder, presets.get("Test").getOutputFolder());
+			assertEquals(StandardRenameAction.COPY, presets.get("Test").getRenameAction());
+		} finally {
+			presets.remove("Test");
+		}
+		assertNull(new Preset("Test", null, null, null, null, null, null, null, null).withOutputFolder(" ").getOutputFolder());
+	}
 
 	@Test
 	public void defaultPresets() {

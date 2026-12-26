@@ -27,6 +27,7 @@ import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.media.DiscTitles;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
@@ -71,7 +72,7 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 	/**
 	 * Details of the matched movie or episode (only data that is already known, no lookups)
 	 */
-	private static String getMatchToolTipText(Object value, File file, String note) {
+	private static String getMatchToolTipText(Object value, File file, String note, String path) {
 		StringBuilder html = new StringBuilder("<html>");
 		if (note != null) {
 			html.append(escapeHTML(note)).append("<br><br>");
@@ -100,6 +101,11 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 		// disc rip identified with TheDiscDB
 		DiscTitles.Title disc = DiscTitles.getTitle(file);
 		appendLine(html, "Disc", disc == null ? null : String.format("%s (disc %d, title %d)", disc, disc.getDisc(), disc.getIndex()));
+
+		// the row only has the path in the output folder
+		if (path != null) {
+			html.append("<br><br>").append(escapeHTML(path));
+		}
 
 		return html.append("</html>").toString();
 	}
@@ -170,14 +176,15 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 				warning.setVisible(true);
 				getAccessibleContext().setAccessibleName(value + ". " + note);
 			}
-			setToolTipText(getMatchToolTipText(match.getValue(), match.getCandidate(), note));
+			setToolTipText(getMatchToolTipText(match.getValue(), match.getCandidate(), note, renameModel.getOutputFolder() == null || !formattedFuture.isDone() ? null : formattedFuture.toString()));
 
 			if (formattedFuture.isDone() && !formattedFuture.isCancelled()) {
 				if (!renameModel.preserveExtension() && renameModel.hasComplement(index)) {
 					// absolute path mode
 					File file = renameModel.getMatch(index).getCandidate();
 					File path = resolveAbsolutePath(file.getParentFile(), formattedFuture.toString(), null);
-					setText(isSelected || matchProbablity < 1 ? plain(formatPath(path)) : colorizePath(path, true, file));
+					File name = getPathInOutputFolder(path);
+					setText(isSelected || matchProbablity < 1 ? plain(formatPath(name)) : colorizePath(name, true, file));
 
 					String ext = getExtension(path);
 					typeRenderer.setText(ext != null ? ext.toLowerCase() : "MISSING EXTENSION");
@@ -187,7 +194,7 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 					typeRenderer.setVisible(true);
 				} else {
 					// relative name mode
-					File path = new File(formattedFuture.toString());
+					File path = getPathInOutputFolder(new File(formattedFuture.toString()));
 					setText(isSelected || matchProbablity < 1 || !renameModel.hasComplement(index) ? plain(formatPath(path)) : colorizePath(path, !renameModel.preserveExtension(), renameModel.getMatch(index).getCandidate()));
 				}
 			} else {
@@ -225,7 +232,8 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 				FormattedFuture pathFuture = (FormattedFuture) value;
 				if (pathFuture.isDone() && !pathFuture.isCancelled()) {
 					File from = renameModel.getMatch(index).getCandidate();
-					File to = resolveAbsolutePath(from.getParentFile(), pathFuture.toString(), renameModel.preserveExtension() ? getExtension(from) : null);
+					File video = SubtitleFolders.getVideo(from, match.getValue()); // subtitles in a Subs folder go next to their video
+					File to = resolveAbsolutePath((video != null ? video : from).getParentFile(), pathFuture.toString(), renameModel.preserveExtension() ? getExtension(from) : null);
 					if (equalsCaseSensitive(from, to)) {
 						setIcon(ResourceManager.getIcon("dialog.continue"));
 					} else if (to.exists() && !to.equals(from)) {
@@ -244,6 +252,17 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 	protected static String plain(String text) {
 		// a leading zero-width space keeps the text as is without showing anything
 		return text != null && BasicHTML.isHTMLString(text) ? ZERO_WIDTH_SPACE + text : text;
+	}
+
+	/**
+	 * The title of the list tells the output folder, so that there is room for the names in the rows
+	 */
+	private File getPathInOutputFolder(File path) {
+		File folder = renameModel.getOutputFolder();
+		if (folder == null || !path.isAbsolute() || !path.toPath().startsWith(folder.toPath())) {
+			return path;
+		}
+		return folder.toPath().relativize(path.toPath()).toFile();
 	}
 
 	protected String formatPath(File file) {

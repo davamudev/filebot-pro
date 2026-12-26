@@ -66,11 +66,20 @@ class ExpressionFormatter implements MatchFormatter {
 
 	@Override
 	public String format(Match<?, ?> match, boolean extension, Map<?, ?> context) throws ScriptException {
+		return format(match, extension, context, null);
+	}
+
+	@Override
+	public String format(Match<?, ?> match, boolean extension, Map<?, ?> context, File outputFolder) throws ScriptException {
 		// evaluate the expression using the given bindings
 		Object bindingBean = new MediaBindingBean(match.getValue(), (File) match.getCandidate(), (Map) context);
 
 		// lazy initialize script engine
 		String destination = getFormat().format(bindingBean);
+
+		if (outputFolder != null) {
+			return destination;
+		}
 
 		// subtitles in a Subs folder go where their video goes
 		File video = SubtitleFolders.getVideo((File) match.getCandidate(), match.getValue());

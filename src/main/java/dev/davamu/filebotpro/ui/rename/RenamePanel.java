@@ -1392,6 +1392,10 @@ public class RenamePanel extends JComponent {
 		// dry run that only shows what would be renamed
 		actionPopup.add(new SetRenameAction(StandardRenameAction.TEST));
 
+		// after a preset with an output folder
+		clearOutputFolderAction.setEnabled(false);
+		actionPopup.add(clearOutputFolderAction);
+
 		actionPopup.addSeparator();
 
 		actionPopup.addDescription("After renaming:");
@@ -1638,8 +1642,24 @@ public class RenamePanel extends JComponent {
 			renameModel.files().clear();
 		} else {
 			renameModel.clear();
+			setOutputFolder(null);
 		}
 	});
+
+	private final Action clearOutputFolderAction = newAction("Keep Files in Their Folder", ResourceManager.getIcon("action.clear"), evt -> setOutputFolder(null));
+
+	/**
+	 * The folder is in the title of the list, so that nobody wonders where the files have gone
+	 *
+	 * @param folder
+	 *            folder for new names that are not a full path, or null if files stay in their media folder
+	 */
+	private void setOutputFolder(File folder) {
+		renameModel.setOutputFolder(folder);
+		String title = dev.davamu.filebotpro.ui.i18n.Messages.tr("New Names");
+		namesList.setTitle(folder == null ? title : title + " → " + folder.getPath());
+		clearOutputFolderAction.setEnabled(folder != null);
+	}
 
 	private final Action openHistoryAction = newAction("Open History", ResourceManager.getIcon("action.report"), evt -> {
 		try {
@@ -1741,6 +1761,11 @@ public class RenamePanel extends JComponent {
 			}
 
 			return null; // cancel operation
+		}
+
+		@Override
+		public File getOutputFolder() {
+			return preset.getOutputFolder();
 		}
 
 		@Override
@@ -1888,6 +1913,13 @@ public class RenamePanel extends JComponent {
 			return scope != null ? scope : renameModel.files();
 		}
 
+		/**
+		 * @return folder of a preset for new names that are not a full path, or null
+		 */
+		public File getOutputFolder() {
+			return null;
+		}
+
 		public boolean isStrict(ActionEvent evt) {
 			return isMatchModeStrict();
 		}
@@ -1916,6 +1948,7 @@ public class RenamePanel extends JComponent {
 			if (scope == null) {
 				// clear names list
 				renameModel.values().clear();
+				setOutputFolder(getOutputFolder());
 			} else {
 				// the model may have changed since the popup was opened
 				files = filter(files, new HashSet<File>(renameModel.files())::contains);

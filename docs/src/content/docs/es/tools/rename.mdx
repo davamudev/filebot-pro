@@ -208,8 +208,8 @@ archivo tal cual y `F3` los datos guardados en renombrados anteriores, sin busca
 ## Presets
 
 Un preset guarda con un nombre un formato, una fuente, un idioma, un orden de episodios, un modo de coincidencia y una
-acción de renombrado. También puede tener una **Carpeta de entrada** con un filtro **Incluye** y un **Orden de los archivos**. Créalos
-con **Presets** › **Editar presets** y aplícalos desde el mismo menú o con las teclas `1` a `9`. Cada preset puede tener
+acción de renombrado. También puede tener una **Carpeta de entrada** con un filtro **Incluye**, un **Orden de los archivos** y una
+[**Carpeta de destino**](#carpeta-de-destino). Créalos con **Presets** › **Editar presets** y aplícalos desde el mismo menú o con las teclas `1` a `9`. Cada preset puede tener
 su propio **Atajo**: una tecla fija, **Ninguno** (ninguna) o **Automático**, que le da el siguiente número libre en
 orden alfabético. El menú **Presets** agrupa los presets por modo (episodios, películas, música, archivos, solo
 formato) y muestra la tecla de cada preset. Las teclas numéricas nunca aplican un preset mientras escribes en un
@@ -219,6 +219,14 @@ campo de texto.
 (los más grandes primero), `resolution` (la mejor calidad de vídeo primero) o una `{expresión}` que da a cada archivo
 una clave de orden, p. ej. `{-bytes}`. También decide qué archivo gana cuando dos archivos reciben el mismo nombre
 nuevo.
+
+### Carpeta de destino
+
+La **Carpeta de destino** de un preset es adonde van sus nombres nuevos, por ejemplo `D:/Media` para `{plex.id}`. El título
+de **Nombres nuevos** la muestra, y cada fila la ruta dentro de ella. Si no hay ninguna, los archivos se quedan en su
+carpeta de medios, y si la expresión lleva una ruta completa (`D:/Media/{plex.id}`) manda la expresión. La carpeta vale
+hasta que buscas datos sin el preset o eliges **Dejar los archivos en su carpeta** en las opciones junto a **Buscar
+datos**.
 
 ### Presets para empezar
 
@@ -239,8 +247,8 @@ ya tengas presets propios. **Editar presets** › **Añadir los presets por defe
 | Photos | Exif | | `Photos/{dt.format('yyyy')}/{dt.format('yyyy-MM')}/{dt.format('yyyy-MM-dd HH.mm.ss')}` | Move |
 
 Las expresiones son relativas, así que las carpetas se crean donde están los archivos: pon la carpeta de tu
-biblioteca delante de la expresión para moverlos allí (p. ej. `D:/Media/{plex.id}`). Estos presets no tienen tecla
-numérica, para que no apliques uno sin querer: dales un **Atajo** en el editor.
+biblioteca como [**Carpeta de destino**](#carpeta-de-destino) para moverlos allí. Estos presets no tienen tecla numérica,
+para que no apliques uno sin querer: dales un **Atajo** en el editor.
 
 `{plex.id}` y `{jellyfin.id}` añaden el id de TheTVDB o TheMovieDB a la carpeta de la serie o película, para que el
 servidor multimedia nunca elija la equivocada. Revisa la columna **Nombres nuevos** antes de pulsar **Renombrar**: nada cambia

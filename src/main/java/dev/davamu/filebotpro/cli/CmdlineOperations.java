@@ -761,23 +761,29 @@ public class CmdlineOperations implements CmdlineInterface {
 			newFile = validateFilePath(newFile);
 		}
 
-		// resolve against output dir
-		if (outputDir != null && !newFile.isAbsolute()) {
-			newFile = new File(outputDir, newFile.getPath());
+		return resolveOutputFolder(original, newFile, outputDir);
+	}
 
-			// values from online databases must not be able to move files out of the output folder (e.g. with ../ in a title)
-			if (!newFile.toPath().toAbsolutePath().normalize().startsWith(outputDir.toPath().toAbsolutePath().normalize())) {
-				throw new CmdlineException(String.format("Failed to process [%s] because the destination [%s] is outside of the output folder [%s]", original, newFile, outputDir));
-			}
+	/**
+	 * @return the path in the output folder, unless the new name is a full path
+	 */
+	public static File resolveOutputFolder(File original, File newFile, File outputDir) {
+		if (outputDir == null || newFile.isAbsolute()) {
+			return newFile;
+		}
+		newFile = new File(outputDir, newFile.getPath());
 
-			// ... and neither can a symbolic link that already exists in the output folder
-			try {
-				FileMapper.checkRealPath(outputDir, newFile);
-			} catch (IOException e) {
-				throw new CmdlineException(String.format("Failed to process [%s] because the destination [%s] is outside of the output folder [%s]", original, newFile, outputDir));
-			}
+		// values from online databases must not be able to move files out of the output folder (e.g. with ../ in a title)
+		if (!newFile.toPath().toAbsolutePath().normalize().startsWith(outputDir.toPath().toAbsolutePath().normalize())) {
+			throw new CmdlineException(String.format("Failed to process [%s] because the destination [%s] is outside of the output folder [%s]", original, newFile, outputDir));
 		}
 
+		// ... and neither can a symbolic link that already exists in the output folder
+		try {
+			FileMapper.checkRealPath(outputDir, newFile);
+		} catch (IOException e) {
+			throw new CmdlineException(String.format("Failed to process [%s] because the destination [%s] is outside of the output folder [%s]", original, newFile, outputDir));
+		}
 		return newFile;
 	}
 

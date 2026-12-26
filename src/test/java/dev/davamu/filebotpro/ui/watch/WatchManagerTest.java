@@ -302,6 +302,15 @@ public class WatchManagerTest {
 		assertTrue(Files.exists(folder.resolve("Sorted/MOVIE.mkv")));
 		assertFalse(file.exists());
 
+		// into the output folder, unless the drive is not connected
+		Path output = folder.resolve("Library");
+		preset.withOutputFolder(output.toString());
+		File other = Files.writeString(folder.resolve("other.mkv"), "x").toFile();
+		assertThrows(IllegalStateException.class, () -> WatchManager.rename(preset, List.of(other), true));
+		assertTrue(other.exists());
+		Files.createDirectory(output);
+		assertEquals(List.of(output.resolve("Sorted/OTHER.mkv").toFile()), WatchManager.rename(preset, List.of(other), true));
+
 		Preset noFormat = preset("No Format", folder.toFile(), null, null);
 		assertThrows(IllegalStateException.class, () -> WatchManager.rename(noFormat, List.of(file), true));
 	}

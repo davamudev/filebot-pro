@@ -61,6 +61,7 @@ public class PresetEditor extends JDialog {
 	private JTextField pathInput;
 	private RSyntaxTextArea filterEditor;
 	private RSyntaxTextArea formatEditor;
+	private JTextField outputInput;
 
 	private JComboBox<Datasource> providerCombo;
 	private JComboBox<SortOrder> sortOrderCombo;
@@ -96,6 +97,10 @@ public class PresetEditor extends JDialog {
 		formatEditor = new FormatExpressionTextArea();
 		FormatCompletion.install(formatEditor);
 
+		outputInput = new JTextField(40);
+		outputInput.setToolTipText("Where the new names go. Empty: files stay in their media folder. A format with a full path comes first.");
+		outputInput.putClientProperty("JTextField.placeholderText", "The media folder of each file");
+
 		actionCombo = createRenameActionCombo();
 		providerCombo = createDataProviderCombo();
 		sortOrderCombo = new JComboBox<SortOrder>(SortOrder.values());
@@ -126,7 +131,10 @@ public class PresetEditor extends JDialog {
 		JPanel formatGroup = createGroupPanel("Format");
 		formatGroup.add(new JLabel("Expression:"));
 		formatGroup.add(wrapEditor(formatEditor), "growx, gap rel");
-		formatGroup.add(createImageButton(editFormatExpression), "gap 10");
+		formatGroup.add(createImageButton(editFormatExpression), "gap 10, wrap");
+		formatGroup.add(new JLabel("Output Folder:"));
+		formatGroup.add(outputInput, "growx, gap rel");
+		formatGroup.add(createImageButton(selectOutputFolder), "gap 10");
 
 		JPanel searchGroup = createGroupPanel("Options");
 		searchGroup.add(new JLabel("Datasource:"), "sg label");
@@ -158,7 +166,7 @@ public class PresetEditor extends JDialog {
 		providerCombo.addItemListener((evt) -> updateComponentStates());
 		updateComponentStates();
 
-		setSize(WindowFit.scale(730, 600));
+		setSize(WindowFit.scale(730, 640));
 
 		// add helpful tooltips
 		filterEditor.setToolTipText(FILE_FILTER_TOOLTIP);
@@ -179,6 +187,7 @@ public class PresetEditor extends JDialog {
 		pathInput.setText(p.getInputFolder() == null ? "" : p.getInputFolder().getPath());
 		filterEditor.setText(p.getIncludeFilter() == null ? "" : p.getIncludeFilter().getExpressionFilter().getExpression());
 		formatEditor.setText(p.getFormat() == null ? "" : p.getFormat().getExpression());
+		outputInput.setText(p.outputFolder == null ? "" : p.outputFolder);
 		providerCombo.setSelectedItem(p.getDatasource() == null ? WebServices.TheTVDB : p.getDatasource());
 		sortOrderCombo.setSelectedItem(p.getSortOrder() == null ? SortOrder.Airdate : p.getSortOrder());
 		matchModeCombo.setSelectedItem(p.getMatchMode() == null ? RenamePanel.MATCH_MODE_OPPORTUNISTIC : p.getMatchMode());
@@ -220,7 +229,12 @@ public class PresetEditor extends JDialog {
 			FileOrder.forName(fileOrder); // validate
 		}
 
-		return new Preset(name, path, includes, format, database, sortOrder, matchMode, language, action).withShortcut(shortcut).withFileOrder(fileOrder);
+		String outputFolder = outputInput.getText().trim();
+		if (!outputFolder.isEmpty() && !new File(outputFolder).isAbsolute()) {
+			throw new IllegalArgumentException("The output folder needs a full path: " + outputFolder);
+		}
+
+		return new Preset(name, path, includes, format, database, sortOrder, matchMode, language, action).withShortcut(shortcut).withFileOrder(fileOrder).withOutputFolder(outputFolder);
 	}
 
 	private JPanel createGroupPanel(String title) {
@@ -308,6 +322,14 @@ public class PresetEditor extends JDialog {
 		File f = UserFiles.showOpenDialogSelectFolder(null, "Select Input Folder", evt);
 		if (f != null) {
 			pathInput.setText(f.getAbsolutePath());
+		}
+	});
+
+	private final Action selectOutputFolder = newAction("Select Output Folder", ResourceManager.getIcon("action.load"), evt -> {
+		File current = outputInput.getText().isBlank() ? null : new File(outputInput.getText().trim());
+		File f = UserFiles.showOpenDialogSelectFolder(current, "Select Output Folder", evt);
+		if (f != null) {
+			outputInput.setText(f.getAbsolutePath());
 		}
 	});
 

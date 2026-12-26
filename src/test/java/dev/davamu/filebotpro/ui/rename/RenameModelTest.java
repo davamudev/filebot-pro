@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
@@ -124,6 +125,38 @@ public class RenameModelTest {
 
 		// as in the command line, none of them is left behind
 		assertEquals(Map.of(video, new File("The Matrix (1999).mkv"), first, new File(folder.toFile(), "The Matrix (1999).en.srt"), second, new File(folder.toFile(), "The Matrix (1999).en.2.srt")), model.getRenameMap());
+	}
+
+	@Test
+	public void outputFolder(@TempDir Path folder) throws Exception {
+		File output = folder.resolve("Library").toFile(), file = new File("/media/Movies/The.Matrix.1999.mkv"), subtitle = new File("/media/Movies/The.Matrix.1999.es.srt");
+		Movie matrix = new Movie("The Matrix", 1999);
+		add(matrix, file);
+		add(matrix.clone(), subtitle);
+		model.useFormatter(Movie.class, new ExpressionFormatter("Movies/{ny}/{ny}", null, Movie.class));
+		model.setOutputFolder(output);
+		assertEquals(Map.of(file, new File(output, "Movies/The Matrix (1999)/The Matrix (1999).mkv"), subtitle, new File(output, "Movies/The Matrix (1999)/The Matrix (1999).srt")), names());
+
+		// a full path in the format comes first
+		File other = folder.resolve("Other/movie").toFile();
+		model.useFormatter(Movie.class, new ExpressionFormatter(other.getPath().replace('\\', '/'), null, Movie.class));
+		assertEquals(new File(other.getPath() + ".mkv"), names().get(file));
+
+		// but nothing gets out of the folder by accident
+		model.useFormatter(Movie.class, new ExpressionFormatter("../{ny}", null, Movie.class));
+		assertThrows(ExecutionException.class, () -> model.names().get(0).get(10, TimeUnit.SECONDS));
+
+		model.useFormatter(Movie.class, null);
+		assertEquals(new File(output, "The Matrix (1999).mkv"), names().get(file));
+		model.setOutputFolder(null);
+		assertEquals(new File("The Matrix (1999).mkv"), names().get(file));
+	}
+
+	private Map<File, File> names() throws Exception {
+		for (int i = 0; i < model.names().size(); i++) {
+			model.names().get(i).get(10, TimeUnit.SECONDS);
+		}
+		return model.getRenameMap();
 	}
 
 	@Test

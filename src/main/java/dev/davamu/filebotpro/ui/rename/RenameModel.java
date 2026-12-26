@@ -1,5 +1,6 @@
 package dev.davamu.filebotpro.ui.rename;
 
+import static java.util.Arrays.*;
 import static java.util.Collections.*;
 import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.Settings.*;
@@ -15,6 +16,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -30,6 +32,7 @@ import javax.swing.SwingWorker.StateValue;
 import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.TransformedList;
 import ca.odell.glazedlists.event.ListEvent;
+import dev.davamu.filebotpro.cli.CmdlineOperations;
 import dev.davamu.filebotpro.format.MatchContext;
 import dev.davamu.filebotpro.format.SubtitleNames;
 import dev.davamu.filebotpro.media.MovieNameCheck;
@@ -68,6 +71,9 @@ public class RenameModel extends MatchModel<Object, File> {
 	};
 
 	private boolean preserveExtension = true;
+
+	// folder for new names that are not a full path, or null if files stay in their media folder
+	private File outputFolder = null;
 
 	// matches that the user has picked by hand
 	private final Set<Match<Object, File>> confirmed = new HashSet<Match<Object, File>>();
@@ -163,6 +169,19 @@ public class RenameModel extends MatchModel<Object, File> {
 
 		// update formatted names
 		names.refresh();
+	}
+
+	public File getOutputFolder() {
+		return outputFolder;
+	}
+
+	public void setOutputFolder(File outputFolder) {
+		if (!Objects.equals(this.outputFolder, outputFolder)) {
+			this.outputFolder = outputFolder;
+
+			// update formatted names
+			names.refresh();
+		}
 	}
 
 	public Map<File, File> getRenameMap() {
@@ -337,7 +356,7 @@ public class RenameModel extends MatchModel<Object, File> {
 					Match<Object, File> match = getMatch(index);
 
 					// create new future
-					FormattedFuture future = new FormattedFuture(match, !preserveExtension, getFormatter(match), getMatchContext(match));
+					FormattedFuture future = new FormattedFuture(match, !preserveExtension, getFormatter(match), getMatchContext(match), outputFolder);
 
 					// update data
 					if (type == ListEvent.INSERT) {
@@ -385,7 +404,7 @@ public class RenameModel extends MatchModel<Object, File> {
 			for (int i = 0; i < size(); i++) {
 				FormattedFuture obsolete = futures.get(i);
 				Match<Object, File> match = obsolete.getMatch();
-				FormattedFuture future = new FormattedFuture(match, !preserveExtension, getFormatter(match), getMatchContext(match));
+				FormattedFuture future = new FormattedFuture(match, !preserveExtension, getFormatter(match), getMatchContext(match), outputFolder);
 				future.probability = obsolete.probability;
 
 				// replace and cancel old future
@@ -435,16 +454,18 @@ public class RenameModel extends MatchModel<Object, File> {
 		private final Match<Object, File> match;
 		private final boolean extension;
 		private final Map<File, Object> context;
+		private final File outputFolder;
 
 		private final MatchFormatter formatter;
 
 		private volatile float probability = 1;
 
-		private FormattedFuture(Match<Object, File> match, boolean extension, MatchFormatter formatter, Map<File, Object> context) {
+		private FormattedFuture(Match<Object, File> match, boolean extension, MatchFormatter formatter, Map<File, Object> context, File outputFolder) {
 			this.match = match;
 			this.extension = extension;
 			this.formatter = formatter;
 			this.context = context;
+			this.outputFolder = outputFolder;
 		}
 
 		public boolean isComplexFormat() {
@@ -462,10 +483,22 @@ public class RenameModel extends MatchModel<Object, File> {
 		@Override
 		protected String doInBackground() throws Exception {
 			probability = getMatchProbability(match);
-			String name = formatter.format(match, extension, context).trim();
-			return SubtitleNames.addTags(match.getCandidate(), match.getValue(), name, context, null, other -> {
-				return MatchContext.getName(context, other, List.of(formatter, extension), it -> formatter.format(new Match<Object, File>(match.getValue(), it), extension, context).trim());
-			});
+			String name = formatter.format(match, extension, context, outputFolder).trim();
+			return resolve(SubtitleNames.addTags(match.getCandidate(), match.getValue(), name, context, outputFolder, other -> {
+				return MatchContext.getName(context, other, asList(formatter, extension, outputFolder), it -> formatter.format(new Match<Object, File>(match.getValue(), it), extension, context, outputFolder).trim());
+			}));
+		}
+
+		private String resolve(String name) {
+			File file = new File(name);
+			if (outputFolder == null || file.isAbsolute()) {
+				return name;
+			}
+
+			// characters that are not allowed are replaced before renaming
+			boolean invalid = isInvalidFilePath(file) && !isUnixFS();
+			File path = CmdlineOperations.resolveOutputFolder(match.getCandidate(), invalid ? validateFilePath(file) : file, outputFolder);
+			return invalid ? new File(outputFolder, name).getPath() : path.getPath();
 		}
 
 		@Override

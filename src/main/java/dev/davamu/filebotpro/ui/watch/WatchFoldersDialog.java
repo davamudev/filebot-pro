@@ -37,7 +37,7 @@ import net.miginfocom.swing.MigLayout;
  */
 public class WatchFoldersDialog extends JDialog {
 
-	private static final int MATCH_MODE = 5;
+	private static final int MATCH_MODE = 6;
 
 	private final WatchManager manager;
 
@@ -64,17 +64,20 @@ public class WatchFoldersDialog extends JDialog {
 		status.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
 
 		// a few rows of each table, the rest scrolls
-		presetTable.setPreferredScrollableViewportSize(new Dimension(UIScale.scale(720), 6 * presetTable.getRowHeight()));
-		jobTable.setPreferredScrollableViewportSize(new Dimension(UIScale.scale(720), 6 * jobTable.getRowHeight()));
+		presetTable.setPreferredScrollableViewportSize(new Dimension(UIScale.scale(840), 6 * presetTable.getRowHeight()));
+		jobTable.setPreferredScrollableViewportSize(new Dimension(UIScale.scale(840), 6 * jobTable.getRowHeight()));
 
 		presetTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		presetTable.setFillsViewportHeight(true);
 		presetTable.getColumnModel().getColumn(0).setMaxWidth(UIScale.scale(60));
-		presetTable.getColumnModel().getColumn(1).setPreferredWidth(UIScale.scale(130));
-		presetTable.getColumnModel().getColumn(2).setPreferredWidth(UIScale.scale(220));
-		presetTable.getColumnModel().getColumn(MATCH_MODE).setPreferredWidth(UIScale.scale(130));
+		presetTable.getColumnModel().getColumn(1).setPreferredWidth(UIScale.scale(120));
+		presetTable.getColumnModel().getColumn(2).setPreferredWidth(UIScale.scale(180));
+		presetTable.getColumnModel().getColumn(3).setPreferredWidth(UIScale.scale(150));
+		presetTable.getColumnModel().getColumn(4).setPreferredWidth(UIScale.scale(90));
+		presetTable.getColumnModel().getColumn(5).setPreferredWidth(UIScale.scale(90));
+		presetTable.getColumnModel().getColumn(MATCH_MODE).setPreferredWidth(UIScale.scale(140));
 		presetTable.getColumnModel().getColumn(MATCH_MODE).setCellEditor(new DefaultCellEditor(new JComboBox<String>(new String[] { RenamePanel.MATCH_MODE_STRICT, RenamePanel.MATCH_MODE_OPPORTUNISTIC })));
-		for (int column : new int[] { 3, 4, MATCH_MODE }) {
+		for (int column : new int[] { 4, 5, MATCH_MODE }) {
 			presetTable.getColumnModel().getColumn(column).setCellRenderer(new TextRenderer());
 		}
 		presetTable.getSelectionModel().addListSelectionListener(evt -> runButton.setEnabled(presetTable.getSelectedRow() >= 0));
@@ -106,7 +109,7 @@ public class WatchFoldersDialog extends JDialog {
 		Accessibility.name(jobTable, "Jobs");
 		Accessibility.name(logArea, "Log of the selected job");
 
-		JPanel content = new JPanel(new MigLayout("insets dialog, fill, wrap 1", "[grow, fill, 720lp]", "[][][grow 40, fill][][][grow 40, fill][grow 20, fill][]"));
+		JPanel content = new JPanel(new MigLayout("insets dialog, fill, wrap 1", "[grow, fill, 840lp]", "[][][grow 40, fill][][][grow 40, fill][grow 20, fill][]"));
 		content.add(intro);
 		content.add(header("Presets"), "gaptop 8");
 		content.add(new JScrollPane(presetTable));
@@ -193,7 +196,7 @@ public class WatchFoldersDialog extends JDialog {
 
 		List<Preset> presets = new ArrayList<Preset>();
 
-		private final String[] columns = { "Watch", "Preset", "Folder", "Source", "Action", "Match Mode" };
+		private final String[] columns = { "Watch", "Preset", "Folder", "Output Folder", "Source", "Action", "Match Mode" };
 
 		@Override
 		public int getRowCount() {
@@ -231,8 +234,10 @@ public class WatchFoldersDialog extends JDialog {
 			case 2:
 				return String.valueOf(preset.getInputFolder());
 			case 3:
-				return preset.getDatasource() == null ? "Autodetect" : preset.getDatasource().getName();
+				return preset.getOutputFolder() == null ? "" : preset.getOutputFolder().getPath();
 			case 4:
+				return preset.getDatasource() == null ? "Autodetect" : preset.getDatasource().getName();
+			case 5:
 				return preset.getRenameAction() == null ? "" : preset.getRenameAction().getDisplayName();
 			default:
 				return manager.isStrict(preset.getName()) ? RenamePanel.MATCH_MODE_STRICT : RenamePanel.MATCH_MODE_OPPORTUNISTIC;

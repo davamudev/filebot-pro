@@ -34,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CancellationException;
@@ -510,6 +511,9 @@ class RenameAction extends AbstractAction {
 		// collect empty folders and files in reverse order
 		Set<File> deleteFiles = new TreeSet<File>();
 
+		// a preset takes the next files from the same folder, also if all of them have been moved to its output folder
+		Set<File> inputFolders = Preset.getStoredPresets().values().stream().filter(Objects::nonNull).map(Preset::getInputFolder).filter(Objects::nonNull).collect(toSet());
+
 		renameMap.forEach((s, d) -> {
 			File sourceFolder = s.getParentFile();
 			File destinationFolder = resolve(s, d).getParentFile();
@@ -523,7 +527,7 @@ class RenameAction extends AbstractAction {
 				// guess affected folder depth
 				int tailSize = listStructurePathTail(d.getParentFile()).size();
 
-				for (int i = 0; i < tailSize && !isStructureRoot(sourceFolder); sourceFolder = sourceFolder.getParentFile(), i++) {
+				for (int i = 0; i < tailSize && !isStructureRoot(sourceFolder) && !inputFolders.contains(sourceFolder); sourceFolder = sourceFolder.getParentFile(), i++) {
 					File[] children = sourceFolder.listFiles();
 					if (children == null || !stream(children).allMatch(f -> deleteFiles.contains(f) || isThumbnailStore(f))) {
 						return;

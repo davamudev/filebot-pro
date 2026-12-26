@@ -338,9 +338,15 @@ public class WatchManager {
 			throw new IllegalStateException("The preset has no format");
 		}
 
+		// nobody is watching: the folder of a drive that is not connected is not created
+		File outputFolder = preset.getOutputFolder();
+		if (outputFolder != null && !outputFolder.isDirectory()) {
+			throw new IllegalStateException("Folder not found: " + outputFolder);
+		}
+
 		Locale locale = preset.getLanguage() == null ? Locale.ENGLISH : preset.getLanguage().getLocale();
 
-		return new CmdlineOperations().rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, null, preset.getRenameAction(), ConflictAction.SKIP, null);
+		return new CmdlineOperations().rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, outputFolder, preset.getRenameAction(), ConflictAction.SKIP, null);
 	}
 
 	private static class JobLogHandler extends Handler {
