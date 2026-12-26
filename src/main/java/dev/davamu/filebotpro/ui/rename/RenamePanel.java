@@ -105,6 +105,7 @@ import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.ui.rename.RenameModel.FormattedFuture;
+import dev.davamu.filebotpro.ui.subtitle.SubtitleTimingDialog;
 import dev.davamu.filebotpro.ui.transfer.BackgroundFileTransferablePolicy;
 import dev.davamu.filebotpro.ui.transfer.FileListSelection;
 import dev.davamu.filebotpro.ui.transfer.TransferablePolicy;
@@ -1032,6 +1033,10 @@ public class RenamePanel extends JComponent {
 
 		actionPopup.add(newAction("Rename …", ResourceManager.getIcon("action.edit"), evt -> renameFile(file)));
 
+		if (SUBTITLE_FILES.accept(file)) {
+			actionPopup.add(newAction("Adjust Timing …", ResourceManager.getIcon("action.timing"), evt -> SubtitleTimingDialog.showDialog(this, singletonList(file))));
+		}
+
 		Action setAttributes = newAction("Set Attributes", ResourceManager.getIcon("action.attributes"), evt -> {
 			try {
 				xattr.setMetaInfo(file, value, null);
@@ -1263,6 +1268,10 @@ public class RenamePanel extends JComponent {
 		actionPopup.add(new AutoCompleteAction("Attributes", ResourceManager.getIcon("action.attributes"), AttributeMatcher::new, scope));
 
 		if (scope != null) {
+			if (scope.size() > 1 && scope.stream().allMatch(SUBTITLE_FILES::accept)) {
+				actionPopup.addSeparator();
+				actionPopup.add(newAction("Adjust Timing …", ResourceManager.getIcon("action.timing"), evt -> SubtitleTimingDialog.showDialog(this, scope)));
+			}
 			return actionPopup;
 		}
 

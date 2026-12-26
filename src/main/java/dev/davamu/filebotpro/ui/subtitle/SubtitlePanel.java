@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.ui.subtitle;
 
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.Settings.*;
 import static dev.davamu.filebotpro.ui.LanguageComboBoxModel.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
@@ -8,6 +9,7 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Cursor;
 import java.awt.Dialog.ModalityType;
+import java.awt.Toolkit;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -41,6 +43,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
+import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.media.MediaDetection;
 import dev.davamu.filebotpro.ui.AbstractSearchPanel;
@@ -73,10 +76,20 @@ public class SubtitlePanel extends AbstractSearchPanel<SubtitleProvider, Subtitl
 		Accessibility.name(downloadDropTarget, "Drop videos here to download their subtitles");
 		add(languageComboBox, "gap indent, sgy button", 1);
 		add(createImageButton(setUserAction), "gap rel, sgy button", 2);
+		add(createImageButton(adjustTimingAction), "gap rel, sgy button", 3);
 
 		// add at the top right corner
-		add(downloadDropTarget, "width 54px!, height 54px!, gap before unrel, gap after 10px", 4);
+		add(downloadDropTarget, "width 54px!, height 54px!, gap before unrel, gap after 10px", 5);
+
+		installAction(this, WHEN_IN_FOCUSED_WINDOW, KeyStroke.getKeyStroke(KeyEvent.VK_T, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), adjustTimingAction);
 	}
+
+	private final Action adjustTimingAction = newAction("Adjust Timing", ResourceManager.getIcon("action.timing"), evt -> {
+		List<File> files = UserFiles.showLoadDialogSelectFiles(false, true, null, SUBTITLE_FILES, "Adjust Timing", evt);
+		if (files != null && files.size() > 0) {
+			SubtitleTimingDialog.showDialog(this, files);
+		}
+	});
 
 	@Subscribe
 	public void handle(Transferable transferable) throws Exception {

@@ -178,6 +178,78 @@ Subtítulos
 Unknown language
 Idioma desconocido
 
+Adjust Timing
+Ajustar tiempos
+
+Delay:
+Retraso:
+
+seconds
+segundos
+
+Negative values show the lines earlier
+Los valores negativos adelantan las líneas
+
+Frame rate:
+Fotogramas:
+
+Unchanged
+Sin cambios
+
+Subtitles for %s fps, video with %s fps
+Subtítulos para %s fps, vídeo a %s fps
+
+The change applies to all files.
+El cambio se aplica a todos los archivos.
+
+Or type the new start of a line that you know to move all of them, and of a second line to correct the speed as well.
+O escribe el nuevo inicio de una línea que conozcas para moverlas todas, y el de otra para corregir también la velocidad.
+
+Lines
+Líneas
+
+New Start
+Nuevo inicio
+
+New End
+Nuevo fin
+
+Lines that would start before the video, and start at 0:00:00 now: %d
+Líneas que empezarían antes que el vídeo y ahora empiezan en 0:00:00: %d
+
+Not a time: %s
+No es un tiempo: %s
+
+The two lines must be at different times and stay in the same order
+Las dos líneas deben estar en momentos distintos y mantener el orden
+
+There are no times in this file that can be changed
+Este archivo no tiene tiempos que se puedan cambiar
+
+The file is too large for a subtitle with text
+El archivo es demasiado grande para ser un subtítulo de texto
+
+The text encoding of the file is damaged
+La codificación de texto del archivo está dañada
+
+Keep a copy of the original
+Guardar una copia del original
+
+Next to the file, with ~ in front of its name
+Junto al archivo, con ~ delante del nombre
+
+Restore Original
+Restaurar el original
+
+Adjusted the timing of %s
+Se han ajustado los tiempos de %s
+
+Adjusted the timing of %d files
+Se han ajustado los tiempos de %d archivos
+
+Restored the original of %s
+Se ha recuperado el original de %s
+
 Forced
 Forzado
 

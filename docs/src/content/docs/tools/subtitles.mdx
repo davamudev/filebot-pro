@@ -75,6 +75,24 @@ filebot-pro -get-subtitles "/media/Movies" -r --lang es --def forcedSubtitles=in
 
 Both take `exclude`, `include` or `only`.
 
+## Adjust the timing
+
+**Adjust Timing** (the clock next to the language, or `Ctrl`+`T`) fixes subtitle files that are early or late. In the
+[Rename](/tools/rename/) panel, right-click a subtitle file, or several of them. The list shows the new times before you
+apply them.
+
+- **Delay**: the lines are always early or late by the same time. Negative values show them earlier.
+- **Frame rate**: the lines are right at the beginning and get worse. The subtitles were made for another frame rate, for
+  example 25 while the video has 23.976.
+- **New Start**: if you know when a line has to be shown, type the time in the list, e.g. `0:01:12.5`. All lines move with
+  it. Do the same with a second line near the end, and the speed is corrected as well.
+
+Only the times change: styles, positions and the text encoding stay as they are, in SubRip, WebVTT, ASS, SubViewer,
+MicroDVD and SAMI files. **Keep a copy of the original** saves it next to the file (`~Movie.eng.srt.bak`), and **Restore
+Original** brings it back. Files with pictures (`.idx` and `.sub`) cannot be changed.
+
+[`fn:subshift`](/reference/command-line/#built-in-scripts) does the same on the command line.
+
 For Chinese subtitles it also searches Shooter (射手网), which needs no key.
 
 :::note

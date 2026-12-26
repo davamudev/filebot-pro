@@ -76,6 +76,25 @@ filebot-pro -get-subtitles "/media/Movies" -r --lang es --def forcedSubtitles=in
 
 Los dos admiten `exclude`, `include` u `only`.
 
+## Ajustar los tiempos
+
+**Ajustar tiempos** (el reloj junto al idioma, o `Ctrl`+`T`) corrige los archivos de subtítulos que van adelantados o
+atrasados. En el panel [Renombrar](/es/tools/rename/), haz clic derecho sobre un archivo de subtítulos, o sobre varios. La
+lista muestra los tiempos nuevos antes de aplicarlos.
+
+- **Retraso**: las líneas van siempre adelantadas o atrasadas el mismo tiempo. Los valores negativos las adelantan.
+- **Fotogramas**: las líneas van bien al principio y cada vez peor. Los subtítulos se hicieron para otra velocidad, por
+  ejemplo 25 cuando el vídeo tiene 23,976.
+- **Nuevo inicio**: si sabes cuándo tiene que aparecer una línea, escribe el tiempo en la lista, por ejemplo `0:01:12.5`.
+  Todas las líneas se mueven con ella. Haz lo mismo con otra línea cerca del final y también se corrige la velocidad.
+
+Solo cambian los tiempos: los estilos, las posiciones y la codificación del texto se quedan como están, en archivos SubRip,
+WebVTT, ASS, SubViewer, MicroDVD y SAMI. **Guardar una copia del original** la deja junto al archivo
+(`~Movie.eng.srt.bak`), y **Restaurar el original** la recupera. Los archivos con imágenes (`.idx` y `.sub`) no se pueden
+cambiar.
+
+[`fn:subshift`](/es/reference/command-line/#scripts-integrados) hace lo mismo en la línea de comandos.
+
 Para subtítulos en chino también busca en Shooter (射手网), que no necesita clave.
 
 :::note
