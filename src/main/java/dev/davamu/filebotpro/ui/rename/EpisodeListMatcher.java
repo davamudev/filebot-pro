@@ -43,6 +43,7 @@ import javax.swing.JLabel;
 import dev.davamu.filebotpro.Cache;
 import dev.davamu.filebotpro.Cache.TypedCache;
 import dev.davamu.filebotpro.CacheType;
+import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.similarity.EpisodeMatcher;
 import dev.davamu.filebotpro.similarity.Match;
@@ -125,22 +126,10 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 			workerThreadPool.shutdownNow();
 		}
 
-		// handle derived files
-		List<Match<File, ?>> derivateMatches = new ArrayList<Match<File, ?>>();
+		// add matches from other files that are linked via filenames
 		Set<File> derivateFiles = new TreeSet<File>(fileset);
 		derivateFiles.removeAll(mediaFiles);
-
-		for (File file : derivateFiles) {
-			for (Match<File, ?> match : matches) {
-				if (file.getPath().startsWith(match.getValue().getParentFile().getPath()) && isDerived(file, match.getValue()) && match.getCandidate() instanceof Episode) {
-					derivateMatches.add(new Match<File, Object>(file, ((Episode) match.getCandidate()).clone()));
-					break;
-				}
-			}
-		}
-
-		// add matches from other files that are linked via filenames
-		matches.addAll(derivateMatches);
+		matches.addAll(CompanionFiles.matchEpisodeCompanionFiles(derivateFiles, matches));
 
 		// restore original order
 		matches.sort(comparing(Match::getValue, OriginalOrder.of(files)));

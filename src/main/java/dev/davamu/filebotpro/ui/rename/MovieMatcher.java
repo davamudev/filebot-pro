@@ -43,6 +43,7 @@ import javax.swing.Action;
 import javax.swing.Icon;
 import javax.swing.JLabel;
 
+import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.similarity.NameSimilarityMetric;
@@ -100,18 +101,9 @@ class MovieMatcher implements AutoCompleteMatcher {
 		for (File movieFile : movieFiles) {
 			derivatesByMovieFile.put(movieFile, new ArrayList<File>());
 		}
-		for (File file : orphanedFiles) {
-			List<File> orphanParent = listPath(file);
-			for (File movieFile : movieFiles) {
-				if (orphanParent.contains(movieFile.getParentFile()) && isDerived(file, movieFile)) {
-					derivatesByMovieFile.get(movieFile).add(file);
-					break;
-				}
-			}
-		}
-		for (List<File> derivates : derivatesByMovieFile.values()) {
-			orphanedFiles.removeAll(derivates);
-		}
+		Map<File, File> movieFileByDerivate = CompanionFiles.mapToMediaFiles(orphanedFiles, movieFiles);
+		movieFileByDerivate.forEach((file, movieFile) -> derivatesByMovieFile.get(movieFile).add(file));
+		orphanedFiles.removeAll(movieFileByDerivate.keySet());
 
 		// match movie hashes online
 		Map<File, Movie> movieByFile = new TreeMap<File, Movie>();

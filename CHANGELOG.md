@@ -30,6 +30,7 @@ All notable changes to FileBot Pro.
 - `fn:watcher` passes the `--def` settings of `--apply` on.
 - Moving a folder to another drive never deletes files that were added or changed in the meantime.
 - Rename panel: **Override** never deletes a file whose new name leads to the same file, e.g. on a network drive.
+- Subtitles are named after their own version of a movie or episode if there are several in a folder.
 
 ## [Unreleased]
 

@@ -252,22 +252,10 @@ public class CmdlineOperations implements CmdlineInterface {
 			throw new CmdlineException("Failed to match files to episode data");
 		}
 
-		// handle derived files
-		List<Match<File, ?>> derivateMatches = new ArrayList<Match<File, ?>>();
+		// add matches from other files that are linked via filenames
 		SortedSet<File> derivateFiles = new TreeSet<File>(fileset);
 		derivateFiles.removeAll(mediaFiles);
-
-		for (File file : derivateFiles) {
-			for (Match<File, ?> match : matches) {
-				if (file.getPath().startsWith(match.getValue().getParentFile().getPath()) && isDerived(file, match.getValue()) && match.getCandidate() instanceof Episode) {
-					derivateMatches.add(new Match<File, Object>(file, ((Episode) match.getCandidate()).clone()));
-					break;
-				}
-			}
-		}
-
-		// add matches from other files that are linked via filenames
-		matches.addAll(derivateMatches);
+		matches.addAll(CompanionFiles.matchEpisodeCompanionFiles(derivateFiles, matches));
 
 		// rename episodes
 		return renameAll(formatMatches(matches, format, outputDir), renameAction, conflictAction, matches, exec);
@@ -412,18 +400,9 @@ public class CmdlineOperations implements CmdlineInterface {
 		for (File movieFile : movieFiles) {
 			derivatesByMovieFile.put(movieFile, new ArrayList<File>());
 		}
-		for (File file : orphanedFiles) {
-			List<File> orphanParent = listPath(file);
-			for (File movieFile : movieFiles) {
-				if (orphanParent.contains(movieFile.getParentFile()) && isDerived(file, movieFile)) {
-					derivatesByMovieFile.get(movieFile).add(file);
-					break;
-				}
-			}
-		}
-		for (List<File> derivates : derivatesByMovieFile.values()) {
-			orphanedFiles.removeAll(derivates);
-		}
+		Map<File, File> movieFileByDerivate = CompanionFiles.mapToMediaFiles(orphanedFiles, movieFiles);
+		movieFileByDerivate.forEach((file, movieFile) -> derivatesByMovieFile.get(movieFile).add(file));
+		orphanedFiles.removeAll(movieFileByDerivate.keySet());
 
 		// match movie hashes online
 		Map<File, Movie> movieByFile = new TreeMap<File, Movie>();

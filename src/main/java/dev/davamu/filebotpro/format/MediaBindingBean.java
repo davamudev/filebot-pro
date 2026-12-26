@@ -60,6 +60,7 @@ import dev.davamu.filebotpro.vfs.FileInfo;
 import dev.davamu.filebotpro.Resource;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.hash.HashType;
+import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.media.FFProbe;
 import dev.davamu.filebotpro.media.ImageMetadata;
@@ -1872,16 +1873,26 @@ public class MediaBindingBean {
 		} else if ((SUBTITLE_FILES.accept(file) || IMAGE_FILES.accept(file)) || ((infoObject instanceof Episode || infoObject instanceof Movie) && !VIDEO_FILES.accept(file))) {
 			// prefer equal match from current context if possible
 			if (context != null) {
+				List<File> matches = new ArrayList<File>();
 				for (Entry<File, ?> it : context.entrySet()) {
 					if (infoObject.equals(it.getValue()) && VIDEO_FILES.accept(it.getKey())) {
-						return it.getKey();
+						matches.add(it.getKey());
 					}
+				}
+				if (matches.size() > 0) {
+					File match = CompanionFiles.getMediaFile(file, matches);
+					return match != null ? match : matches.get(0);
 				}
 			}
 
 			// file is a subtitle, or nfo, etc
 			String baseName = stripReleaseInfo(FileUtilities.getName(file)).toLowerCase();
 			List<File> videos = getChildren(file.getParentFile(), VIDEO_FILES);
+
+			File video = CompanionFiles.getMediaFile(file, videos);
+			if (video != null) {
+				return video;
+			}
 
 			// find corresponding movie file
 			for (File movieFile : videos) {
