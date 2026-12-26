@@ -202,6 +202,8 @@ public class ScriptsTest {
 		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "backup=n"));
 		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "speed=0"));
 		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "sync=9@10"));
+		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "sync=1@x"));
+		assertThrows(ScriptDeath.class, () -> run("fn:subshift", "sync=1@20,2@10"));
 	}
 
 	@Test

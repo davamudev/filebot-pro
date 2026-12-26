@@ -8,6 +8,7 @@ import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.io.File;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -18,6 +19,7 @@ import java.util.Map.Entry;
 import java.util.logging.Level;
 
 import javax.swing.Action;
+import javax.swing.DefaultCellEditor;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
@@ -25,16 +27,20 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
+import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.text.DefaultFormatterFactory;
 
 import com.formdev.flatlaf.util.UIScale;
 
@@ -97,7 +103,7 @@ public class SubtitleTimingDialog extends JDialog {
 		fileList.putClientProperty(Translator.KEEP, Translator.ALL);
 		fileList.addActionListener(evt -> load());
 
-		delay.setEditor(new JSpinner.NumberEditor(delay, "0.000"));
+		delay.setEditor(new SecondsEditor(delay));
 		delay.setToolTipText("Negative values show the lines earlier");
 		delay.addChangeListener(evt -> update());
 
@@ -110,6 +116,7 @@ public class SubtitleTimingDialog extends JDialog {
 		table.setFillsViewportHeight(true);
 		table.setDefaultRenderer(Object.class, new TimeRenderer());
 		table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
+		table.setDefaultEditor(Object.class, new TimeEditor());
 		int[] widths = { 50, 90, 90, 90, 90, 420 };
 		for (int i = 0; i < widths.length; i++) {
 			table.getColumnModel().getColumn(i).setPreferredWidth(UIScale.scale(widths[i]));
@@ -154,6 +161,62 @@ public class SubtitleTimingDialog extends JDialog {
 		setMinimumSize(WindowFit.scale(680, 440));
 		pack();
 		setSize(WindowFit.scale(820, 520));
+	}
+
+	/**
+	 * Seconds with a decimal point or a decimal comma, whatever the language of the system is
+	 */
+	static class SecondsEditor extends JSpinner.DefaultEditor {
+
+		SecondsEditor(JSpinner spinner) {
+			super(spinner);
+			JFormattedTextField field = getTextField();
+			field.setFormatterFactory(new DefaultFormatterFactory(new JFormattedTextField.AbstractFormatter() {
+
+				@Override
+				public Object stringToValue(String text) throws ParseException {
+					return parseSeconds(text);
+				}
+
+				@Override
+				public String valueToString(Object value) {
+					return value == null ? "" : String.format("%.3f", ((Number) value).doubleValue());
+				}
+			}));
+			field.setHorizontalAlignment(SwingConstants.TRAILING);
+			field.setEditable(true);
+		}
+	}
+
+	static double parseSeconds(String text) throws ParseException {
+		String number = text.trim().replace(',', '.');
+		if (!number.matches("[+-]?(\\d{1,5}([.]\\d{0,3})?|[.]\\d{1,3})")) {
+			throw new ParseException("Not a number of seconds: " + text, 0);
+		}
+		return Double.parseDouble(number);
+	}
+
+	/**
+	 * Enter confirms the time of a line even if it stays the same, e.g. because the first line is right and only the last ones are not
+	 */
+	private static class TimeEditor extends DefaultCellEditor {
+
+		private boolean confirmed = false;
+
+		TimeEditor() {
+			super(new JTextField());
+			((JTextField) getComponent()).addActionListener(evt -> confirmed = true);
+		}
+
+		@Override
+		public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {
+			confirmed = false;
+			return super.getTableCellEditorComponent(table, value, isSelected, row, column);
+		}
+
+		boolean isConfirmed() {
+			return confirmed;
+		}
 	}
 
 	/**
@@ -383,7 +446,8 @@ public class SubtitleTimingDialog extends JDialog {
 
 		@Override
 		public void setValueAt(Object value, int row, int column) {
-			if (!value.equals(getValueAt(row, column))) {
+			boolean confirmed = table.getCellEditor() instanceof TimeEditor && ((TimeEditor) table.getCellEditor()).isConfirmed();
+			if (confirmed || !value.equals(getValueAt(row, column))) {
 				setStart(row, value.toString());
 			}
 		}

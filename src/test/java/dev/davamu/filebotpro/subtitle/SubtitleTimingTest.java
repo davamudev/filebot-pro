@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -189,6 +190,74 @@ public class SubtitleTimingTest {
 		// without a copy
 		assertTrue(SubtitleTiming.adjust(file.toFile(), new Change(1000, 1), false));
 		assertNull(SubtitleTiming.getOriginal(file.toFile()));
+	}
+
+	@Test
+	public void anotherDownloadIsNotMistakenForTheOriginal(@TempDir Path folder) throws Exception {
+		String first = "1\n00:00:01,000 --> 00:00:02,000\nHello\n", second = "1\n00:00:05,000 --> 00:00:06,000\nHello\n";
+		Path file = Files.writeString(folder.resolve("Avatar.eng.srt"), first);
+		assertTrue(SubtitleTiming.adjust(file.toFile(), new Change(1000, 1), true));
+		assertNotNull(SubtitleTiming.getOriginal(file.toFile()));
+
+		// the same text with other times, a while later
+		File copy = folder.resolve("~Avatar.eng.srt.bak").toFile();
+		assertTrue(copy.setLastModified(copy.lastModified() - 60000));
+		Files.writeString(file, second);
+		assertNull(SubtitleTiming.getOriginal(file.toFile()));
+		assertFalse(SubtitleTiming.restore(file.toFile()));
+
+		assertTrue(SubtitleTiming.adjust(file.toFile(), new Change(1000, 1), true));
+		assertTrue(SubtitleTiming.restore(file.toFile()));
+		assertEquals(second, Files.readString(file));
+		assertEquals(first, Files.readString(copy.toPath()));
+
+		// the first copy is not there any more
+		assertTrue(SubtitleTiming.adjust(file.toFile(), new Change(1000, 1), true));
+		Files.delete(copy.toPath());
+		assertTrue(SubtitleTiming.restore(file.toFile()));
+		assertEquals(second, Files.readString(file));
+	}
+
+	@Test
+	public void linesWithoutAnEmptyLineBetweenThem() throws Exception {
+		assertEquals(List.of("[1000, 2000] One two", "[3000, 4000] 1984", "[5000, 6000] "), SubtitleTiming.getLines("1\n00:00:01,000 --> 00:00:02,000\nOne\ntwo\n2\n00:00:03,000 --> 00:00:04,000\n1984\n3\n00:00:05,000 --> 00:00:06,000\n").stream().map(String::valueOf).toList());
+
+		// two line breaks after each line
+		assertEquals(List.of("[1000, 2000] One", "[3000, 4000] Two"), SubtitleTiming.getLines("1\r\r\n00:00:01,000 --> 00:00:02,000\r\r\nOne\r\r\n\r\r\n2\r\r\n00:00:03,000 --> 00:00:04,000\r\r\nTwo\r\r\n").stream().map(String::valueOf).toList());
+
+		// a whole movie
+		StringBuilder text = new StringBuilder();
+		for (int i = 0; i < 20000; i++) {
+			text.append(i + 1).append("\n").append(SubtitleTiming.formatClock(i * 1000L, "00:00:00,000")).append(" --> ").append(SubtitleTiming.formatClock(i * 1000L + 900, "00:00:00,000")).append("\n<i>Line</i> of text\n");
+		}
+		assertTimeout(Duration.ofSeconds(10), () -> assertEquals(20000, SubtitleTiming.getLines(text.toString()).size()));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "UTF-8", "windows-1252", "UTF-16LE", "UTF-16BE" })
+	public void previewInTheEncodingOfTheFile(String charset, @TempDir Path folder) throws Exception {
+		String line = "¿Qué tal, señor? Mañana será otro día, y después también habrá más canción.";
+		Path file = Files.write(folder.resolve("Avatar.srt"), ("1\n00:00:01,000 --> 00:00:02,000\n" + line + "\n\n2\n00:00:03,000 --> 00:00:04,000\n" + line + "\n").getBytes(Charset.forName(charset)));
+		assertEquals(line, SubtitleTiming.getLines(file.toFile()).get(0).getText());
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { //
+			"00:00:30, 000 --> 00:00:31, 000 | 00:00:35,000 --> 00:00:36,000", //
+			"00: 00: 40,000 --> 00: 00: 41,000 | 00:00:45,000 --> 00:00:46,000", //
+			"00:00:20,0000 --> 00:00:21,5000 | 00:00:25,000 --> 00:00:26,500", //
+			"-00:00:01,000 --> 00:00:01,000 | 00:00:04,000 --> 00:00:06,000", //
+			"-00:00:09,000 --> 00:00:01,000 | 00:00:00,000 --> 00:00:06,000" //
+	})
+	public void timesOfOtherPrograms(String before, String after) throws Exception {
+		assertEquals("1\n" + after + "\nText\n\n2\n00:01:05,000 --> 00:01:06,000\nEnd\n", SubtitleTiming.retime("1\n" + before + "\nText\n\n2\n00:01:00,000 --> 00:01:01,000\nEnd\n", new Change(5000, 1)));
+	}
+
+	@Test
+	public void allLinesOrNone() {
+		String text = "1\n00:00:01,000 --> 00:00:02,000\nOne --> two\n\n2\n00:00:03:000 --> 00:00:04:000\nTwo\n";
+		assertTrue(assertThrows(IOException.class, () -> SubtitleTiming.retime(text, new Change(1000, 1))).getMessage().contains("line 6"));
+		assertThrows(IOException.class, () -> SubtitleTiming.getLines(text));
 	}
 
 	@Test

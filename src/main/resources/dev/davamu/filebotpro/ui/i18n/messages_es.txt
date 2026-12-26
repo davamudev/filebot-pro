@@ -223,6 +223,9 @@ No es un tiempo: %s
 The two lines must be at different times and stay in the same order
 Las dos líneas deben estar en momentos distintos y mantener el orden
 
+The time in line %d cannot be read, so the file stays as it is
+La hora de la línea %d no se puede leer, así que el archivo se queda como está
+
 There are no times in this file that can be changed
 Este archivo no tiene tiempos que se puedan cambiar
 

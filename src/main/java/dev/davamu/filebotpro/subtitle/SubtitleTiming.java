@@ -4,11 +4,12 @@ import static java.nio.charset.StandardCharsets.*;
 import static java.util.regex.Pattern.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.Reader;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -16,6 +17,8 @@ import java.util.Locale;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.apache.commons.io.IOUtils;
 
 /**
  * Changes the times of a subtitle file and nothing else: styles, positions, comments, line breaks and the text encoding stay as they are, because only the digits of the time
@@ -60,11 +63,16 @@ public final class SubtitleTiming {
 
 	// not MULTILINE, because the bytes of an unknown encoding are not line breaks (e.g. 0x85)
 	private static final String LINE = "(?<![^\\r\\n])";
-	private static final String CLOCK = "(?:\\d{1,3}:)?\\d{1,2}:\\d{2}[.,]\\d{1,3}";
+
+	// some programs write 00: 00: 40, 000 or -00:00:01,000 or 00:00:20,0000
+	private static final String CLOCK = "-?(?:\\d{1,3} ?: ?)?\\d{1,2} ?: ?\\d{2} ?[.,] ?\\d{1,9}";
 
 	private static final Pattern SUBSTATION_ALPHA = compile(LINE + "(?:Dialogue|Comment|Picture|Sound|Movie|Command):[^\\r\\n]*?(?<=[:,])[ \\t]*(" + CLOCK + ")[ \\t]*,[ \\t]*(" + CLOCK + ")(?=[ \\t]*,)");
 	private static final Pattern SUBRIP = compile(LINE + "[ \\t]*(" + CLOCK + ")[ \\t]*-->[ \\t]*(" + CLOCK + ")");
 	private static final Pattern SUBVIEWER = compile(LINE + "(" + CLOCK + "),(" + CLOCK + ")(?=[ \\t]*(?:[\\r\\n]|\\z))");
+
+	// a line with times that cannot be read
+	private static final Pattern BROKEN_TIME = compile(LINE + "[ \\t]*-?\\d[^\\r\\n]*-->[ \\t]*-?\\d");
 
 	// parts of a line in WebVTT
 	private static final Pattern WEBVTT_TAG = compile("<(" + CLOCK + ")>");
@@ -73,7 +81,7 @@ public final class SubtitleTiming {
 	private static final Pattern SAMI_TIME = compile("\\b(?:start|end)\\s*=\\s*[\"']?(\\d+)", CASE_INSENSITIVE);
 
 	private static final Pattern MICRODVD = compile(LINE + "\\{(\\d+)\\}\\{(\\d*)\\}");
-	private static final Pattern MICRODVD_FRAME_RATE = compile(LINE + "\\{1\\}\\{1\\}[ \\t]*(\\d+(?:[.]\\d+)?)");
+	private static final Pattern MICRODVD_FRAME_RATE = compile(LINE + "\\{1\\}\\{1\\}[ \\t]*(\\d+(?:[.,]\\d+)?)");
 	private static final double MICRODVD_DEFAULT_FRAME_RATE = 23.976;
 
 	/**
@@ -89,8 +97,24 @@ public final class SubtitleTiming {
 	}
 
 	public static String retime(String text, Change change) throws IOException {
+		checkTimes(text);
 		double frameRate = getFrameRate(text);
 		return replaceTimes(text, clock -> formatClock(change.apply(parseClock(clock)), clock), time -> Long.toString(change.apply(Long.parseLong(time))), frame -> Long.toString(Math.round(change.apply(Math.round(Long.parseLong(frame) * 1000 / frameRate)) * frameRate / 1000)));
+	}
+
+	/**
+	 * A file is changed as a whole or not at all
+	 */
+	private static void checkTimes(String text) throws IOException {
+		if (SUBSTATION_ALPHA.matcher(text).find() || !SUBRIP.matcher(text).find()) {
+			return;
+		}
+		Matcher broken = BROKEN_TIME.matcher(text), time = SUBRIP.matcher(text);
+		while (broken.find()) {
+			if (!time.find(broken.start()) || time.start() != broken.start()) {
+				throw new IOException(String.format("The time in line %d cannot be read, so the file stays as it is", text.substring(0, broken.start()).split("\\r\\n|\\r|\\n", -1).length));
+			}
+		}
 	}
 
 	private static String replaceTimes(String text, UnaryOperator<String> clock, UnaryOperator<String> millis, UnaryOperator<String> frame) throws IOException {
@@ -128,12 +152,16 @@ public final class SubtitleTiming {
 
 	private static double getFrameRate(String text) {
 		Matcher m = MICRODVD_FRAME_RATE.matcher(text);
-		double frameRate = m.find() ? Double.parseDouble(m.group(1)) : 0;
+		double frameRate = m.find() ? Double.parseDouble(m.group(1).replace(',', '.')) : 0;
 		return frameRate > 0 ? frameRate : MICRODVD_DEFAULT_FRAME_RATE;
 	}
 
 	static long parseClock(String clock) {
-		String[] numbers = clock.split("[:.,]");
+		if (clock.startsWith("-")) {
+			return -parseClock(clock.substring(1));
+		}
+
+		String[] numbers = clock.replace(" ", "").split("[:.,]");
 		long seconds = 0;
 		for (int i = 0; i < numbers.length - 1; i++) {
 			seconds = seconds * 60 + Long.parseLong(numbers[i]);
@@ -146,7 +174,8 @@ public final class SubtitleTiming {
 	 *            time stamp that is replaced: the new one has the same separator and as many digits
 	 */
 	static String formatClock(long time, String like) {
-		int separator = Math.max(like.lastIndexOf('.'), like.lastIndexOf(',')), digits = like.length() - separator - 1;
+		like = like.replaceAll("^-| ", "");
+		int separator = Math.max(like.lastIndexOf('.'), like.lastIndexOf(',')), digits = Math.min(3, like.length() - separator - 1);
 
 		// 59.999 seconds are one minute if there are only two digits
 		long unit = digits == 3 ? 1 : digits == 2 ? 10 : 100;
@@ -165,19 +194,25 @@ public final class SubtitleTiming {
 	 * Lines in the order of the file, for a preview: the lines of a file and of the same file with other times are at the same positions
 	 */
 	public static List<SubtitleElement> getLines(String text) throws IOException {
+		checkTimes(text);
 		List<SubtitleElement> lines = new ArrayList<SubtitleElement>();
 		for (Pattern pattern : new Pattern[] { SUBSTATION_ALPHA, SUBRIP, SUBVIEWER }) {
 			Matcher m = pattern.matcher(text);
-			while (m.find()) {
-				if (pattern != SUBSTATION_ALPHA || m.group().startsWith("Dialogue")) {
-					String line = getRest(text, m.end());
+			for (boolean more = m.find(); more;) {
+				int begin = m.end();
+				long start = parseClock(m.group(1)), end = parseClock(m.group(2));
+				boolean shown = pattern != SUBSTATION_ALPHA || m.group().startsWith("Dialogue");
+				more = m.find();
+				if (shown) {
+					String line;
 					if (pattern == SUBSTATION_ALPHA) {
 						// Style, Name, MarginL, MarginR, MarginV, Effect, Text
+						line = getRest(text, begin);
 						line = line.split(",", 8).length == 8 ? line.split(",", 8)[7] : line;
 					} else {
-						line = getBlock(text, m.end());
+						line = getBlock(text.substring(begin, more ? m.start() : Math.min(text.length(), begin + MAX_TEXT)));
 					}
-					lines.add(new SubtitleElement(parseClock(m.group(1)), parseClock(m.group(2)), clean(line)));
+					lines.add(new SubtitleElement(start, end, clean(line)));
 				}
 			}
 			if (lines.size() > 0) {
@@ -216,10 +251,16 @@ public final class SubtitleTiming {
 	}
 
 	public static List<SubtitleElement> getLines(File file) throws IOException {
-		if (file.length() > MAX_LENGTH) {
-			throw new IOException("The file is too large for a subtitle with text");
+		byte[] bytes = read(file);
+		Encoding encoding = Encoding.of(bytes);
+		if (encoding.charset != ISO_8859_1) {
+			return getLines(encoding.text);
 		}
-		return getLines(readTextFile(file));
+
+		// the text is shown, so the encoding matters
+		try (Reader reader = createTextReader(new ByteArrayInputStream(bytes), true, UTF_8)) {
+			return getLines(IOUtils.toString(reader));
+		}
 	}
 
 	private static String getRest(String text, int start) {
@@ -231,25 +272,35 @@ public final class SubtitleTiming {
 	}
 
 	/**
-	 * @return the lines after the one with the times, until the next empty line
+	 * @param text
+	 *            what follows the times, until the next times
+	 * @return the lines until the next empty line
 	 */
-	private static String getBlock(String text, int start) {
-		int begin = getNextLine(text, start), end = begin;
-		while (end < text.length() && !getRest(text, end).isBlank()) {
-			end = getNextLine(text, end);
+	private static String getBlock(String text) {
+		List<String> block = new ArrayList<String>();
+		String[] lines = (text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text).split("\\r\\n|\\r|\\n");
+
+		// the first one is the rest of the line with the times, and some files have two line breaks
+		for (int i = 1; i < lines.length; i++) {
+			if (!lines[i].isBlank()) {
+				block.add(lines[i]);
+			} else if (block.size() > 0) {
+				return String.join("\n", block);
+			}
 		}
-		return text.substring(begin, end);
+
+		// there is no empty line before the number of the next line
+		if (block.size() > 0 && block.getLast().trim().matches("\\d+")) {
+			block.removeLast();
+		}
+		return String.join("\n", block);
 	}
 
-	private static int getNextLine(String text, int position) {
-		int next = position + getRest(text, position).length();
-		if (next < text.length() && text.charAt(next) == '\r') {
-			next++;
-		}
-		return next < text.length() && text.charAt(next) == '\n' ? next + 1 : next;
-	}
+	// much more than anybody can read
+	private static final int MAX_TEXT = 1000;
 
 	private static String clean(String line) {
+		line = line.length() > MAX_TEXT ? line.substring(0, MAX_TEXT) : line;
 		return line.replaceAll("<[^>]*>|\\{[^}]*\\}", "").replaceAll("\\\\[Nnh]|\\[br\\]|[|]|\\s+", " ").trim();
 	}
 
@@ -314,16 +365,22 @@ public final class SubtitleTiming {
 		if (Arrays.equals(before, after)) {
 			return false;
 		}
-		if (backup && getOriginal(file) == null) {
-			File copy = getBackup(file, 1);
-			for (int i = 2; copy.exists(); i++) {
-				copy = getBackup(file, i);
+		File original = getOriginal(file);
+		if (backup && original == null) {
+			original = getBackup(file, 1);
+			for (int i = 2; original.exists(); i++) {
+				original = getBackup(file, i);
 			}
-			Files.copy(file.toPath(), copy.toPath(), StandardCopyOption.COPY_ATTRIBUTES);
+			Files.copy(file.toPath(), original.toPath());
 		}
 
 		// the same file, so that it keeps its permissions and the match that is stored on it
 		Files.write(file.toPath(), after);
+
+		// the copy has the date of the file that it belongs to: if the file is replaced, e.g. by another download, it has another date
+		if (original != null) {
+			Files.setLastModifiedTime(original.toPath(), Files.getLastModifiedTime(file.toPath()));
+		}
 		return true;
 	}
 
@@ -332,18 +389,28 @@ public final class SubtitleTiming {
 		return new File(file.getParentFile(), "~" + file.getName() + (number == 1 ? "" : "." + number) + ".bak");
 	}
 
+	private static List<File> getBackups(File file) {
+		Pattern name = compile(quote("~" + file.getName()) + "(?:[.]\\d+)?[.]bak");
+		return getChildren(file.getAbsoluteFile().getParentFile(), f -> name.matcher(f.getName()).matches() && f.isFile());
+	}
+
+	// not all file systems keep the time as exactly as others
+	private static final long SAME_TIME = 2000;
+
 	/**
 	 * @return the copy of the file as it was before its times were changed for the first time, or null
 	 */
 	public static File getOriginal(File file) throws IOException {
 		String text = null;
-		for (int i = 1; getBackup(file, i).isFile(); i++) {
+		for (File backup : getBackups(file)) {
+			if (Math.abs(backup.lastModified() - file.lastModified()) > SAME_TIME) {
+				continue;
+			}
 			if (text == null) {
 				text = getTextWithoutTimes(file);
 			}
-			// there may be copies of other subtitles that had the same name
-			if (text.equals(getTextWithoutTimes(getBackup(file, i)))) {
-				return getBackup(file, i);
+			if (text.equals(getTextWithoutTimes(backup))) {
+				return backup;
 			}
 		}
 		return null;

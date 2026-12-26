@@ -58,18 +58,23 @@ if (syncValue) {
 	if (subtitles.size() > 1) {
 		die "Illegal usage: sync works on one file at a time"
 	}
-	def lines = SubtitleTiming.getLines(subtitles[0])
-	def points = syncValue.split(',').collect{ point ->
-		def (number, time) = point.trim().split('@') as List
-		if (!(number ==~ /\d{1,6}/) || !time || number.toInteger() < 1 || number.toInteger() > lines.size()) {
-			die "Illegal usage: sync=$syncValue (e.g. 3@12.5 for line 3 of ${lines.size()})"
+	try {
+		def lines = SubtitleTiming.getLines(subtitles[0])
+		def points = syncValue.split(',').collect{ point ->
+			def (number, time) = point.trim().split('@') as List
+			if (!(number ==~ /\d{1,6}/) || !time || number.toInteger() < 1 || number.toInteger() > lines.size()) {
+				die "Illegal usage: sync=$syncValue (e.g. 3@12.5 for line 3 of ${lines.size()})"
+			}
+			return [lines[number.toInteger() - 1].start, SubtitleTiming.parseTime(time)]
 		}
-		return [lines[number.toInteger() - 1].start, SubtitleTiming.parseTime(time)]
+		if (points.size() > 2) {
+			die "Illegal usage: sync takes one or two lines"
+		}
+		change = points.size() == 1 ? new Change(points[0][1] - points[0][0], 1) : Change.between(points[0][0], points[0][1], points[1][0], points[1][1])
+	} catch (IOException | IllegalArgumentException e) {
+		// e.g. pictures, or two lines in another order
+		die "[${subtitles[0].name}] sync=$syncValue: $e.message"
 	}
-	if (points.size() > 2) {
-		die "Illegal usage: sync takes one or two lines"
-	}
-	change = points.size() == 1 ? new Change(points[0][1] - points[0][0], 1) : Change.between(points[0][0], points[0][1], points[1][0], points[1][1])
 }
 
 if (change.none && !restoreOriginal) {
