@@ -19,6 +19,8 @@ import dev.davamu.filebotpro.RememberedChoices.Key;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.EpisodeListProvider;
+import dev.davamu.filebotpro.web.Movie;
+import dev.davamu.filebotpro.web.MovieIdentificationService;
 import dev.davamu.filebotpro.web.SearchResult;
 import dev.davamu.filebotpro.web.SeriesInfo;
 import dev.davamu.filebotpro.web.SortOrder;
@@ -48,8 +50,11 @@ public class RememberedChoiceTest {
 	private static <T> T database(Class<T> type, List<?> options) {
 		return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type }, (proxy, method, args) -> {
 			switch (method.getName()) {
+			case "searchMovie":
 			case "search":
 				return options;
+			case "getMovieDescriptor":
+				return args[0];
 			case "getEpisodeList":
 				SearchResult show = (SearchResult) args[0];
 				SeriesInfo info = new SeriesInfo((EpisodeListProvider) proxy, SortOrder.Airdate, Locale.ENGLISH, show.getId(), SeriesInfo.TYPE_SERIES);
@@ -61,6 +66,53 @@ public class RememberedChoiceTest {
 				return null;
 			}
 		}));
+	}
+
+	private static final Movie FIRST = new Movie("Zorblax", new String[0], 1984, 0, 841, Locale.ENGLISH);
+	private static final Movie SECOND = new Movie("Zorblax", new String[0], 2021, 0, 438631, Locale.ENGLISH);
+
+	private static MovieMatcher movies() {
+		return new MovieMatcher(database(MovieIdentificationService.class, List.of(FIRST, SECOND)));
+	}
+
+	private static Movie select(MovieMatcher matcher, File file, boolean strict, boolean autodetect) throws Exception {
+		return matcher.selectMovie(file, strict, null, autodetect, List.of(FIRST, SECOND), null);
+	}
+
+	@Test
+	public void movieIsPickedAgain() throws Exception {
+		File file = file("Zorblax.1080p.mkv");
+		assertThrows(Exception.class, () -> select(movies(), file, false, true));
+		assertNull(select(movies(), file, true, true));
+
+		choices.put(DATABASE, new Key("zorblax", ""), SECOND);
+		for (boolean strict : new boolean[] { true, false }) {
+			MovieMatcher matcher = movies();
+			assertSame(SECOND, select(matcher, file, strict, true));
+			assertEquals("zorblax", matcher.getRemembered(file, SECOND).name());
+			assertFalse(matcher.isChosenByUser(file));
+		}
+
+		// another copy of the movie, but not one of another year
+		assertSame(SECOND, select(movies(), file("other/Zorblax.720p.mkv"), true, true));
+		MovieMatcher matcher = movies();
+		assertSame(FIRST, select(matcher, file("Zorblax (1984)/Zorblax.mkv"), true, true));
+		assertNull(matcher.getRemembered(folder.resolve("Zorblax (1984)/Zorblax.mkv").toFile(), FIRST));
+	}
+
+	@Test
+	public void movieIsNotPickedAgain() throws Exception {
+		File file = file("Zorblax.1080p.mkv");
+		choices.put(DATABASE, new Key("zorblax", ""), SECOND);
+
+		// Shift
+		assertNull(select(movies(), file, true, false));
+
+		// the file tells which movie it is
+		assertNull(select(movies(), file("Zorblax {tmdb-841}.mkv"), true, true));
+
+		// not found now
+		assertNull(movies().selectMovie(file, true, null, true, List.of(FIRST, new Movie("Zorblax", new String[0], 1990, 0, 5, Locale.ENGLISH)), null));
 	}
 
 	private static List<String> match(EpisodeListMatcher matcher, boolean strict, File... files) throws Exception {

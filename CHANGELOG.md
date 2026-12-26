@@ -79,6 +79,7 @@ All notable changes to FileBot Pro.
 - `-revert` brings back upper and lower case in names.
 - Rename panel: **Override** keeps the existing files until the new ones are in their place.
 - `fn:watcher` stops at once if an option is not valid, instead of failing with every file.
+- The box that remembers your choice now remembers the movie, instead of taking the first result for the others.
 - Remembered series are no longer lost after an update, after six months or when the cache is cleared.
 
 ## [Unreleased]

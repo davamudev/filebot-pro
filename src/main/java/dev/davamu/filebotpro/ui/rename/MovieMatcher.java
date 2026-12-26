@@ -17,7 +17,6 @@ import java.awt.Component;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
@@ -43,6 +42,8 @@ import javax.swing.Action;
 import javax.swing.Icon;
 import javax.swing.JLabel;
 
+import dev.davamu.filebotpro.RememberedChoices;
+import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.media.MovieVersions;
@@ -65,12 +66,15 @@ class MovieMatcher implements AutoCompleteMatcher {
 	private MovieIdentificationService service;
 
 	// remember user decisions and only bother user once
-	private Set<AutoSelection> autoSelectionMode = EnumSet.noneOf(AutoSelection.class);
+	private volatile boolean skipAll = false;
 	private Map<String, Movie> selectionMemory = new TreeMap<String, Movie>(getLenientCollator(Locale.ENGLISH));
 	private Map<String, String> inputMemory = new TreeMap<String, String>(getLenientCollator(Locale.ENGLISH));
 
 	// files whose movie the user has entered or picked
 	private Set<File> chosenByUser = ConcurrentHashMap.newKeySet();
+
+	// files whose movie the user has picked for the same name at an earlier time
+	private Map<File, Choice> remembered = new ConcurrentHashMap<File, Choice>();
 
 	public MovieMatcher(MovieIdentificationService service) {
 		this.service = service;
@@ -79,6 +83,11 @@ class MovieMatcher implements AutoCompleteMatcher {
 	@Override
 	public boolean isChosenByUser(File file) {
 		return file != null && chosenByUser.contains(file);
+	}
+
+	@Override
+	public Choice getRemembered(File file, Object match) {
+		return file == null || !(match instanceof Movie) ? null : remembered.get(file);
 	}
 
 	@Override
@@ -249,6 +258,10 @@ class MovieMatcher implements AutoCompleteMatcher {
 						if (isChosenByUser(moviePartFiles.get(i))) {
 							chosenByUser.addAll(derivates);
 						}
+						Choice choice = remembered.get(moviePartFiles.get(i));
+						if (choice != null) {
+							derivates.forEach(derivate -> remembered.put(derivate, choice));
+						}
 					}
 				}
 			});
@@ -266,7 +279,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 			// badly named files (e.g. 01.mkv) would be auto-ignored by selectMovie() so ask the user instead
 			boolean badlyNamed = autodetect && options.size() > 1 && isBadlyNamed(movieFile, strict);
 
-			if (!strict && (!autodetect || options.isEmpty() || badlyNamed) && !(autodetect && autoSelectionMode.size() > 0)) {
+			if (!strict && (!autodetect || options.isEmpty() || badlyNamed) && !(autodetect && skipAll)) {
 				String suggestion = options.isEmpty() ? stripReleaseInfo(getName(movieFile)) : options.iterator().next().getName();
 				String input = inputMemory.get(suggestion);
 
@@ -280,13 +293,13 @@ class MovieMatcher implements AutoCompleteMatcher {
 					options = searchMovie(input, locale);
 					if (options.size() > 0) {
 						chosenByUser.add(movieFile);
-						return selectMovie(movieFile, strict, input, options, parent);
+						return selectMovie(movieFile, strict, input, false, options, parent);
 					}
 				}
 			}
 		}
 
-		return options.isEmpty() ? null : selectMovie(movieFile, strict, null, options, parent);
+		return options.isEmpty() ? null : selectMovie(movieFile, strict, null, autodetect, options, parent);
 	}
 
 	/**
@@ -363,7 +376,11 @@ class MovieMatcher implements AutoCompleteMatcher {
 		return html.toString();
 	}
 
-	protected Movie selectMovie(File movieFile, boolean strict, String userQuery, List<Movie> options, Component parent) throws Exception {
+	/**
+	 * @param recall
+	 *            take what the user has picked for the same name at an earlier time
+	 */
+	protected Movie selectMovie(File movieFile, boolean strict, String userQuery, boolean recall, List<Movie> options, Component parent) throws Exception {
 		// just auto-pick singleton results
 		if (options.size() == 1) {
 			return options.iterator().next();
@@ -379,6 +396,16 @@ class MovieMatcher implements AutoCompleteMatcher {
 		// auto-ignore invalid files
 		if (userQuery == null && fileQuery.length() < 2 && folderQuery.length() < 2) {
 			return null;
+		}
+
+		RememberedChoices.Key key = RememberedChoices.Key.movie(movieFile);
+		if (recall && !hasMovieInfo(movieFile)) {
+			Choice choice = RememberedChoices.getInstance().get(service.getIdentifier(), key);
+			Movie movie = choice == null ? null : choice.select(options);
+			if (movie != null) {
+				remembered.put(movieFile, choice);
+				return movie;
+			}
 		}
 
 		// auto-select perfect match
@@ -446,13 +473,17 @@ class MovieMatcher implements AutoCompleteMatcher {
 			// remember dialog state
 			selectDialog.saveState(Preferences.userNodeForPackage(MovieMatcher.class));
 
-			// remember if we should auto-repeat the chosen action in the future
-			if (selectDialog.getAutoRepeatCheckBox().isSelected() || selectDialog.getSelectedAction() == null) {
-				autoSelectionMode.add(selectDialog.getSelectedValue() == null ? AutoSelection.Skip : AutoSelection.First);
+			if (selectDialog.getSelectedAction() == null) {
+				skipAll = true;
+				throw new CancellationException();
 			}
 
-			if (selectDialog.getSelectedAction() == null) {
-				throw new CancellationException();
+			if (selectDialog.getAutoRepeatCheckBox().isSelected()) {
+				if (selectDialog.getSelectedValue() == null) {
+					skipAll = true; // all others of this run
+				} else {
+					RememberedChoices.getInstance().put(service.getIdentifier(), key, selectDialog.getSelectedValue());
+				}
 			}
 
 			// selected value or null if the dialog was canceled by the user
@@ -461,17 +492,14 @@ class MovieMatcher implements AutoCompleteMatcher {
 
 		// allow only one select dialog at a time
 		synchronized (selectionMemory) {
-			String selectionKey = fileQuery.length() >= 2 || folderQuery.length() <= 2 ? fileQuery : folderQuery;
+			// Dune.mkv may be another movie in the folder Dune (2021)
+			String selectionKey = (fileQuery.length() >= 2 || folderQuery.length() <= 2 ? fileQuery : folderQuery) + (key == null ? "" : " " + key.year());
 			if (selectionMemory.containsKey(selectionKey)) {
 				chosenByUser.add(movieFile);
 				return selectionMemory.get(selectionKey);
 			}
 
-			// check auto-selection settings
-			if (autoSelectionMode.contains(AutoSelection.First)) {
-				return options.iterator().next();
-			}
-			if (autoSelectionMode.contains(AutoSelection.Skip)) {
+			if (skipAll) {
 				return null;
 			}
 
@@ -483,10 +511,6 @@ class MovieMatcher implements AutoCompleteMatcher {
 			chosenByUser.add(movieFile);
 			return userSelection;
 		}
-	}
-
-	private enum AutoSelection {
-		First, Skip;
 	}
 
 	protected Function<Movie, Icon> thumbnail(List<Movie> options, Component parent) {

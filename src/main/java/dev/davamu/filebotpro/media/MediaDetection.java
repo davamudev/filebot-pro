@@ -1497,6 +1497,22 @@ public class MediaDetection {
 		}
 	}
 
+	/**
+	 * @return true if the file itself tells which movie it is: the match of an earlier rename, or an id in its path or its tags
+	 */
+	public static boolean hasMovieInfo(File movieFile) {
+		if (movieFile.exists() && xattr.getMetaInfo(movieFile) instanceof Movie) {
+			return true;
+		}
+
+		List<Integer> ids = new ArrayList<Integer>(grepImdbId(movieFile.getPath()));
+		ids.addAll(grepTmdbId(movieFile.getPath()));
+		if (ids.isEmpty()) {
+			getMovieIds(movieFile, ids, ids);
+		}
+		return ids.size() > 0;
+	}
+
 	private static List<Movie> getMovieIds(Collection<Integer> imdbIds, Collection<Integer> tmdbIds) {
 		List<Movie> ids = new ArrayList<Movie>();
 		tmdbIds.forEach(id -> ids.add(new Movie(null, new String[0], 0, 0, id, null)));
