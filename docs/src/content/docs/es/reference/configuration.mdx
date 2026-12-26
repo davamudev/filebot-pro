@@ -124,7 +124,9 @@ Cuando un nombre encaja con varias películas o series, FileBot Pro pregunta cu�
 eliges para `Dune.mkv` no se usa para `Dune (1984)/Dune.mkv`. Una elección solo se usa si la fuente sigue encontrando esa
 película o serie, y un id en la ruta o los datos de un renombrado anterior tienen prioridad.
 
-**Preferencias** › **Elecciones recordadas** las muestra y las quita. La línea de comandos y las carpetas vigiladas no las usan.
+**Preferencias** › **Elecciones recordadas** las muestra y las quita. La línea de comandos y las carpetas vigiladas no las
+usan, salvo que actives ahí **Usarlas en la línea de comandos y en las carpetas vigiladas** o añadas
+[`--def rememberedChoices=y`](/es/reference/command-line/#elecciones-recordadas) a un comando.
 
 Se guardan en `choices.tsv`, en la [carpeta de datos](#datos-de-usuario), con una línea para cada una: fuente, nombre, año,
 id, título y fecha, separados por tabuladores. Borrar la caché no las quita.
@@ -225,6 +227,7 @@ de Synology no).
 | `-Ddev.davamu.filebotpro.ui.rename.movieWarnings=false` | No marca las películas cuyo título o año no encaja con el nombre del archivo |
 | `-DuseMediaParser=false` | Desactiva el analizador multimedia, igual que `-no-probe` |
 | `-DuseMovieIdTags=false` | No lee los ids de TheMovieDB e IMDb en las etiquetas de los mkv |
+| `-DuseRememberedChoices=true` | Usa las [elecciones recordadas](#elecciones-recordadas) también en la línea de comandos y en las carpetas vigiladas |
 | `-DuseLocalIndex=false` | No usa los índices multimedia locales, igual que `-no-index` |
 | `-DuseEnglishTitles=false` | Conserva los títulos que solo dicen el número del episodio, como *Episodio 3*, en lugar de usar el título en inglés |
 | `-DuseGVFS=true` | Lee los archivos arrastrados desde ubicaciones GVFS en Linux |

@@ -159,7 +159,7 @@ else
 	for arg; do
 		if [ "$previous" = --def ]; then
 			case $arg in
-				poll=* | settle=* | existing=* | ignore=* | trash=* | notifyOn=* | forcedSubtitles=* | hearingImpairedSubtitles=* | audioLanguage=* | subtitleLanguage=* | animeDB=*) ;;
+				poll=* | settle=* | existing=* | ignore=* | trash=* | notifyOn=* | rememberedChoices=* | forcedSubtitles=* | hearingImpairedSubtitles=* | audioLanguage=* | subtitleLanguage=* | animeDB=*) ;;
 				*) arg="${arg%%=*}=***" ;;
 			esac
 		fi

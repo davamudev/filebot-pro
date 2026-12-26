@@ -71,7 +71,8 @@ public class PreferencesModel {
 				Option.number("Threads for formatting new names", "Empty: one per processor, at most four.", "parallelism"), //
 				Option.number("Threads for checksums and lookups", "Empty: one per processor.", "threadPool"));
 
-		section(CHOICES);
+		section(CHOICES, //
+				Option.off("useRememberedChoices", "true", "Use them on the command line and in watch folders", "Where nobody sees which one is used. The log tells when it happens."));
 
 		// the names of API Configuration in other tools (Cline, ...), so that settings can be copied over
 		section(AI, //

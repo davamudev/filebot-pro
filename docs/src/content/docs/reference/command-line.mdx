@@ -235,6 +235,16 @@ filebot-pro -script fn:watcher -rename --preset "My TV Shows" # and the ones tha
 Presets belong to the user who runs the command. For another user, a NAS or a container, copy them with
 [`-export-data` and `-import-data`](/reference/configuration/#backup-and-restore), which replaces the settings there.
 
+## Remembered choices
+
+The movies and series that you have [picked for a name](/reference/configuration/#remembered-choices) in the application
+are not used on the command line, because nobody sees it there. Add `--def rememberedChoices=y` to `-rename`, `fn:amc`,
+`fn:watcher` or `-serve` to use them, and the log says `Use the remembered choice for [doctor who]` when it happens:
+
+```bash
+filebot-pro -rename "D:/Downloads" --output "D:/Media" --format "{plex}" --def rememberedChoices=y
+```
+
 ## Replaced files
 
 With `--conflict override` and `auto`, the existing file is put aside and only given up when the new file is in its place.

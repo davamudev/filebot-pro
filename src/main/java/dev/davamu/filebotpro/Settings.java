@@ -148,6 +148,13 @@ public final class Settings {
 		return useMediaParser() && !"false".equalsIgnoreCase(System.getProperty("useMovieIdTags"));
 	}
 
+	/**
+	 * Use the remembered choices where nobody sees them: on the command line and in watch folders
+	 */
+	public static boolean useRememberedChoices() {
+		return "true".equalsIgnoreCase(System.getProperty("useRememberedChoices"));
+	}
+
 	public static boolean useLocalIndex() {
 		return !"false".equalsIgnoreCase(System.getProperty("useLocalIndex"));
 	}

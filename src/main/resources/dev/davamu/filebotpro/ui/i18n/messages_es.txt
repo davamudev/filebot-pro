@@ -1896,6 +1896,12 @@ Las películas y series que has elegido para un nombre, con la casilla que recue
 What you remove here is forgotten at once.
 Lo que quitas aquí se olvida al momento.
 
+Use them on the command line and in watch folders
+Usarlas en la línea de comandos y en las carpetas vigiladas
+
+Where nobody sees which one is used. The log tells when it happens.
+Donde nadie ve cuál se usa. El registro lo dice cuando ocurre.
+
 Name in the file
 Nombre en el archivo
 

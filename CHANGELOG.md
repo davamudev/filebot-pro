@@ -29,6 +29,7 @@ All notable changes to FileBot Pro.
 - Docker: `FB_FORMAT`, `FB_ACTION`, `FB_LANG`, `FB_PRESET` and other variables set up the watcher without rewriting the command.
 - **Preferences** › **Remembered Choices** lists the movies and series you have picked for a name, and removes them.
 - Matches of a remembered choice have a clock, and **Forget Remembered Choice** in their menu.
+- `--def rememberedChoices=y` uses your choices on the command line, and a setting does so in watch folders.
 
 ### Changed
 

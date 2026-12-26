@@ -115,7 +115,9 @@ used for every file with that name from then on. The year counts as well: what y
 `Dune (1984)/Dune.mkv`. A choice is only used if the source still finds that movie or series, and an id in the path or
 the data of an earlier rename comes first.
 
-**Preferences** › **Remembered Choices** lists them and removes them. The command line and watch folders do not use them.
+**Preferences** › **Remembered Choices** lists them and removes them. The command line and watch folders do not use them
+unless you turn on **Use them on the command line and in watch folders** there, or add
+[`--def rememberedChoices=y`](/reference/command-line/#remembered-choices) to a command.
 
 They are kept in `choices.tsv` in the [user data folder](#user-data), one line for each: source, name, year, id, title and
 date, separated by tabs. Clearing the cache does not remove them.
@@ -213,6 +215,7 @@ JVM options such as `-Xmx4g` only take effect in the `.cfg` file or in the `JAVA
 | `-Ddev.davamu.filebotpro.ui.rename.movieWarnings=false` | Do not mark movies whose title or year does not fit the name of the file |
 | `-DuseMediaParser=false` | Disable the media parser, the same as `-no-probe` |
 | `-DuseMovieIdTags=false` | Do not read the TheMovieDB and IMDb ids in the tags of mkv files |
+| `-DuseRememberedChoices=true` | Use the [remembered choices](#remembered-choices) on the command line and in watch folders as well |
 | `-DuseLocalIndex=false` | Do not use the local media indices, the same as `-no-index` |
 | `-DuseEnglishTitles=false` | Keep titles that only tell the number of an episode, such as *Episodio 3*, instead of using the English title |
 | `-DuseGVFS=true` | Read dropped files from GVFS locations on Linux |

@@ -238,6 +238,17 @@ Los presets son del usuario que ejecuta el comando. Para otro usuario, un NAS o 
 [`-export-data` e `-import-data`](/es/reference/configuration/#copia-de-seguridad-y-restauración), que sustituye los
 ajustes que haya allí.
 
+## Elecciones recordadas
+
+Las películas y series que has [elegido para un nombre](/es/reference/configuration/#elecciones-recordadas) en la
+aplicación no se usan en la línea de comandos, porque ahí nadie lo ve. Añade `--def rememberedChoices=y` a `-rename`,
+`fn:amc`, `fn:watcher` o `-serve` para usarlas, y el registro dice `Use the remembered choice for [doctor who]` cuando
+ocurre:
+
+```bash
+filebot-pro -rename "D:/Descargas" --output "D:/Media" --format "{plex}" --def rememberedChoices=y
+```
+
 ## Archivos sustituidos
 
 Con `--conflict override` y `auto`, el archivo que ya existe se aparta y solo se descarta cuando el nuevo está en su

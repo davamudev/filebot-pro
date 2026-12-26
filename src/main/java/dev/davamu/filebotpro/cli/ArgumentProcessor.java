@@ -288,6 +288,11 @@ public class ArgumentProcessor {
 				throw new CmdlineException(e.getMessage());
 			}
 
+			// --def rememberedChoices=y
+			if (args.defines.containsKey("rememberedChoices")) {
+				((CmdlineOperations) cli).setRememberedChoices(args.defines.get("rememberedChoices").matches("(?i)y|yes|true|1"));
+			}
+
 			// --def forcedSubtitles=include
 			try {
 				((CmdlineOperations) cli).setSubtitleOptions(SubtitleOptions.of(args.defines));

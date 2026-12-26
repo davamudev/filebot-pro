@@ -671,6 +671,11 @@ public class ApiServer implements Closeable {
 			System.setProperty(RecycleBin.PROPERTY, defines.get(RecycleBin.DEFINE));
 		}
 
+		// for the jobs that do not say it themselves, e.g. of webhooks
+		if (defines.containsKey("rememberedChoices")) {
+			System.setProperty("useRememberedChoices", String.valueOf(defines.get("rememberedChoices").matches("(?i)y|yes|true|1")));
+		}
+
 		log.addHandler(new JobLogHandler());
 
 		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), folders, expressions, arguments -> runArguments(arguments, folders));

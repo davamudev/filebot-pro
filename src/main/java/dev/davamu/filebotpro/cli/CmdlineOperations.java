@@ -56,6 +56,7 @@ import dev.davamu.filebotpro.ExitCode;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RecycleBin;
+import dev.davamu.filebotpro.RememberedChoices;
 import dev.davamu.filebotpro.RenameService;
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.RenameAction;
@@ -300,14 +301,14 @@ public class CmdlineOperations implements CmdlineInterface {
 				return emptyList();
 			}
 
-			if (strict && seriesNames.size() > 1) {
+			if (strict && seriesNames.size() > 1 && !isRemembered(db, seriesNames, batch)) {
 				throw new CmdlineException("Multiple queries: Processing multiple shows at once requires -non-strict matching: " + seriesNames);
 			}
 
 			// a movie file can still be matched to some episode (e.g. -non-strict with the folder name as query), so point out a likely wrong --db
 			filter(batch, VIDEO_FILES).stream().filter(f -> isMovie(f, true)).forEach(f -> log.warning(format("[%s] looks like a movie, not an episode (check --db)", f)));
 
-			return fetchEpisodeSet(db, seriesNames, sortOrder, locale, strict, 5); // consider episodes of up to N search results for each query
+			return fetchEpisodeSet(db, seriesNames, batch, sortOrder, locale, strict, 5); // consider episodes of up to N search results for each query
 		}
 
 		Set<Episode> episodeSet = new LinkedHashSet<Episode>();
@@ -316,7 +317,7 @@ public class CmdlineOperations implements CmdlineInterface {
 			if (id != null) {
 				episodeSet.addAll(db.getEpisodeList(id, sortOrder, locale));
 			} else {
-				episodeSet.addAll(fetchEpisodeSet(db, singleton(q), sortOrder, locale, false, 1)); // use --q option and pick first result
+				episodeSet.addAll(fetchEpisodeSet(db, singleton(q), null, sortOrder, locale, false, 1)); // use --q option and pick first result
 			}
 		}
 		return new ArrayList<Episode>(episodeSet);
@@ -356,17 +357,32 @@ public class CmdlineOperations implements CmdlineInterface {
 		return validMatches;
 	}
 
-	private List<Episode> fetchEpisodeSet(EpisodeListProvider db, Collection<String> names, SortOrder sortOrder, Locale locale, boolean strict, int limit) throws Exception {
+	/**
+	 * @param files
+	 *            files that the names have been found for, or null if the user has given the names
+	 */
+	private List<Episode> fetchEpisodeSet(EpisodeListProvider db, Collection<String> names, Collection<File> files, SortOrder sortOrder, Locale locale, boolean strict, int limit) throws Exception {
 		Set<SearchResult> shows = new LinkedHashSet<SearchResult>();
 		Set<Episode> episodes = new LinkedHashSet<Episode>();
+		Set<RememberedChoices.Key> recalled = new HashSet<RememberedChoices.Key>();
 
 		// detect series names and create episode list fetch tasks
 		for (String query : names) {
+			// e.g. Doctor Who and doctor who 2005
+			RememberedChoices.Key key = files == null || !rememberedChoices ? null : RememberedChoices.Key.series(query, files);
+			if (key != null && recalled.contains(key)) {
+				continue;
+			}
+
 			List<SearchResult> results = db.search(query, locale);
 
 			// select search result
 			if (results.size() > 0) {
-				List<SearchResult> selectedSearchResults = selectSearchResult(query, results, true, true, strict, limit);
+				SearchResult choice = recall(db, key, results);
+				if (choice != null) {
+					recalled.add(key);
+				}
+				List<SearchResult> selectedSearchResults = choice != null ? singletonList(choice) : selectSearchResult(query, results, true, true, strict, limit);
 
 				if (selectedSearchResults != null) {
 					for (SearchResult it : selectedSearchResults) {
@@ -548,6 +564,12 @@ public class CmdlineOperations implements CmdlineInterface {
 
 				if (options.isEmpty()) {
 					log.warning(format("Skip [%s]: no movie found (use --q to specify the movie)", file));
+				}
+
+				// what the user has picked for the same name, unless the file tells which movie it is
+				Movie choice = rememberedChoices && options.size() > 1 && !hasMovieInfo(file) ? recall(service, RememberedChoices.Key.movie(file), options) : null;
+				if (choice != null) {
+					options = singletonList(choice);
 				}
 
 				// reduce options to perfect matches if possible
@@ -1163,6 +1185,36 @@ public class CmdlineOperations implements CmdlineInterface {
 	 */
 	public void setRecycleBin(RecycleBin recycleBin) {
 		this.recycleBin = recycleBin;
+	}
+
+	private boolean rememberedChoices = useRememberedChoices();
+
+	/**
+	 * @param rememberedChoices
+	 *            use the movies and series that the user has picked in the window for the same name
+	 */
+	public void setRememberedChoices(boolean rememberedChoices) {
+		this.rememberedChoices = rememberedChoices;
+	}
+
+	/**
+	 * @return true if the user has picked a series for these names, which are all the same but for the year
+	 */
+	private boolean isRemembered(EpisodeListProvider db, Collection<String> names, Collection<File> files) {
+		if (!rememberedChoices) {
+			return false;
+		}
+		Set<RememberedChoices.Key> keys = names.stream().map(it -> RememberedChoices.Key.series(it, files)).collect(toCollection(HashSet::new));
+		return keys.size() == 1 && RememberedChoices.getInstance().get(db.getIdentifier(), keys.iterator().next()) != null;
+	}
+
+	private <T extends SearchResult> T recall(Datasource db, RememberedChoices.Key key, Collection<T> options) {
+		RememberedChoices.Choice choice = key == null || options.size() < 2 ? null : RememberedChoices.getInstance().get(db.getIdentifier(), key);
+		T value = choice == null ? null : choice.select(options);
+		if (value != null) {
+			log.info(format("Use the remembered choice for [%s]: %s", choice.name(), value));
+		}
+		return value;
 	}
 
 	private SubtitleOptions subtitleOptions = SubtitleOptions.getDefault();
