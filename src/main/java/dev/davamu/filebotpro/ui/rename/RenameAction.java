@@ -29,6 +29,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +66,7 @@ import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.NativeRenameAction;
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.RenameService;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.StandardRenameAction;
@@ -148,12 +150,13 @@ class RenameAction extends AbstractAction {
 
 			// prepare rename map (abort and notify the user if background computation is still in progress)
 			Map<File, File> renameMap = null;
+			Set<File> replace = new HashSet<File>();
 			try {
 				renameMap = removeMissingFiles(model.getRenameMap());
 				if (renameMap.isEmpty()) {
 					return;
 				}
-				renameMap = validate(renameMap, window);
+				renameMap = validate(renameMap, replace, window);
 			} catch (Exception e) {
 				log.log(Level.WARNING, e::getMessage);
 			}
@@ -182,11 +185,11 @@ class RenameAction extends AbstractAction {
 			try (SessionEndHandler.Block shutdownBlock = SessionEndHandler.block("Renaming files")) {
 				if (nativeShell) {
 					// the Windows shell shows its own progress dialog: run it on a COM thread and keep the EDT repainting until it is done
-					NativeRenameWorker worker = new NativeRenameWorker(renameMap, renameLog, NativeRenameAction.valueOf(action.name()));
+					NativeRenameWorker worker = new NativeRenameWorker(renameMap, renameLog, replace, NativeRenameAction.valueOf(action.name()));
 					callOnComThread(worker);
 				} else {
 					// call and wait
-					StandardRenameWorker worker = new StandardRenameWorker(renameMap, renameLog, action);
+					StandardRenameWorker worker = new StandardRenameWorker(renameMap, renameLog, replace, action);
 					String message = String.format("%s %d %s. This may take a while.", action.getDisplayVerb(), renameMap.size(), renameMap.size() == 1 ? "file" : "files");
 					ProgressMonitor.runTask(action.getDisplayName(), message, worker).get();
 				}
@@ -572,7 +575,7 @@ class RenameAction extends AbstractAction {
 		return RenameService.isMissing(file);
 	}
 
-	private Map<File, File> validate(Map<File, File> renameMap, Window parent) {
+	private Map<File, File> validate(Map<File, File> renameMap, Set<File> replace, Window parent) {
 		// rename map values as modifiable list
 		List<File> destinationPathView = new AbstractList<File>() {
 
@@ -596,7 +599,9 @@ class RenameAction extends AbstractAction {
 
 		if (ValidateDialog.validate(parent, destinationPathView)) {
 
-			if (ConflictDialog.check(parent, renameMap)) {
+			Set<File> replaced = ConflictDialog.check(parent, renameMap);
+			if (replaced != null) {
+				replace.addAll(replaced);
 				return renameMap;
 			}
 		}
@@ -605,16 +610,27 @@ class RenameAction extends AbstractAction {
 		return emptyMap();
 	}
 
+	/**
+	 * @param replace
+	 *            existing files that the user wants to replace
+	 * @return the existing file, which is put aside until the new one is in its place, or null if there is none
+	 */
+	private static RecycleBin.Aside putAside(File source, File destination, Set<File> replace, RecycleBin recycleBin) throws IOException {
+		return replace.contains(destination) && !isMissing(destination) && !isSameFile(source, destination) ? recycleBin.putAside(destination) : null;
+	}
+
 	protected static class StandardRenameWorker implements ProgressWorker<Map<File, File>> {
 
 		private Map<File, File> renameMap;
 		private Map<File, File> renameLog;
+		private Set<File> replace;
 
 		private StandardRenameAction action;
 
-		public StandardRenameWorker(Map<File, File> renameMap, Map<File, File> renameLog, StandardRenameAction action) {
+		public StandardRenameWorker(Map<File, File> renameMap, Map<File, File> renameLog, Set<File> replace, StandardRenameAction action) {
 			this.renameMap = renameMap;
 			this.renameLog = renameLog;
+			this.replace = replace;
 			this.action = action;
 		}
 
@@ -628,6 +644,7 @@ class RenameAction extends AbstractAction {
 			long done = 0;
 			int count = 0;
 			History.Sequence historySequence = null;
+			RecycleBin recycleBin = RecycleBin.getDefault();
 
 			for (Entry<File, File> mapping : renameMap.entrySet()) {
 				if (cancelled.get()) {
@@ -650,10 +667,21 @@ class RenameAction extends AbstractAction {
 				}
 
 				if (!equalsCaseSensitive(source, destination)) {
-					File renamed = RenameService.rename(action, source, destination);
+					RecycleBin.Aside replaced = putAside(source, destination, replace, recycleBin);
+					File renamed = null;
+					try {
+						renamed = RenameService.rename(action, source, destination);
+					} finally {
+						if (replaced != null && renamed == null) {
+							replaced.restore();
+						}
+					}
 					if (renamed == null) {
 						done += size;
 						continue;
+					}
+					if (replaced != null) {
+						replaced.discard(true);
 					}
 
 					// add to the history right away, so that nothing is lost if the application is killed during a long batch
@@ -704,12 +732,14 @@ class RenameAction extends AbstractAction {
 
 		private Map<File, File> renameMap;
 		private Map<File, File> renameLog;
+		private Set<File> replace;
 
 		private NativeRenameAction action;
 
-		public NativeRenameWorker(Map<File, File> renameMap, Map<File, File> renameLog, NativeRenameAction action) {
+		public NativeRenameWorker(Map<File, File> renameMap, Map<File, File> renameLog, Set<File> replace, NativeRenameAction action) {
 			this.renameMap = renameMap;
 			this.renameLog = renameLog;
+			this.replace = replace;
 			this.action = action;
 		}
 
@@ -728,10 +758,26 @@ class RenameAction extends AbstractAction {
 			});
 
 			// call native shell move/copy
+			RecycleBin recycleBin = RecycleBin.getDefault();
+			Map<File, RecycleBin.Aside> replaced = new LinkedHashMap<File, RecycleBin.Aside>();
 			try {
+				for (Entry<File, File> it : renamePlan.entrySet()) {
+					RecycleBin.Aside aside = putAside(it.getKey(), it.getValue(), replace, recycleBin);
+					if (aside != null) {
+						replaced.put(it.getValue(), aside);
+					}
+				}
 				action.rename(renamePlan);
 			} catch (CancellationException e) {
 				debug.finest(e::getMessage);
+			} finally {
+				replaced.forEach((destination, aside) -> {
+					if (isMissing(destination)) {
+						aside.restore();
+					} else {
+						aside.discard(true);
+					}
+				});
 			}
 
 			// confirm results

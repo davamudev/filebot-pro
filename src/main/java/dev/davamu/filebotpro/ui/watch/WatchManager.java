@@ -20,6 +20,7 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
 import dev.davamu.filebotpro.HistorySpooler;
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
 import dev.davamu.filebotpro.cli.ConflictAction;
@@ -285,7 +286,7 @@ public class WatchManager {
 
 		List<File> selection = new ArrayList<File>();
 		for (File file : files) {
-			if (file.isFile() && !produced.remove(file) && (filter == null || filter.accept(file))) {
+			if (file.isFile() && !produced.remove(file) && !RecycleBin.isRecycled(file) && (filter == null || filter.accept(file))) {
 				selection.add(file);
 			}
 		}

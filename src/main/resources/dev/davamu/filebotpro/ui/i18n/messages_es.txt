@@ -1001,6 +1001,12 @@ Conflictos
 Keep the current names of the conflicting files and rename all other files
 Deja como están los archivos en conflicto y renombra todos los demás
 
+Replace the existing destination files. They are moved to your folder for replaced files
+Reemplaza los archivos que ya hay en el destino. Se mueven a tu carpeta de archivos sustituidos
+
+Replace the existing destination files. They are deleted permanently
+Reemplaza los archivos que ya hay en el destino. Se borran para siempre
+
 Move the existing destination files to the trash and rename. If there is no trash, they are deleted permanently
 Mueve a la papelera los archivos que ya hay en el destino y renombra. Si no hay papelera, se borran para siempre
 
@@ -1018,9 +1024,6 @@ El archivo de destino ya existe
 
 Missing file extension
 Falta la extensión del archivo
-
-Failed to override destination file
-No se pudo sobrescribir el archivo de destino
 
 The new file name has no file extension. Fix it via Edit Format.
 El nombre nuevo no tiene extensión. Corrígelo con Editar formato.
@@ -1046,14 +1049,17 @@ Otro archivo de esta tanda tiene ahora este nombre y también se renombra, así 
 The new name leads to the same file, so there is nothing to rename. Continue skips this file.
 El nombre nuevo lleva al mismo archivo, así que no hay nada que renombrar. Continuar omite este archivo.
 
+A file with the new name already exists. Override replaces it and moves it to your folder for replaced files, Continue skips this file.
+Ya existe un archivo con el nombre nuevo. Sobrescribir lo reemplaza y lo mueve a tu carpeta de archivos sustituidos. Continuar omite este archivo.
+
+A file with the new name already exists. Override replaces it and deletes it permanently, Continue skips this file.
+Ya existe un archivo con el nombre nuevo. Sobrescribir lo reemplaza y lo borra para siempre. Continuar omite este archivo.
+
 A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.
 Ya existe un archivo con el nombre nuevo. Sobrescribir mueve el archivo existente a la papelera (o lo borra si no hay papelera) y lo reemplaza. Continuar omite este archivo.
 
 %d files would get the same new name. Only the highest-quality file is renamed, this one is skipped.
 %d archivos tendrían el mismo nombre nuevo. Solo se renombra el de más calidad, y este se omite.
-
-The existing file could not be moved to the trash: %s
-El archivo existente no se pudo mover a la papelera: %s
 
 Conflict|Source
 Origen
@@ -1781,6 +1787,12 @@ Mantener al día los datos de detección
 
 Downloads newer lists of movies, series and anime about once a week.
 Descarga listas más recientes de películas, series y anime más o menos una vez por semana.
+
+Folder for replaced files
+Carpeta de archivos sustituidos
+
+Files that are replaced while renaming are moved there, by date. Empty: the trash of your system.
+Los archivos que se sustituyen al renombrar se mueven ahí, por fecha. Vacío: la papelera de tu sistema.
 
 Keep the rename history
 Guardar el historial de renombrados

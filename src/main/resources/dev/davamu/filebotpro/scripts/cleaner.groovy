@@ -1,5 +1,5 @@
 #!/usr/bin/env filebot-pro -script
-// Modified for FileBot Pro on 2026-10-07, licensed under the GPL-3.0, see README.md
+// Modified for FileBot Pro on 2026-12-27, licensed under the GPL-3.0, see README.md
 
 
 def deleteRootFolder = any{ root.toBoolean() }{ false }
@@ -12,6 +12,7 @@ def maxsize = any{ maxsize.toLong() }{ 100 * 1024 * 1024 }
 
 
 def testRun = _args.action.equalsIgnoreCase('test')
+def recycleBin = RecycleBin.of(_def)
 
 
 // sanity checks
@@ -54,7 +55,11 @@ def clean = { f ->
 		return false
 	}
 
-	return f.isDirectory() ? f.deleteDir() : f.delete()
+	// --def trash=/media/.recycle keeps the files
+	return tryLogCatch{
+		f.isFile() || f.list() ? recycleBin.discard(f, false) : f.deleteDir()
+		return !f.exists()
+	}
 }
 
 

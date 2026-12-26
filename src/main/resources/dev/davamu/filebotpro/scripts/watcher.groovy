@@ -171,6 +171,11 @@ def isInput(File f) {
 		return false
 	}
 
+	// files that have been replaced
+	if (RecycleBin.isRecycled(f)) {
+		return false
+	}
+
 	// the output folder may be in a folder that is watched
 	if (outputInside && f.canonicalFile.toPath().startsWith(outputFolder.toPath())) {
 		return false

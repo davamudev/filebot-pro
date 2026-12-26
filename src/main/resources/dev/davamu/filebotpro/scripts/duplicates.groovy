@@ -174,7 +174,7 @@ if (_args.rename) {
 if (delete) {
 	duplicates.each{ f ->
 		log.info "[DELETE] $f"
-		f.trash()
+		RecycleBin.of(_def).discard(f, true)
 	}
 }
 

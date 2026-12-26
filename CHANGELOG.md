@@ -22,6 +22,7 @@ All notable changes to FileBot Pro.
 - Movies are recognized by the ids in the tags of mkv files, as `--apply metadata` writes them (**Preferences** › **Matching**).
 - `fn:miss --def collections=y` lists the movies that are missing in their collections.
 - **Preferences** › **Appearance** › **Size of the interface** makes everything smaller or larger, from 90 % to 200 %.
+- Files that are replaced while renaming can be kept in a folder: **Preferences** › **General**, or `--def trash=folder`.
 
 ### Changed
 
@@ -33,6 +34,7 @@ All notable changes to FileBot Pro.
 - `--apply subtitles` names the subtitles for the hearing impaired of mkv files `.SDH` instead of `.2`.
 - `fn:subshift` keeps ASS, SubViewer, SAMI and MicroDVD files in their format instead of writing an `.srt`, and keeps a copy of the original.
 - `fn:miss` leaves out episodes that have not been aired yet (`--def unaired=y` lists them).
+- `--conflict override` and `auto` move the replaced file to the trash if there is one, instead of deleting it.
 
 ### Fixed
 
@@ -71,6 +73,7 @@ All notable changes to FileBot Pro.
 - Extracting with `--conflict override` never changes other hard links to the file that it replaces.
 - Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
 - `-revert` brings back upper and lower case in names.
+- Rename panel: **Override** keeps the existing files until the new ones are in their place.
 
 ## [Unreleased]
 

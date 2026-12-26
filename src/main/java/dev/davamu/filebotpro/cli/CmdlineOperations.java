@@ -55,6 +55,7 @@ import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.ExitCode;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.RenameService;
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.RenameAction;
@@ -967,7 +968,8 @@ public class CmdlineOperations implements CmdlineInterface {
 					File source = it.getKey();
 					File destination = it.getValue();
 					ConflictAction action = conflictAction;
-					File overridden = null;
+					RecycleBin.Aside overridden = null;
+					File replaced = null;
 
 					// resolve destination
 					if (!destination.isAbsolute()) {
@@ -1017,18 +1019,12 @@ public class CmdlineOperations implements CmdlineInterface {
 
 						// delete existing destination path if necessary
 						if (action == ConflictAction.OVERRIDE || (action == ConflictAction.AUTO && VideoQuality.isBetter(source, destination))) {
-							log.fine(format("[%s] Delete [%s]", action, destination));
+							log.fine(format("[%s] Replace [%s]", action, destination));
 
-							// do not actually delete files in test mode
+							// do not actually replace files in test mode
 							if (renameAction != StandardRenameAction.TEST) {
-								// move the existing file aside, it is only deleted once the replacement is in place
-								overridden = new File(destination.getParentFile(), destination.getName() + ".filebot-old");
 								try {
-									// one that is there already may be the only copy, if an earlier run was killed
-									for (int i = 1; existsNoFollowLinks(overridden); i++) {
-										overridden = new File(destination.getParentFile(), destination.getName() + ".filebot-old" + i);
-									}
-									java.nio.file.Files.move(destination.toPath(), overridden.toPath());
+									overridden = recycleBin.putAside(destination);
 								} catch (Exception e) {
 									throw new IOException(String.format("[%s] Failed to replace [%s]: %s", action, destination, e), e);
 								}
@@ -1047,21 +1043,24 @@ public class CmdlineOperations implements CmdlineInterface {
 						File renamed;
 						try {
 							renamed = RenameService.rename(renameAction, source, destination);
-						} catch (IOException e) {
-							restoreOverridden(overridden, original);
+						} catch (Exception e) {
+							if (overridden != null) {
+								overridden.restore();
+							}
 							throw e;
 						}
 						if (renamed == null) {
-							restoreOverridden(overridden, original);
+							if (overridden != null) {
+								overridden.restore();
+							}
 							report(source, destination, renameAction, SKIPPED, "file no longer exists", matchInfo.get(source));
 							continue;
 						}
 						destination = renamed;
 						if (overridden != null) {
-							try {
-								delete(overridden);
-							} catch (Exception e) {
-								log.warning(format("Failed to delete [%s]: %s", overridden, e));
+							replaced = overridden.discard(true);
+							if (replaced != null) {
+								log.info(format("[%s] Moved the replaced file [%s] to [%s]", action, original, replaced));
 							}
 						}
 
@@ -1071,11 +1070,16 @@ public class CmdlineOperations implements CmdlineInterface {
 						// remember successfully renamed matches for history entry and possible revert
 						renameLog.put(source, destination);
 						report(source, destination, renameAction, PROCESSED, null, matchInfo.get(source));
+						if (replaced != null) {
+							report.get(report.size() - 1).put("replaced", replaced.getPath());
+						}
 
 						// update history and xattr metadata right away
 						historySequence = writeHistory(renameAction, source, destination, metaInfo.get(source), historySequence);
 					} else {
-						restoreOverridden(overridden, original);
+						if (overridden != null) {
+							overridden.restore();
+						}
 						log.info(format("Skipped [%s] because [%s] already exists", source, destination));
 						report(source, destination, renameAction, SKIPPED, destination.equals(source) ? "already has its new name" : "destination already exists", matchInfo.get(source));
 					}
@@ -1121,16 +1125,6 @@ public class CmdlineOperations implements CmdlineInterface {
 		});
 	}
 
-	private void restoreOverridden(File overridden, File destination) {
-		if (overridden != null && overridden.exists() && !destination.exists()) {
-			try {
-				java.nio.file.Files.move(overridden.toPath(), destination.toPath());
-			} catch (Exception e) {
-				log.warning(format("Failed to restore [%s] from [%s]: %s", destination, overridden, e));
-			}
-		}
-	}
-
 	protected History.Sequence writeHistory(RenameAction action, File source, File destination, Object metaInfo, History.Sequence sequence) {
 		// write xattr metadata
 		if (metaInfo != null && destination.isFile()) {
@@ -1153,6 +1147,16 @@ public class CmdlineOperations implements CmdlineInterface {
 		String name = getName(file);
 		String ext = getExtension(file);
 		return IntStream.range(1, 100).mapToObj(i -> new File(parent, name + '.' + i + '.' + ext)).filter(f -> !f.exists()).findFirst().get();
+	}
+
+	private RecycleBin recycleBin = RecycleBin.getDefault();
+
+	/**
+	 * @param recycleBin
+	 *            where replaced files go
+	 */
+	public void setRecycleBin(RecycleBin recycleBin) {
+		this.recycleBin = recycleBin;
 	}
 
 	private SubtitleOptions subtitleOptions = SubtitleOptions.getDefault();
@@ -1810,7 +1814,7 @@ public class CmdlineOperations implements CmdlineInterface {
 				}
 
 				// apply the conflict action to each file so that existing files are only replaced if requested
-				extractedFiles.addAll(ExtractOperation.extract(archive, outputMapper, filter == null || forceExtractAll ? outputMapping : selection, conflict));
+				extractedFiles.addAll(ExtractOperation.extract(archive, outputMapper, filter == null || forceExtractAll ? outputMapping : selection, conflict, recycleBin));
 			} finally {
 				archive.close();
 			}

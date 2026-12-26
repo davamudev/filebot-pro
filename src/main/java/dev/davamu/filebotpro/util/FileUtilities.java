@@ -63,6 +63,8 @@ import org.apache.commons.io.FileUtils;
 import com.ibm.icu.text.CharsetDetector;
 import com.ibm.icu.text.CharsetMatch;
 
+import dev.davamu.filebotpro.RecycleBin;
+
 public final class FileUtilities {
 
 	public static File moveRename(File source, File destination) throws IOException {
@@ -741,8 +743,9 @@ public final class FileUtilities {
 						return FileVisitResult.CONTINUE;
 					}
 
+					// not the files that have been replaced before
 					AttributeFile f = new AttributeFile(dir, attrs);
-					if (!NOT_HIDDEN.accept(f)) {
+					if (!NOT_HIDDEN.accept(f) || RecycleBin.isRecycleFolder(f)) {
 						return FileVisitResult.SKIP_SUBTREE;
 					}
 

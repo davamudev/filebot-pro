@@ -182,7 +182,7 @@ All checks run by default: pick some with `--def check=artwork,nfo`. Each group 
 | `--format` | expression, `format.groovy` or `@format.txt` | [Format](/formats/syntax/) of the new names |
 | `--action` | move, copy, keeplink, symlink, hardlink, clone, duplicate, test | Rename action (`test` only previews). `clone` makes a copy-on-write clone (APFS, Btrfs, XFS, bcachefs; ReFS / Dev Drive on Windows 11 24H2 or later) and a regular copy where the file system can't. `duplicate` makes a hard link and copies the file where linking fails. It can also be a program, given by its path (`C:\Tools\action.bat`, `/usr/local/bin/action`) or by its name if it is on the `PATH` (`action` finds `action.exe`, `action.cmd`, ...; `.ps1` scripts run with PowerShell), called with the source path and the destination, or a Groovy closure or `.groovy` file that receives `from` and `to` |
 | `--file-order` | name, path, date, size, resolution, or an expression | Order in which the files are renamed, which decides which file wins when several are renamed to the same path (`--conflict skip` keeps the first one): `date` is newest first, `size` largest first, `resolution` best video quality first. An expression gives a sort key for each file, smallest first: `--file-order "{-bytes}"` |
-| `--conflict` | skip, override, auto, index, fail, or a Groovy closure or `.groovy` file | What to do when the target exists. A closure receives the file and the existing target and returns another target file, one of the conflict actions, or `true` (override) / `false` (skip): `--conflict "{ from, to -> from.length() > to.length() ? 'override' : 'skip' }"` |
+| `--conflict` | skip, override, auto, index, fail, or a Groovy closure or `.groovy` file | What to do when the target exists. A closure receives the file and the existing target and returns another target file, one of the conflict actions, or `true` (override) / `false` (skip): `--conflict "{ from, to -> from.length() > to.length() ? 'override' : 'skip' }"`. See [replaced files](#replaced-files) |
 | `--order` | Airdate, Official, DVD, Absolute, AbsoluteAirdate, Digital, StoryArc, Production | Episode order (with TheTVDB, Official is the Aired Order, Digital the Alternate Order, StoryArc the Alternate DVD Order and Production the Regional Order, and Airdate follows the default order of the series; with TheMovieDB, Digital, StoryArc and Production are episode groups. Series without that order use the default one) |
 | `--lang` | language code | Language of the data. Episodes that are not translated have their English title ([`-DuseEnglishTitles=false`](/reference/configuration/#start-options) turns that off) |
 | `--q` | text | Force the series or movie: a name, an id (`id:1399`, `tvdb:73255`, `tmdb:603`, a series id of 5 to 9 digits, an IMDb id like `tt0133093`) or several separated by `\|` (each file is matched to the closest one) |
@@ -209,6 +209,19 @@ All checks run by default: pick some with `--def check=artwork,nfo`. Each group 
 | `-serve` | | Take rename jobs over HTTP until stopped: see [REST API](#rest-api) |
 | `-diagnostics` | zip file | Save a [diagnostic report](/help/troubleshooting/#logs-and-diagnostics) for a bug report |
 | `-export-data`, `-import-data` | zip file | [Back up or restore](/reference/configuration/#backup-and-restore) settings, presets, history and API keys |
+
+## Replaced files
+
+With `--conflict override` and `auto`, the existing file is put aside and only given up when the new file is in its place.
+Then it goes
+
+- to the trash of the system. If there is none, e.g. on a server or in Docker, it is deleted.
+- to a folder of your own with `--def trash=/media/.recycle`, sorted by date. The log and the [JSON output](#json-output)
+  tell where. Use a folder on the same disk as the library, because a file is copied to another disk.
+- nowhere with `--def trash=delete`, which always deletes it.
+
+`fn:duplicates --action delete` and `fn:cleaner` use such a folder as well, and what is in there is never taken for new
+files. **Preferences** › **General** › **Folder for replaced files** sets it for every rename, also in the window.
 
 ## JSON output
 
@@ -238,7 +251,8 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 ```
 
 - `files` has one entry per file of a `-rename`: `status` is `processed`, `skipped` or `failed`, with a `reason` when
-  the file was not processed, and `match` is the movie, episode or track it was matched with.
+  the file was not processed, and `match` is the movie, episode or track it was matched with. `replaced` tells where a
+  [replaced file](#replaced-files) is kept.
 - `output` holds the lines that `-list`, `-mediainfo` and `-find` would print.
 - `exitCode` is the [exit code](#exit-codes), and `error` the message of the error that stopped the command.
 

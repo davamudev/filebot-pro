@@ -30,6 +30,7 @@ import javax.swing.table.TableModel;
 
 import com.formdev.flatlaf.util.UIScale;
 
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.archive.Archive;
 import dev.davamu.filebotpro.archive.FileMapper;
@@ -235,7 +236,7 @@ class ExtractTool extends Tool<TableModel> {
 						}
 
 						// apply the conflict action to each file so that existing files are only replaced if requested
-						ExtractOperation.extract(archive, outputMapper, filter == null || forceExtractAll ? outputMapping : selection, conflictAction);
+						ExtractOperation.extract(archive, outputMapper, filter == null || forceExtractAll ? outputMapping : selection, conflictAction, RecycleBin.getDefault());
 					} finally {
 						archive.close();
 					}

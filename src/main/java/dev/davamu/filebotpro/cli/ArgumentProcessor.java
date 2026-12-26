@@ -21,6 +21,7 @@ import javax.script.Bindings;
 import javax.script.SimpleBindings;
 
 import dev.davamu.filebotpro.format.ExpressionFormat;
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.StandardRenameAction;
 
@@ -135,7 +136,7 @@ public class ArgumentProcessor {
 			((CmdlineOperations) cli).setConflictResolver(args.getConflictResolver());
 			((CmdlineOperations) cli).setFileOrder(args.getFileOrder());
 		}
-		setSubtitleOptions(cli, args);
+		setOptions(cli, args);
 
 		// print episode info or rename files in linear order
 		if (args.list) {
@@ -256,9 +257,16 @@ public class ArgumentProcessor {
 		return values.peek(System.out::println).mapToInt(v -> 1).sum() > 0 ? SUCCESS : ERROR;
 	}
 
-	private static void setSubtitleOptions(CmdlineInterface cli, ArgumentBean args) {
-		// --def forcedSubtitles=include
+	private static void setOptions(CmdlineInterface cli, ArgumentBean args) {
+		// --def trash=/media/.recycle
 		if (cli instanceof CmdlineOperations) {
+			try {
+				((CmdlineOperations) cli).setRecycleBin(RecycleBin.of(args.defines));
+			} catch (IllegalArgumentException e) {
+				throw new CmdlineException(e.getMessage());
+			}
+
+			// --def forcedSubtitles=include
 			try {
 				((CmdlineOperations) cli).setSubtitleOptions(SubtitleOptions.of(args.defines));
 			} catch (IllegalArgumentException e) {
@@ -268,7 +276,7 @@ public class ArgumentProcessor {
 	}
 
 	public void runScript(CmdlineInterface cli, ArgumentBean args) throws Throwable {
-		setSubtitleOptions(cli, args);
+		setOptions(cli, args);
 
 		Bindings bindings = new SimpleBindings();
 		bindings.put(ScriptShell.SHELL_ARGS_BINDING_NAME, args);

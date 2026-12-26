@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import javax.swing.Icon;
@@ -17,6 +18,7 @@ import javax.swing.Icon;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.web.Movie;
@@ -125,6 +127,19 @@ public class RenameMovieTest {
 		Files.writeString(folder.resolve("Avatar (2009).mkv"), "old");
 		Files.writeString(folder.resolve("Avatar (2009).mkv.filebot-old"), "from a run that was killed");
 		assertEquals(List.of("Avatar (2009).mkv = Avatar.2009.mkv", "Avatar (2009).mkv.filebot-old = from a run that was killed"), rename("{ny}", ConflictAction.OVERRIDE, "Avatar.2009.mkv"));
+	}
+
+	@Test
+	public void replacedFilesAreKeptInAFolder() throws Exception {
+		Files.writeString(folder.resolve("Avatar (2009).mkv"), "old");
+		CmdlineOperations cli = new CmdlineOperations();
+		cli.setRecycleBin(RecycleBin.of(Map.of("trash", folder.resolve("bin").toString())));
+		cli.renameMovie(List.of(Files.writeString(folder.resolve("Avatar.2009.mkv"), "new").toFile()), StandardRenameAction.MOVE, ConflictAction.OVERRIDE, null, null, DATABASE, "Avatar", null, Locale.ENGLISH, true, null);
+		assertEquals("new", Files.readString(folder.resolve("Avatar (2009).mkv")));
+
+		File replaced = new File((String) cli.getReport().get(0).get("replaced"));
+		assertTrue(replaced.toPath().startsWith(folder.resolve("bin")));
+		assertEquals("Avatar (2009).mkv = old", replaced.getName() + " = " + Files.readString(replaced.toPath()));
 	}
 
 	private static final String[] ALIEN = { "Alien/Alien.1979.mkv", "Alien/Subs/2_English.srt", "Alien/Subs/3_English(SDH).srt", "Alien/Subs/4_Latin American.spa.srt", "Alien/Subs/5_English.srt" };

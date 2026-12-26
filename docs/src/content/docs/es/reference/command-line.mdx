@@ -184,7 +184,7 @@ Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada
 | `--format` | expresión, `formato.groovy` o `@formato.txt` | [Formato](/es/formats/syntax/) de los nombres nuevos |
 | `--action` | move, copy, keeplink, symlink, hardlink, clone, duplicate, test | Acción (`test` solo previsualiza). `clone` hace un clon copy-on-write (APFS, Btrfs, XFS, bcachefs; ReFS / Dev Drive en Windows 11 24H2 o posterior) y una copia normal donde el sistema de archivos no lo admite. `duplicate` crea un enlace duro y copia el archivo donde no se puede enlazar. También puede ser un programa, indicado por su ruta (`C:\Tools\accion.bat`, `/usr/local/bin/accion`) o por su nombre si está en el `PATH` (`accion` encuentra `accion.exe`, `accion.cmd`, ...; los scripts `.ps1` se ejecutan con PowerShell), al que se le pasan la ruta de origen y el destino, o un closure de Groovy o un archivo `.groovy` que recibe `from` y `to` |
 | `--file-order` | name, path, date, size, resolution, o una expresión | Orden en que se renombran los archivos, que decide cuál gana cuando varios van a la misma ruta (`--conflict skip` se queda con el primero): `date` es el más reciente primero, `size` el más grande primero y `resolution` la mejor calidad de vídeo primero. Una expresión da una clave de orden para cada archivo, de menor a mayor: `--file-order "{-bytes}"` |
-| `--conflict` | skip, override, auto, index, fail, o un closure de Groovy o un archivo `.groovy` | Qué hacer si el destino ya existe. Un closure recibe el archivo y el destino existente y devuelve otro archivo de destino, una de las acciones, o `true` (override) / `false` (skip): `--conflict "{ from, to -> from.length() > to.length() ? 'override' : 'skip' }"` |
+| `--conflict` | skip, override, auto, index, fail, o un closure de Groovy o un archivo `.groovy` | Qué hacer si el destino ya existe. Un closure recibe el archivo y el destino existente y devuelve otro archivo de destino, una de las acciones, o `true` (override) / `false` (skip): `--conflict "{ from, to -> from.length() > to.length() ? 'override' : 'skip' }"`. Consulta [archivos sustituidos](#archivos-sustituidos) |
 | `--order` | Airdate, Official, DVD, Absolute, AbsoluteAirdate, Digital, StoryArc, Production | Orden de los episodios (con TheTVDB, Official es el Aired Order, Digital el Alternate Order, StoryArc el Alternate DVD Order y Production el Regional Order, y Airdate sigue el orden por defecto de la serie; con TheMovieDB, Digital, StoryArc y Production son grupos de episodios. Las series sin ese orden usan el orden por defecto) |
 | `--lang` | código de idioma | Idioma de los datos. Los episodios sin traducir llevan su título en inglés ([`-DuseEnglishTitles=false`](/es/reference/configuration/#opciones-de-arranque) lo desactiva) |
 | `--q` | texto | Fuerza la serie o película: un nombre, un id (`id:1399`, `tvdb:73255`, `tmdb:603`, un id de serie de 5 a 9 cifras, un id de IMDb como `tt0133093`) o varios separados por `\|` (cada archivo se empareja con el más parecido) |
@@ -211,6 +211,21 @@ Por defecto se ejecutan todas: elige algunas con `--def check=artwork,nfo`. Cada
 | `-serve` | | Recibe trabajos de renombrado por HTTP hasta que se detiene: consulta [API REST](#api-rest) |
 | `-diagnostics` | archivo zip | Guarda un [informe de diagnóstico](/es/help/troubleshooting/#registros-y-diagnóstico) para un informe de error |
 | `-export-data`, `-import-data` | archivo zip | [Copia o restaura](/es/reference/configuration/#copia-de-seguridad-y-restauración) los ajustes, los presets, el historial y las claves de API |
+
+## Archivos sustituidos
+
+Con `--conflict override` y `auto`, el archivo que ya existe se aparta y solo se descarta cuando el nuevo está en su
+sitio. Entonces va
+
+- a la papelera del sistema. Si no hay, por ejemplo en un servidor o en Docker, se borra.
+- a una carpeta tuya con `--def trash=/media/.recycle`, ordenada por fecha. El registro y la
+  [salida JSON](#salida-json) dicen dónde. Usa una carpeta en el mismo disco que la biblioteca, porque a otro disco
+  el archivo se copia.
+- a ningún sitio con `--def trash=delete`, que siempre lo borra.
+
+`fn:duplicates --action delete` y `fn:cleaner` también usan esa carpeta, y lo que hay en ella nunca se toma por
+archivos nuevos. **Preferencias** › **General** › **Carpeta de archivos sustituidos** la fija para todos los renombrados,
+también en la ventana.
 
 ## Salida JSON
 
@@ -242,7 +257,7 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 
 - `files` tiene una entrada por cada archivo de un `-rename`: `status` es `processed` (procesado), `skipped` (omitido)
   o `failed` (fallido), con un `reason` cuando el archivo no se procesó, y `match` es la película, el episodio o la
-  pista con que se emparejó.
+  pista con que se emparejó. `replaced` dice dónde se guarda un [archivo sustituido](#archivos-sustituidos).
 - `output` contiene las líneas que mostrarían `-list`, `-mediainfo` y `-find`.
 - `exitCode` es el [código de salida](#códigos-de-salida), y `error` el mensaje del error que detuvo el comando.
 

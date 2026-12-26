@@ -7,7 +7,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -17,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.archive.Archive;
 import dev.davamu.filebotpro.archive.FileMapper;
 import dev.davamu.filebotpro.vfs.FileInfo;
@@ -32,7 +32,7 @@ public final class ExtractOperation {
 	 *            archive entries mapped to their output paths by the given output mapper
 	 * @return the files that hold the extracted entries, also if they have been extracted before ({@link ConflictAction#AUTO})
 	 */
-	public static List<File> extract(Archive archive, FileMapper outputMapper, Collection<FileInfo> entries, ConflictAction conflict) throws Exception {
+	public static List<File> extract(Archive archive, FileMapper outputMapper, Collection<FileInfo> entries, ConflictAction conflict, RecycleBin recycleBin) throws Exception {
 		Set<FileInfo> extract = new LinkedHashSet<FileInfo>();
 		Set<FileInfo> index = new LinkedHashSet<FileInfo>();
 		List<File> unchanged = new ArrayList<File>();
@@ -83,16 +83,24 @@ public final class ExtractOperation {
 
 		if (extract.size() > 0) {
 			log.finest("Extracting files " + extract);
-			Map<File, File> replaced = moveAside(extract);
+			// files that are replaced are not written to, because they may be hard links to files in the library, and come back if the archive is damaged
+			Map<File, RecycleBin.Aside> replaced = new LinkedHashMap<File, RecycleBin.Aside>();
 			try {
+				for (FileInfo it : extract) {
+					File file = it.toFile();
+					if (file.isFile()) {
+						replaced.put(file, recycleBin.putAside(file));
+					}
+				}
 				archive.extract(outputMapper.getOutputDir(), outputMapper.newPathFilter(extract));
 			} catch (Throwable e) {
-				restore(replaced);
+				for (Map.Entry<File, RecycleBin.Aside> it : replaced.entrySet()) {
+					Files.deleteIfExists(it.getKey().toPath());
+					it.getValue().restore();
+				}
 				throw e;
 			}
-			for (File file : replaced.values()) {
-				delete(file);
-			}
+			replaced.values().forEach(it -> it.discard(false));
 
 			for (FileInfo it : extract) {
 				extractedFiles.add(it.toFile());
@@ -104,35 +112,6 @@ public final class ExtractOperation {
 		}
 
 		return extractedFiles;
-	}
-
-	/**
-	 * Files that are replaced are not written to, because they may be hard links to files in the library, and come back if the archive is damaged
-	 */
-	private static Map<File, File> moveAside(Collection<FileInfo> entries) throws IOException {
-		Map<File, File> files = new LinkedHashMap<File, File>();
-		for (FileInfo it : entries) {
-			File file = it.toFile();
-			if (file.isFile()) {
-				File aside = new File(file.getParentFile(), file.getName() + ".filebot-old");
-				for (int i = 1; aside.exists(); i++) {
-					aside = new File(file.getParentFile(), file.getName() + ".filebot-old" + i);
-				}
-				Files.move(file.toPath(), aside.toPath());
-				files.put(file, aside);
-			}
-		}
-		return files;
-	}
-
-	private static void restore(Map<File, File> files) {
-		files.forEach((file, aside) -> {
-			try {
-				Files.move(aside.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-			} catch (IOException e) {
-				log.warning(format("Failed to restore [%s] from [%s]: %s", file, aside, e));
-			}
-		});
 	}
 
 	private static List<File> extractIndexed(Archive archive, FileMapper outputMapper, Collection<FileInfo> entries) throws Exception {

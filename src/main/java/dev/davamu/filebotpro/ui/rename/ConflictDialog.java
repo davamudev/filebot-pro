@@ -18,9 +18,11 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import javax.swing.Icon;
@@ -41,6 +43,7 @@ import ca.odell.glazedlists.BasicEventList;
 import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.swing.DefaultEventListModel;
 import com.formdev.flatlaf.util.UIScale;
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.media.VideoQuality;
@@ -54,6 +57,9 @@ class ConflictDialog extends JDialog {
 
 	private EventList<Conflict> model = new BasicEventList<Conflict>();
 	private boolean cancel = true;
+
+	// existing files that the user wants to replace
+	private final Set<File> replaced = new LinkedHashSet<File>();
 
 	private final int fileCount;
 	private final JLabel summaryLabel = new JLabel();
@@ -107,7 +113,7 @@ class ConflictDialog extends JDialog {
 		c.add(continueButton, "tag ok");
 
 		overrideButton = newButton("Override", ResourceManager.getIcon("dialog.continue.invalid"), this::override);
-		overrideButton.setToolTipText("Move the existing destination files to the trash and rename. If there is no trash, they are deleted permanently");
+		overrideButton.setToolTipText(getOverrideDescription());
 		overrideButton.setEnabled(conflicts.stream().anyMatch(it -> it.override));
 		overrideButton.addActionListener(evt -> overrideButton.setEnabled(false));
 		c.add(overrideButton, "tag next");
@@ -141,24 +147,21 @@ class ConflictDialog extends JDialog {
 		return model;
 	}
 
+	private static String getOverrideDescription() {
+		RecycleBin recycleBin = RecycleBin.getDefault();
+		if (recycleBin.getFolder() != null) {
+			return "Replace the existing destination files. They are moved to your folder for replaced files";
+		}
+		if (recycleBin.isDelete()) {
+			return "Replace the existing destination files. They are deleted permanently";
+		}
+		return "Move the existing destination files to the trash and rename. If there is no trash, they are deleted permanently";
+	}
+
 	private void override(ActionEvent evt) {
-		// delete existing destination files and create new data model
-		List<Conflict> data = model.stream().map(c -> {
-			// safety check
-			if (!c.override || isSameFile(c.source, c.destination)) {
-				return c;
-			}
-
-			try {
-				UserFiles.trash(c.destination);
-			} catch (Exception e) {
-				Issue issue = new Issue("The existing file could not be moved to the trash: " + (e.getMessage() != null ? e.getMessage() : e), new Detail("Source", nameAndSize(c.source)), new Detail("Destination", c.destination.getPath()));
-				return new Conflict(c.source, c.destination, singletonMap(Conflict.Kind.OVERRIDE_FAILED, issue), false);
-			}
-
-			// resolved => remove conflict
-			return null;
-		}).filter(Objects::nonNull).collect(toList());
+		// nothing is touched before the new files arrive
+		List<Conflict> data = model.stream().filter(c -> !c.override || isSameFile(c.source, c.destination)).collect(toList());
+		model.stream().filter(c -> !data.contains(c)).forEach(c -> replaced.add(c.destination));
 
 		// insert new conflict data
 		model.clear();
@@ -300,7 +303,7 @@ class ConflictDialog extends JDialog {
 
 		public enum Kind {
 
-			MISSING_EXTENSION, OVERLAP, DUPLICATE, FILE_EXISTS, OVERRIDE_FAILED;
+			MISSING_EXTENSION, OVERLAP, DUPLICATE, FILE_EXISTS;
 
 			@Override
 			public String toString() {
@@ -313,8 +316,6 @@ class ConflictDialog extends JDialog {
 					return "Destination file already exists";
 				case MISSING_EXTENSION:
 					return "Missing file extension";
-				case OVERRIDE_FAILED:
-					return "Failed to override destination file";
 				}
 				return null;
 			}
@@ -341,10 +342,13 @@ class ConflictDialog extends JDialog {
 		return parent == null ? null : new Detail("Folder", parent.getPath());
 	}
 
-	public static boolean check(Component parent, Map<File, File> renameMap) {
+	/**
+	 * @return the existing files that are to be replaced, or null if the user has cancelled
+	 */
+	public static Set<File> check(Component parent, Map<File, File> renameMap) {
 		List<Conflict> conflicts = getConflicts(renameMap);
 		if (conflicts.isEmpty()) {
-			return true;
+			return emptySet();
 		}
 
 		conflicts.sort(Conflict.SEVERITY_ORDER);
@@ -354,14 +358,25 @@ class ConflictDialog extends JDialog {
 		dialog.setVisible(true);
 
 		if (dialog.cancel()) {
-			return false;
+			return null;
 		}
 
 		// exclude conflicts from rename map
 		for (Conflict it : dialog.getConflicts()) {
 			renameMap.remove(it.source);
 		}
-		return true;
+		return dialog.replaced;
+	}
+
+	private static String getFileExistsMessage() {
+		RecycleBin recycleBin = RecycleBin.getDefault();
+		if (recycleBin.getFolder() != null) {
+			return "A file with the new name already exists. Override replaces it and moves it to your folder for replaced files, Continue skips this file.";
+		}
+		if (recycleBin.isDelete()) {
+			return "A file with the new name already exists. Override replaces it and deletes it permanently, Continue skips this file.";
+		}
+		return "A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.";
 	}
 
 	static List<Conflict> getConflicts(Map<File, File> renameMap) {
@@ -403,7 +418,7 @@ class ConflictDialog extends JDialog {
 
 			// check if destination path already exists, unless only lower/upper-case changes
 			if (to.exists() && !to.equals(from) && !(sameFile && to.getPath().equalsIgnoreCase(from.getPath()))) {
-				String message = sameFile ? "The new name leads to the same file, so there is nothing to rename. Continue skips this file." : "A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.";
+				String message = sameFile ? "The new name leads to the same file, so there is nothing to rename. Continue skips this file." : getFileExistsMessage();
 				Issue issue = new Issue(message, new Detail("Source", nameAndSize(from)), new Detail("Overwrites", nameAndSize(to)), folder(to));
 				issues.put(Conflict.Kind.FILE_EXISTS, issue);
 			}

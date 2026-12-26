@@ -36,6 +36,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.ExitCode;
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.format.PlainExpression;
 import groovy.json.JsonOutput;
@@ -361,6 +362,10 @@ public class ApiServer implements Closeable {
 					if (String.valueOf(value).startsWith("@")) {
 						throw new IllegalArgumentException("def: " + key + ": a value cannot start with @");
 					}
+					// files that are replaced only go where the owner of the server wants them
+					if (String.valueOf(key).equals(RecycleBin.DEFINE)) {
+						throw new IllegalArgumentException("def: " + key + " is only taken when the server is started");
+					}
 					defines.add(key + "=" + value);
 				});
 				if (!defines.isEmpty()) {
@@ -646,6 +651,10 @@ public class ApiServer implements Closeable {
 
 		// expressions are code, so whoever has the token could run anything
 		boolean expressions = defines.containsKey("expressions") && defines.get("expressions").matches("(?i)y|yes|true|1");
+
+		if (defines.containsKey(RecycleBin.DEFINE)) {
+			System.setProperty(RecycleBin.PROPERTY, defines.get(RecycleBin.DEFINE));
+		}
 
 		log.addHandler(new JobLogHandler());
 

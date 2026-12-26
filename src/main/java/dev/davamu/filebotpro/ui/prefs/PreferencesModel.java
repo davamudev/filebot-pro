@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.media.ImageMetadata;
 import dev.davamu.filebotpro.media.MovieVersion;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
@@ -44,6 +45,7 @@ public class PreferencesModel {
 				Option.on("application.update", "skip", "Tell me about new versions", "Checks for a new release when the application starts."), //
 				Option.on("application.data.update", "skip", "Keep the detection data up to date", "Downloads newer lists of movies, series and anime about once a week."), //
 				Option.on("application.rename.history", OFF, "Keep the rename history", "Without the history, renames cannot be undone later."), //
+				Option.folder(RecycleBin.PROPERTY, "Folder for replaced files", "Files that are replaced while renaming are moved there, by date. Empty: the trash of your system."), //
 				Option.on("application.notify", OFF, "Notify me when a long rename is done", "A system notification, when the rename took more than ten seconds and you are working in another application."), //
 				Option.on("application.single.instance", OFF, "Use one window", "Files opened with the application go to the window that is already open."), //
 				Option.choice("dev.davamu.filebotpro.UserFiles.fileChooser", "File dialogs", "The dialogs of your system, or the plain ones of the application.", "", "System", "Swing", "Application"));

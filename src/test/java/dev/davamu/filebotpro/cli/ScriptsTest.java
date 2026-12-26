@@ -171,6 +171,29 @@ public class ScriptsTest {
 		video("Old/Avatar (2009) - Copy.mkv", avatar);
 		String output = run("fn:duplicates");
 		assertTrue(output.contains("1 duplicates"), output);
+
+		// deleted files can be kept in a folder, where they are no duplicates
+		run("fn:duplicates", List.of("--action", "delete"), "trash=" + library.resolve("bin"));
+		assertEquals(List.of("Avatar (2009) - Copy.mkv"), recycled());
+		assertFalse(Files.exists(library.resolve("Old/Avatar (2009) - Copy.mkv")));
+		assertThrows(ScriptDeath.class, () -> run("fn:duplicates"));
+	}
+
+	private List<String> recycled() throws Exception {
+		try (var files = Files.walk(library.resolve("bin"))) {
+			return files.filter(Files::isRegularFile).map(f -> f.getFileName().toString()).sorted().toList();
+		}
+	}
+
+	@Test
+	public void clutterCanBeKept() throws Throwable {
+		for (String options : new String[] { "", "trash=" + library.resolve("bin") }) {
+			Files.createDirectories(library.resolve("Avatar/Empty"));
+			Files.writeString(library.resolve("Avatar/readme.txt"), "text");
+			run("fn:cleaner", options.isEmpty() ? new String[0] : new String[] { options });
+			assertFalse(Files.exists(library.resolve("Avatar")));
+		}
+		assertEquals(List.of("readme.txt"), recycled());
 	}
 
 	@Test
