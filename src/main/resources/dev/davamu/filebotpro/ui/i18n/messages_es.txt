@@ -1938,6 +1938,12 @@ Marcar las películas que conviene revisar
 Those whose title or year does not fit the name of the file or of its folder.
 Las que tienen un título o un año que no encaja con el nombre del archivo o de su carpeta.
 
+Read the movie ids in the tags of mkv files
+Leer los ids de película en las etiquetas de los mkv
+
+Written with the Tags action and by other programs. Files that nothing else tells apart are opened, which takes a while on a network drive.
+Los escriben la acción Etiquetas y otros programas. Se abren los archivos que no se reconocen de otra forma, y eso tarda en una unidad de red.
+
 Editions of movies in new names
 Ediciones de películas en los nombres nuevos
 

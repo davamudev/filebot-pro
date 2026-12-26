@@ -19,6 +19,7 @@ All notable changes to FileBot Pro.
 - **Adjust Timing …** in the Subtitles and Rename panels fixes subtitles that are early, late or made for another frame rate, with a preview.
 - `{doviProfile}` in formats: the Dolby Vision profile of a video, e.g. 5, 7 or 8.1.
 - Rename panel: **Clear Attributes …** removes the match and the original name that are stored on a file.
+- Movies are recognized by the ids in the tags of mkv files, as `--apply metadata` writes them (**Preferences** › **Matching**).
 
 ### Changed
 

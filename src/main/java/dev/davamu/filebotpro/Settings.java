@@ -141,6 +141,13 @@ public final class Settings {
 		return !"false".equalsIgnoreCase(System.getProperty("useSubtitleFolders"));
 	}
 
+	/**
+	 * Read the movie ids in the tags of mkv files
+	 */
+	public static boolean useMovieIdTags() {
+		return useMediaParser() && !"false".equalsIgnoreCase(System.getProperty("useMovieIdTags"));
+	}
+
 	public static boolean useLocalIndex() {
 		return !"false".equalsIgnoreCase(System.getProperty("useLocalIndex"));
 	}

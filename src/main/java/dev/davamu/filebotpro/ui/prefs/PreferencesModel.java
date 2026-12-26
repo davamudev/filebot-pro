@@ -56,6 +56,7 @@ public class PreferencesModel {
 				Option.on("useExtendedFileAttributes", OFF, "Remember the match of renamed files", "Stored on the file itself, so artwork, tags and later renames need no new lookup."), //
 				Option.folder("dev.davamu.filebotpro.xattr.store", "Keep that data in a folder", "For disks that cannot store data on files. Empty: on the files themselves."), //
 				Option.on("useMediaParser", OFF, "Read the media properties of files", "Resolution, codecs and duration, for formats and for telling movies and episodes apart."), //
+				Option.on("useMovieIdTags", OFF, "Read the movie ids in the tags of mkv files", "Written with the Tags action and by other programs. Files that nothing else tells apart are opened, which takes a while on a network drive."), //
 				Option.on("useLocalIndex", OFF, "Use the bundled lists of movies and series", "Recognizes titles in file names without going online."), //
 				Option.on("useEnglishTitles", OFF, "Use the English title of episodes that are not translated", "Instead of a title that only tells the number, e.g. Episodio 3."), //
 				Option.on(RenameModel.MOVIE_WARNINGS, OFF, "Mark movies that should be checked", "Those whose title or year does not fit the name of the file or of its folder."), //

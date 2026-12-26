@@ -50,6 +50,9 @@ import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.Resource;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.archive.Archive;
+import dev.davamu.filebotpro.mediainfo.CachedMediaInfo;
+import dev.davamu.filebotpro.mediainfo.MediaInfo;
+import dev.davamu.filebotpro.mediainfo.MediaInfo.StreamKind;
 import dev.davamu.filebotpro.similarity.DateMatcher;
 import dev.davamu.filebotpro.similarity.EpisodeMetrics;
 import dev.davamu.filebotpro.similarity.MetricAvg;
@@ -650,6 +653,11 @@ public class MediaDetection {
 				}
 			} catch (Exception e) {
 				debug.warning("Failed to read nfo files: " + e);
+			}
+
+			// the tags are only read if nothing else tells which movie it is, because every file has to be opened
+			if (options.isEmpty() && imdbIds.isEmpty() && tmdbIds.isEmpty()) {
+				getMovieIds(movieFile, imdbIds, tmdbIds);
 			}
 
 			for (Movie id : getMovieIds(imdbIds, tmdbIds)) {
@@ -1469,6 +1477,24 @@ public class MediaDetection {
 
 	private static List<Integer> grepIds(CharSequence text, Pattern... patterns) {
 		return stream(patterns).flatMap(p -> streamMatches(text, p, m -> m.group(1))).map(Integer::parseInt).filter(i -> i > 0).distinct().collect(toList());
+	}
+
+	private static final Pattern TMDB_TAG = Pattern.compile("^movie/(\\d{1,9})$");
+
+	/**
+	 * Ids in the tags of a Matroska file, e.g. TMDB: movie/603 and IMDB: tt0133093, as they are written with --apply metadata and by other programs
+	 */
+	static void getMovieIds(File file, Collection<Integer> imdbIds, Collection<Integer> tmdbIds) {
+		if (!Settings.useMovieIdTags() || !hasExtension(file, "mkv") || !file.isFile() || file.length() <= 0) {
+			return;
+		}
+		try {
+			MediaInfo mediaInfo = CachedMediaInfo.read(file);
+			imdbIds.addAll(grepImdbId(mediaInfo.get(StreamKind.General, 0, "IMDB")));
+			tmdbIds.addAll(grepIds(mediaInfo.get(StreamKind.General, 0, "TMDB"), TMDB_TAG));
+		} catch (Exception e) {
+			debug.fine(format("Failed to read tags: %s", e));
+		}
 	}
 
 	private static List<Movie> getMovieIds(Collection<Integer> imdbIds, Collection<Integer> tmdbIds) {
