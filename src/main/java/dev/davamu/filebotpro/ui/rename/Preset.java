@@ -12,13 +12,16 @@ import java.io.FileFilter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
+import java.util.prefs.Preferences;
 import java.util.stream.Stream;
 
 import javax.swing.Icon;
 
 import dev.davamu.filebotpro.CachedResource.Transform;
 import dev.davamu.filebotpro.Language;
+import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.cli.FileOrder;
 import dev.davamu.filebotpro.format.ExpressionFileFilter;
@@ -51,6 +54,18 @@ public class Preset {
 	public String fileOrder;
 
 	public static final String SHORTCUT_NONE = "none";
+
+	/**
+	 * The presets of the user by name, as they are stored. They are not part of the panel, because that one needs a screen.
+	 */
+	public static Map<String, Preset> getStoredPresets() {
+		return STORE;
+	}
+
+	private static final Map<String, Preset> STORE = Settings.forPackage(Preset.class).node("presets").asMap(Preset.class);
+
+	// names are keys of the preferences
+	public static final int MAX_NAME_LENGTH = Preferences.MAX_KEY_LENGTH;
 
 	public Preset(String name, File path, ExpressionFilter includes, ExpressionFormat format, Datasource database, SortOrder sortOrder, String matchMode, Language language, StandardRenameAction action) {
 		this.name = name;

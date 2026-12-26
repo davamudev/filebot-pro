@@ -62,7 +62,7 @@ public class WatchManager {
 	public static synchronized WatchManager getInstance() {
 		if (instance == null) {
 			Settings settings = Settings.forPackage(WatchManager.class);
-			instance = new WatchManager(RenamePanel::getStoredPresets, settings.node("watched").asMap(), settings.node("mode").asMap(), WatchManager::rename, WatchManager::getRenamedFiles, Long.getLong(SETTLE_DELAY, 10_000));
+			instance = new WatchManager(Preset::getStoredPresets, settings.node("watched").asMap(), settings.node("mode").asMap(), WatchManager::rename, WatchManager::getRenamedFiles, Long.getLong(SETTLE_DELAY, 10_000));
 
 			// what a job logs goes into the job
 			log.addHandler(new JobLogHandler());

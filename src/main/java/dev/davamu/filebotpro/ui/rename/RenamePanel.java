@@ -169,15 +169,8 @@ public class RenamePanel extends JComponent {
 	private static final PreferencesEntry<String> persistentDownloadSubtitles = Settings.forPackage(RenamePanel.class).entry("rename.subtitles").defaultValue("false");
 	private static final PreferencesEntry<String> persistentSubtitleLanguages = Settings.forPackage(RenamePanel.class).entry("rename.subtitles.languages").defaultValue("");
 
-	private static final Map<String, Preset> persistentPresets = Settings.forPackage(RenamePanel.class).node("presets").asMap(Preset.class);
+	private static final Map<String, Preset> persistentPresets = Preset.getStoredPresets();
 	private static final PreferencesEntry<String> persistentDefaultPresets = Settings.forPackage(RenamePanel.class).entry("presets.defaults");
-
-	/**
-	 * The presets of the user by name, as they are stored
-	 */
-	public static Map<String, Preset> getStoredPresets() {
-		return persistentPresets;
-	}
 
 	/**
 	 * Presets to start with: added once, and never for users that already have their own presets or have deleted them
