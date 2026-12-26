@@ -95,7 +95,7 @@ shows what was found.
 
 **Preferences** (the gear button at the bottom of the navigation, `Ctrl`+`,`) holds the usual settings by section:
 new version notice and detection data, rename history and notifications, theme, accent color and language, what is
-stored on renamed files, the [file name assistant](#file-name-assistant), the OpenSubtitles and Trakt logins, your own
+stored on renamed files, the [remembered choices](#remembered-choices), the [file name assistant](#file-name-assistant), the OpenSubtitles and Trakt logins, your own
 [API keys](#api-keys), the proxy, the paths of the [native tools](#native-tools) and the logs. It also holds what used
 to be in the Help menu: the documentation, the command palette, watch folders and **About FileBot Pro**.
 
@@ -108,6 +108,18 @@ effect the next time the application starts. A setting in its default position i
 added to those files by hand are kept. **Advanced** › **Edit system.properties…** opens `system.properties` for the options that the window does not
 list.
 
+### Remembered choices
+
+When a name fits several movies or series, FileBot Pro asks which one it is. With the box next to **Select**, your choice is
+used for every file with that name from then on. The year counts as well: what you pick for `Dune.mkv` is not used for
+`Dune (1984)/Dune.mkv`. A choice is only used if the source still finds that movie or series, and an id in the path or
+the data of an earlier rename comes first.
+
+**Preferences** › **Remembered Choices** lists them and removes them. The command line and watch folders do not use them.
+
+They are kept in `choices.tsv` in the [user data folder](#user-data), one line for each: source, name, year, id, title and
+date, separated by tabs. Clearing the cache does not remove them.
+
 ## User data
 
 | System | Folder |
@@ -116,15 +128,15 @@ list.
 | macOS | `~/Library/Application Support/FileBot Pro` |
 | Linux | `~/.filebot-pro` |
 
-It holds the cache, the rename history, the logs, the license and `api-keys.properties`. Presets and choices such as
-the theme, the language or the rename action are kept in the system preferences store (the registry on Windows), also
+It holds the cache, the rename history, the logs, the license, `api-keys.properties` and the
+[remembered choices](#remembered-choices) (`choices.tsv`). Presets and settings such as the theme, the language or the rename action are kept in the system preferences store (the registry on Windows), also
 if you choose another folder with `-Dapplication.dir`.
 
 ### Backup and restore
 
 **Preferences** › **Advanced** › **Export user data…** saves settings, presets, the rename history, `api-keys.properties`,
 `system.properties`, the MediaInfo views and column widths of the Filter panel (`mediainfo-views.json`,
-`mediainfo-column-widths.json`) and the Groovy Pad script (`pad.groovy`) into one zip file, and **Restore user
+`mediainfo-column-widths.json`), the remembered choices (`choices.tsv`) and the Groovy Pad script (`pad.groovy`) into one zip file, and **Restore user
 data…** brings them back, for example on a new computer.
 Restoring replaces settings and presets, merges the history and keeps a `.bak` copy of the files it overwrites;
 restart the application afterwards. From the command line:

@@ -27,6 +27,8 @@ All notable changes to FileBot Pro.
 - Presets can be renamed and duplicated in their editor.
 - `--preset` uses a preset of the Rename panel in `-rename`, `fn:watcher` and the REST API, and `-list-presets` prints their names.
 - Docker: `FB_FORMAT`, `FB_ACTION`, `FB_LANG`, `FB_PRESET` and other variables set up the watcher without rewriting the command.
+- **Preferences** › **Remembered Choices** lists the movies and series you have picked for a name, and removes them.
+- Matches of a remembered choice have a clock, and **Forget Remembered Choice** in their menu.
 
 ### Changed
 

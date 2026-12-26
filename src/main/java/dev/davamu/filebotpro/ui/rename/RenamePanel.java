@@ -87,6 +87,7 @@ import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.InvalidResponseException;
 import dev.davamu.filebotpro.Language;
+import dev.davamu.filebotpro.RememberedChoices;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.StandardRenameAction;
@@ -579,6 +580,16 @@ public class RenamePanel extends JComponent {
 
 		if (value instanceof Episode) {
 			actionPopup.add(createChooseEpisodeAction(index));
+		}
+
+		RememberedChoices.Choice choice = renameModel.getRemembered(index);
+		if (choice != null) {
+			actionPopup.add(newAction("Forget Remembered Choice", ResourceManager.getIcon("action.clear"), evt -> {
+				RememberedChoices.getInstance().remove(List.of(choice));
+				renameModel.forget(choice);
+				namesList.getListComponent().repaint();
+				log.info("The choice is forgotten: Fetch Data asks again.");
+			}));
 		}
 
 		Action editName = newAction("Edit Name", ResourceManager.getIcon("action.edit"), evt -> editName(index));
@@ -2023,8 +2034,12 @@ public class RenamePanel extends JComponent {
 						}
 
 						for (int i = 0; i < renameModel.size(); i++) {
-							if (instance.isChosenByUser(renameModel.getMatch(i).getCandidate())) {
-								renameModel.confirm(renameModel.getMatch(i));
+							Match<Object, File> match = renameModel.getMatch(i);
+							if (!partial || files.contains(match.getCandidate())) {
+								renameModel.setRemembered(match, instance.getRemembered(match.getCandidate(), match.getValue()));
+							}
+							if (instance.isChosenByUser(match.getCandidate())) {
+								renameModel.confirm(match);
 							}
 						}
 

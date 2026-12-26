@@ -14,6 +14,8 @@ import java.awt.RenderingHints;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JLabel;
@@ -25,6 +27,7 @@ import javax.swing.plaf.basic.BasicHTML;
 
 import com.formdev.flatlaf.util.UIScale;
 
+import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.media.DiscTitles;
 import dev.davamu.filebotpro.media.SubtitleFolders;
@@ -72,9 +75,9 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 	/**
 	 * Details of the matched movie or episode (only data that is already known, no lookups)
 	 */
-	private static String getMatchToolTipText(Object value, File file, String note, String path) {
+	private static String getMatchToolTipText(Object value, File file, List<String> notes, String path) {
 		StringBuilder html = new StringBuilder("<html>");
-		if (note != null) {
+		for (String note : notes) {
 			html.append(escapeHTML(note)).append("<br><br>");
 		}
 
@@ -95,7 +98,7 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 			appendLine(html, "Runtime", e.getRuntime() != null && e.getRuntime() > 0 ? e.getRuntime() + " min" : null);
 			appendLine(html, e.getSeriesInfo() == null ? "ID" : e.getSeriesInfo().getDatabase(), e.getSeriesInfo() == null ? null : e.getSeriesInfo().getId());
 		} else {
-			return note;
+			return notes.isEmpty() ? null : String.join(". ", notes);
 		}
 
 		// disc rip identified with TheDiscDB
@@ -167,16 +170,22 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 			Match<Object, File> match = formattedFuture.getMatch();
 			float matchProbablity = renameModel.getMatchProbability(index);
 
-			String note = null;
+			List<String> notes = new ArrayList<String>(2);
 			if (matchProbablity < 1) {
-				note = Messages.tr(match.getValue() instanceof Movie ? "Check this match: the title or the year does not fit the name of the file" : "Check this match: it does not fit the name of the file well");
-				// in the color of the text, since the row is red
-				warning.setIcon(ResourceManager.getIcon("status.check"));
+				notes.add(Messages.tr(match.getValue() instanceof Movie ? "Check this match: the title or the year does not fit the name of the file" : "Check this match: it does not fit the name of the file well"));
+			}
+			Choice choice = renameModel.getRemembered(index);
+			if (choice != null) {
+				notes.add(Messages.tr(String.format("Remembered choice for \"%s\": right-click to forget it", choice.name())));
+			}
+			if (notes.size() > 0) {
+				// in the color of the text, since the row may be red
+				warning.setIcon(ResourceManager.getIcon(matchProbablity < 1 ? "status.check" : "status.remembered"));
 				warning.setForeground(getForeground());
 				warning.setVisible(true);
-				getAccessibleContext().setAccessibleName(value + ". " + note);
+				getAccessibleContext().setAccessibleName(value + ". " + String.join(". ", notes));
 			}
-			setToolTipText(getMatchToolTipText(match.getValue(), match.getCandidate(), note, renameModel.getOutputFolder() == null || !formattedFuture.isDone() ? null : formattedFuture.toString()));
+			setToolTipText(getMatchToolTipText(match.getValue(), match.getCandidate(), notes, renameModel.getOutputFolder() == null || !formattedFuture.isDone() ? null : formattedFuture.toString()));
 
 			if (formattedFuture.isDone() && !formattedFuture.isCancelled()) {
 				if (!renameModel.preserveExtension() && renameModel.hasComplement(index)) {

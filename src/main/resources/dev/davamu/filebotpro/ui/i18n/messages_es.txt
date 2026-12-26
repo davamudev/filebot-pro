@@ -584,6 +584,15 @@ Abrir la guía de primeros pasos
 Select and remember for next time
 Seleccionar y recordar para la próxima vez
 
+Remembered choice for "%s": right-click to forget it
+Elección recordada para "%s": haz clic derecho para olvidarla
+
+Forget Remembered Choice
+Olvidar la elección recordada
+
+The choice is forgotten: Fetch Data asks again.
+Elección olvidada: Buscar datos volverá a preguntar.
+
 Select once and ask again next time
 Seleccionar esta vez y volver a preguntar
 
@@ -1874,6 +1883,36 @@ Recordar la coincidencia de los archivos renombrados
 
 Stored on the file itself, so artwork, tags and later renames need no new lookup.
 Se guarda en el propio archivo, así las imágenes, las etiquetas y los renombrados posteriores no necesitan otra búsqueda.
+
+Remembered Choices
+Elecciones recordadas
+
+Remembered choices
+Elecciones recordadas
+
+The movies and series that you have picked for a name, with the box that remembers the choice. They are used for all files with that name.
+Las películas y series que has elegido para un nombre, con la casilla que recuerda la elección. Se usan para todos los archivos con ese nombre.
+
+What you remove here is forgotten at once.
+Lo que quitas aquí se olvida al momento.
+
+Name in the file
+Nombre en el archivo
+
+Year
+Año
+
+Movie or Series
+Película o serie
+
+Since
+Desde
+
+Remove All
+Quitar todas
+
+Forget all remembered choices?
+¿Olvidar todas las elecciones recordadas?
 
 Keep that data in a folder
 Guardar esos datos en una carpeta

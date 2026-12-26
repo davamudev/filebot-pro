@@ -1,5 +1,6 @@
 package dev.davamu.filebotpro.ui.rename;
 
+import static java.util.Collections.*;
 import static java.util.stream.Collectors.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -9,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -138,6 +140,31 @@ public class RememberedChoiceTest {
 		// the only one, or not found now
 		assertEquals(List.of("2 null"), match(series(revival), false, file));
 		assertThrows(Exception.class, () -> match(series(new SearchResult(3, "Zorblax Files"), revival), false, file));
+	}
+
+	@Test
+	public void rowsTellThatTheyAreRemembered() throws Exception {
+		RenameModel model = new RenameModel();
+		File file = file("Zorblax.mkv"), other = file("Other.mkv");
+		model.addAll(List.of(new Match<Object, File>(SECOND, file), new Match<Object, File>(FIRST, other)));
+
+		choices.put(DATABASE, new Key("zorblax", ""), SECOND);
+		RememberedChoices.Choice choice = choices.get(DATABASE, new Key("zorblax", ""));
+		model.setRemembered(model.getMatch(0), choice);
+		assertEquals(choice, model.getRemembered(0));
+		assertNull(model.getRemembered(1));
+
+		// picked by hand since
+		model.confirm(model.getMatch(0));
+		assertNull(model.getRemembered(0));
+
+		model.setRemembered(model.getMatch(0), choice);
+		model.values().set(0, FIRST);
+		assertNull(model.getRemembered(0));
+
+		model.setRemembered(model.getMatch(1), choice);
+		model.forget(choice);
+		assertEquals(emptyList(), Stream.of(0, 1).map(model::getRemembered).filter(it -> it != null).collect(toList()));
 	}
 
 }

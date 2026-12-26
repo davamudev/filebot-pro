@@ -34,6 +34,7 @@ import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.DataUpdate;
+import dev.davamu.filebotpro.RememberedChoices;
 import dev.davamu.filebotpro.UpdateCheck;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.WebServices;
@@ -107,6 +108,11 @@ public class PreferencesDialog extends JDialog {
 			}
 			if (name.equals("API keys")) {
 				addNote(page, "Keys are included for most services. A key of your own takes their place, and is stored in " + getUserApiKeysFile().getName() + " in the user data folder.");
+			}
+			if (name.equals(PreferencesModel.CHOICES)) {
+				addNote(page, "The movies and series that you have picked for a name, with the box that remembers the choice. They are used for all files with that name.");
+				page.add(new RememberedChoicesPanel(RememberedChoices.getInstance()), "span 3, growx");
+				page.add(help("What you remove here is forgotten at once."), "span 3, gapbottom 8");
 			}
 			options.forEach(option -> add(page, option));
 			if (name.equals(PreferencesModel.AI)) {

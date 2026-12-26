@@ -28,6 +28,9 @@ public class PreferencesModel {
 	/** the section with the login of OpenSubtitles */
 	public static final String SUBTITLES = "Subtitles";
 
+	/** the section with the movies and series that the user has picked for a name */
+	public static final String CHOICES = "Remembered Choices";
+
 	/** the section of the file name assistant */
 	public static final String AI = "AI Assistant";
 
@@ -67,6 +70,8 @@ public class PreferencesModel {
 				Option.choice(ImageMetadata.VIDEO_DATE, "Date of videos among photos", "Most devices store it in UTC, and some cameras as the time on their clock. Nothing in the file tells them apart.", "", "UTC", "camera", "Clock of the camera", "ignore", "Leave videos out"), //
 				Option.number("Threads for formatting new names", "Empty: one per processor, at most four.", "parallelism"), //
 				Option.number("Threads for checksums and lookups", "Empty: one per processor.", "threadPool"));
+
+		section(CHOICES);
 
 		// the names of API Configuration in other tools (Cline, ...), so that settings can be copied over
 		section(AI, //

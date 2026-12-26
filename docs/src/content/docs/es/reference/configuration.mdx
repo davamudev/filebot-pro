@@ -102,7 +102,7 @@ Las herramientas se buscan en la carpeta `native` de la aplicación, en la carpe
 **Preferencias** (el botón del engranaje de la parte inferior de la navegación, `Ctrl`+`,`) reúne los ajustes
 habituales por secciones: aviso de versiones nuevas y datos de detección, historial de renombrados y notificaciones,
 tema, color de acento e idioma, lo que se guarda en los archivos renombrados, el
-[asistente de nombres](#asistente-de-nombres), el inicio de sesión de OpenSubtitles y de Trakt, tus propias
+las [elecciones recordadas](#elecciones-recordadas), el [asistente de nombres](#asistente-de-nombres), el inicio de sesión de OpenSubtitles y de Trakt, tus propias
 [claves API](#claves-api), el proxy, las rutas de las [herramientas nativas](#herramientas-nativas) y los registros.
 También reúne lo que estaba en el menú Ayuda: la documentación, la paleta de comandos, las carpetas vigiladas y
 **Acerca de FileBot Pro**.
@@ -117,6 +117,18 @@ El tema, el color de acento y el inicio de sesión se aplican al momento. Todo l
 abre la aplicación. Un ajuste en su posición por defecto no se escribe, y las líneas que hayas añadido a mano a esos
 archivos se conservan. **Avanzado** › **Editar system.properties…** abre `system.properties` para las opciones que la ventana no muestra.
 
+### Elecciones recordadas
+
+Cuando un nombre encaja con varias películas o series, FileBot Pro pregunta cuál es. Con la casilla que hay junto a
+**Seleccionar**, tu elección se usa desde entonces para todos los archivos con ese nombre. El año también cuenta: lo que
+eliges para `Dune.mkv` no se usa para `Dune (1984)/Dune.mkv`. Una elección solo se usa si la fuente sigue encontrando esa
+película o serie, y un id en la ruta o los datos de un renombrado anterior tienen prioridad.
+
+**Preferencias** › **Elecciones recordadas** las muestra y las quita. La línea de comandos y las carpetas vigiladas no las usan.
+
+Se guardan en `choices.tsv`, en la [carpeta de datos](#datos-de-usuario), con una línea para cada una: fuente, nombre, año,
+id, título y fecha, separados por tabuladores. Borrar la caché no las quita.
+
 ## Datos de usuario
 
 | Sistema | Carpeta |
@@ -125,15 +137,15 @@ archivos se conservan. **Avanzado** › **Editar system.properties…** abre `sy
 | macOS | `~/Library/Application Support/FileBot Pro` |
 | Linux | `~/.filebot-pro` |
 
-Guarda la caché, el historial de renombrados, los registros, la licencia y `api-keys.properties`. Los presets y
-preferencias como el tema, el idioma o la acción de renombrado se guardan en el almacén de preferencias del sistema (el
+Guarda la caché, el historial de renombrados, los registros, la licencia, `api-keys.properties` y las
+[elecciones recordadas](#elecciones-recordadas) (`choices.tsv`). Los presets y preferencias como el tema, el idioma o la acción de renombrado se guardan en el almacén de preferencias del sistema (el
 registro en Windows), también si eliges otra carpeta con `-Dapplication.dir`.
 
 ### Copia de seguridad y restauración
 
 **Preferencias** › **Avanzado** › **Exportar datos de usuario…** guarda los ajustes, los presets, el historial de renombrados,
 `api-keys.properties`, `system.properties`, las vistas de MediaInfo y el ancho de sus columnas del panel Filtro
-(`mediainfo-views.json`, `mediainfo-column-widths.json`) y el script de Groovy Pad (`pad.groovy`) en un único zip,
+(`mediainfo-views.json`, `mediainfo-column-widths.json`), las elecciones recordadas (`choices.tsv`) y el script de Groovy Pad (`pad.groovy`) en un único zip,
 y **Restaurar datos de usuario…** los recupera, por ejemplo en otro ordenador. Al restaurar se sustituyen los ajustes y los presets, el historial se combina con el actual y se
 guarda una copia `.bak` de los archivos que se sobrescriben; reinicia la aplicación después. Desde la línea de
 comandos:

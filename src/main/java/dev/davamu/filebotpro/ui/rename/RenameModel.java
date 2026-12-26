@@ -32,6 +32,7 @@ import javax.swing.SwingWorker.StateValue;
 import ca.odell.glazedlists.EventList;
 import ca.odell.glazedlists.TransformedList;
 import ca.odell.glazedlists.event.ListEvent;
+import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
 import dev.davamu.filebotpro.format.MatchContext;
 import dev.davamu.filebotpro.format.SubtitleNames;
@@ -78,11 +79,38 @@ public class RenameModel extends MatchModel<Object, File> {
 	// matches that the user has picked by hand
 	private final Set<Match<Object, File>> confirmed = new HashSet<Match<Object, File>>();
 
+	// matches that the user has picked for the same name at an earlier time
+	private final Map<Match<Object, File>, Choice> remembered = new HashMap<Match<Object, File>, Choice>();
+
 	/**
 	 * Never tell the user to check this match
 	 */
 	public void confirm(Match<Object, File> match) {
 		confirmed.add(match);
+		remembered.remove(match);
+	}
+
+	/**
+	 * @param choice
+	 *            what the match comes from, or null
+	 */
+	public void setRemembered(Match<Object, File> match, Choice choice) {
+		if (choice == null) {
+			remembered.remove(match);
+		} else {
+			remembered.put(match, choice);
+		}
+	}
+
+	public Choice getRemembered(int index) {
+		return hasComplement(index) ? remembered.get(getMatch(index)) : null;
+	}
+
+	/**
+	 * The matches of this choice stay, and are like any other match from now on
+	 */
+	public void forget(Choice choice) {
+		remembered.values().removeIf(choice::equals);
 	}
 
 	/**
