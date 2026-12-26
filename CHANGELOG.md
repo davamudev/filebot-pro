@@ -36,6 +36,7 @@ All notable changes to FileBot Pro.
 - Files marked CD1, Part 1 or Disc 1 are parts of the same movie even if their resolution differs.
 - Two editions of a movie are no longer renamed as CD1 and CD2, and two resolutions no longer get the same name.
 - `fn:duplicates` no longer takes two editions of a movie for duplicates.
+- Subtitles that are exported or downloaded without converting them to another format are no longer empty or cut off.
 
 ## [Unreleased]
 
