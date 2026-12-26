@@ -1300,9 +1300,11 @@ public class CmdlineOperations implements CmdlineInterface {
 	}
 
 	private static boolean isLanguage(Language subtitle, Language language) {
-		// most subtitles in Latin American Spanish are tagged as Spanish
-		return subtitle != null && (subtitle.getCode().equals(language.getCode()) || (language.getCode().equals("mx") && subtitle.getCode().equals("es")));
+		return subtitle != null && (subtitle.getCode().equals(language.getCode()) || subtitle.getCode().equals(COMMON_LANGUAGES.get(language.getCode())));
 	}
+
+	// most subtitles in Latin American Spanish are tagged as Spanish, and OpenSubtitles has no language of their own for the other ones
+	private static final Map<String, String> COMMON_LANGUAGES = Map.of("mx", "es", "qc", "fr", "hk", "tw");
 
 	private Map<File, File> downloadSubtitleBatch(Datasource service, Map<File, List<SubtitleDescriptor>> subtitles, SubtitleFormat outputFormat, Charset outputEncoding, SubtitleNaming naming) {
 		// flush all memory caches to disk (before starting any long running file system operations that might be cancelled by the user)

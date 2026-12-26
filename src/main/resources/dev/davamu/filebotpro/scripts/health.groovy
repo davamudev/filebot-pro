@@ -44,7 +44,8 @@ def hasSubtitles = { f ->
 	if (files.any{ s ->
 		def words = s.nameWithoutExtension.substring(f.nameWithoutExtension.length()).toLowerCase().split(/[^\p{L}]+/) as List
 		def language = Language.getLanguage(releaseInfo.getSubtitleLanguageTag(s.nameWithoutExtension))
-		return names == null || (language ? [language.code] : words).any{ it in names }
+		// a subtitle in Latin American Spanish (es-419) is one in Spanish as well
+		return names == null || (language ? [language.code, language.regionalTag?.take(2)] : words).any{ it in names }
 	}) {
 		return true
 	}

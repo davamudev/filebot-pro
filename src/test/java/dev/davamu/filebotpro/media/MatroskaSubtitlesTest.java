@@ -75,6 +75,24 @@ public class MatroskaSubtitlesTest {
 	}
 
 	@Test
+	public void filesOfAnEarlierVersionAreKept() throws Exception {
+		File video = folder.resolve("Movie (2020).mkv").toFile();
+		for (String name : List.of("eng.srt", "spa.forced.ass", "eng.2.srt", "forced.srt", "eng.3.srt")) {
+			Files.createFile(folder.resolve("Movie (2020)." + name));
+		}
+		assertEquals(List.of(), names(MatroskaSubtitles.plan(video, tracks(), List.of())));
+
+		// one of them is not there any more
+		Files.delete(folder.resolve("Movie (2020).spa.forced.ass"));
+		assertTrue(names(MatroskaSubtitles.plan(video, tracks(), List.of())).contains("3:Movie (2020).spa.forced.ass"));
+
+		List<Track> brazilian = MatroskaSubtitles.read(List.of(stream("2", "S_TEXT/UTF8", "pt-BR", "", "No")));
+		assertEquals(List.of("2:Movie (2020).pt-BR.srt"), names(MatroskaSubtitles.plan(video, brazilian, List.of())));
+		Files.createFile(folder.resolve("Movie (2020).pob.srt"));
+		assertEquals(List.of(), names(MatroskaSubtitles.plan(video, brazilian, List.of())));
+	}
+
+	@Test
 	public void trackNumberWhenThePositionIsNotKnown() {
 		Map<String, String> stream = new LinkedHashMap<String, String>();
 		stream.put("ID", "3");

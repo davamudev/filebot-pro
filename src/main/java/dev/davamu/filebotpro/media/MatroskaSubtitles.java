@@ -7,9 +7,11 @@ import static dev.davamu.filebotpro.util.FileUtilities.*;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import dev.davamu.filebotpro.Language;
@@ -127,8 +129,7 @@ public final class MatroskaSubtitles {
 	 * @return the file to write for each track: name.language[.forced|.SDH][.number].extension, leaving out files that already exist
 	 */
 	public static Map<Track, File> plan(File video, List<Track> tracks, Collection<String> languages) {
-		Map<Track, File> files = new LinkedHashMap<Track, File>();
-		String name = getNameWithoutExtension(video.getName());
+		Map<Track, File> files = new LinkedHashMap<Track, File>(), earlier = new LinkedHashMap<Track, File>();
 
 		for (Track track : tracks) {
 			String extension = track.getExtension();
@@ -137,20 +138,33 @@ public final class MatroskaSubtitles {
 			}
 
 			String language = track.getLanguageCode();
-			String tag = track.isForced || MatroskaTracks.FORCED.matcher(track.title).find() ? ".forced" : HEARING_IMPAIRED.matcher(track.title).find() && !"false".equals(System.getProperty(SubtitleNaming.SDH_TAG)) ? ".SDH" : "";
-			String suffix = (language == null ? "" : "." + language) + tag;
+			String forced = track.isForced || MatroskaTracks.FORCED.matcher(track.title).find() ? ".forced" : "";
+			String tag = forced.isEmpty() && HEARING_IMPAIRED.matcher(track.title).find() && !"false".equals(System.getProperty(SubtitleNaming.SDH_TAG)) ? ".SDH" : forced;
+			files.put(track, getTarget(video, (language == null ? "" : "." + language) + tag, extension, files.values()));
 
-			// a second track of the same kind gets a number
-			File target = new File(video.getParentFile(), name + suffix + "." + extension);
-			for (int i = 2; files.containsValue(target); i++) {
-				target = new File(video.getParentFile(), name + suffix + "." + i + "." + extension);
-			}
-
-			files.put(track, target);
+			// before 1.7.0 there was a number instead of .SDH, and .pob instead of .pt-BR
+			earlier.put(track, getTarget(video, (language == null ? "" : "." + Language.findLanguage(track.language).getISO3()) + forced, extension, earlier.values()));
 		}
 
-		files.values().removeIf(File::exists);
+		// leave out what has been extracted before
+		Set<File> names = new HashSet<File>(files.values());
+		boolean complete = earlier.values().stream().allMatch(File::exists);
+		files.entrySet().removeIf(it -> {
+			File before = earlier.get(it.getKey());
+			return complete || it.getValue().exists() || (!names.contains(before) && before.exists());
+		});
 		return files;
+	}
+
+	private static File getTarget(File video, String suffix, String extension, Collection<File> others) {
+		String name = getNameWithoutExtension(video.getName()) + suffix;
+
+		// a second track of the same kind gets a number
+		File target = new File(video.getParentFile(), name + "." + extension);
+		for (int i = 2; others.contains(target); i++) {
+			target = new File(video.getParentFile(), name + "." + i + "." + extension);
+		}
+		return target;
 	}
 
 	/**

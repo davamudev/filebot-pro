@@ -56,7 +56,12 @@ public class MissingSubtitlesTest {
 			"- | mx | Avatar (2009).es-419.srt | false | true", //
 			"- | mx | Avatar (2009).mxn.srt | false | true", //
 			"- | mx | Avatar (2009).spa.srt | false | true", //
-			"- | es | Avatar (2009).es-419.srt | true | true" //
+			"- | es | Avatar (2009).es-419.srt | true | true", //
+			// OpenSubtitles does not tell these languages apart
+			"- | qc | Avatar (2009).fra.srt | false | true", //
+			"- | qc | Avatar (2009).fr-CA.srt | false | true", //
+			"- | fr | Avatar (2009).fr-CA.srt | true | true", //
+			"- | hk | Avatar (2009).zh-TW.srt | false | true" //
 	})
 	public void missing(String define, String language, String files, boolean full, boolean forced) {
 		Map<String, String> defines = define == null ? Map.of() : Map.of(define.split("=")[0], define.split("=")[1]);

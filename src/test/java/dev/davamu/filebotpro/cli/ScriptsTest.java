@@ -216,6 +216,7 @@ public class ScriptsTest {
 
 		assertEquals(List.of("Forced.mkv", "None.mkv", "Other.mkv", "Region.mkv"), videosWithoutSubtitles("eng"));
 		assertEquals(List.of("Forced.mkv", "Full.mkv", "Impaired.mkv", "None.mkv", "Other.mkv", "Short.mkv"), videosWithoutSubtitles("es-419"));
+		assertEquals(List.of("Forced.mkv", "Full.mkv", "Impaired.mkv", "None.mkv", "Short.mkv"), videosWithoutSubtitles("spa"));
 		assertEquals(List.of("Forced.mkv", "None.mkv"), videosWithoutSubtitles("any"));
 	}
 
