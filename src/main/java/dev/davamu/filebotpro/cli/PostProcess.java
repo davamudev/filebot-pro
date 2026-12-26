@@ -886,7 +886,8 @@ public class PostProcess {
 				return;
 			}
 
-			ByteBuffer data = exportSubtitles(new MemoryFile(subtitle.getName(), ByteBuffer.wrap(bytes)), SubtitleFormat.SubRip, 0, UTF_8);
+			// nothing but the text encoding if it is a SubRip file
+			ByteBuffer data = exportSubtitles(new MemoryFile(subtitle.getName(), ByteBuffer.wrap(bytes)), subrip ? null : SubtitleFormat.SubRip, 0, UTF_8);
 			byte[] output = new byte[data.remaining()];
 			data.get(output);
 

@@ -59,6 +59,7 @@ All notable changes to FileBot Pro.
 - Subtitles of a video in several languages no longer get the same name if the format does not tell the language.
 - `fn:subshift` no longer removes styles, positions or lines, and works with WebVTT files.
 - **Export…** applies the timing offset to subtitles that are not converted.
+- `--apply srt` only changes the text encoding of SubRip files, and no longer removes styles or lines.
 
 ## [Unreleased]
 
