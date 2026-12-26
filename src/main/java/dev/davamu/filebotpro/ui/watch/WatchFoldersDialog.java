@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import javax.swing.DefaultCellEditor;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -26,12 +28,15 @@ import com.formdev.flatlaf.FlatClientProperties;
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.Preset;
+import dev.davamu.filebotpro.ui.rename.RenamePanel;
 import net.miginfocom.swing.MigLayout;
 
 /**
  * Choose the presets whose input folder is watched, and see what has been done with the files that arrived
  */
 public class WatchFoldersDialog extends JDialog {
+
+	private static final int MATCH_MODE = 5;
 
 	private final WatchManager manager;
 
@@ -58,14 +63,17 @@ public class WatchFoldersDialog extends JDialog {
 		status.putClientProperty(FlatClientProperties.STYLE_CLASS, "secondaryText");
 
 		// a few rows of each table, the rest scrolls
-		presetTable.setPreferredScrollableViewportSize(new Dimension(640, 6 * presetTable.getRowHeight()));
-		jobTable.setPreferredScrollableViewportSize(new Dimension(640, 6 * jobTable.getRowHeight()));
+		presetTable.setPreferredScrollableViewportSize(new Dimension(720, 6 * presetTable.getRowHeight()));
+		jobTable.setPreferredScrollableViewportSize(new Dimension(720, 6 * jobTable.getRowHeight()));
 
 		presetTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		presetTable.setFillsViewportHeight(true);
 		presetTable.getColumnModel().getColumn(0).setMaxWidth(60);
-		presetTable.getColumnModel().getColumn(2).setPreferredWidth(280);
-		for (int column : new int[] { 3, 4 }) {
+		presetTable.getColumnModel().getColumn(1).setPreferredWidth(130);
+		presetTable.getColumnModel().getColumn(2).setPreferredWidth(220);
+		presetTable.getColumnModel().getColumn(MATCH_MODE).setPreferredWidth(130);
+		presetTable.getColumnModel().getColumn(MATCH_MODE).setCellEditor(new DefaultCellEditor(new JComboBox<String>(new String[] { RenamePanel.MATCH_MODE_STRICT, RenamePanel.MATCH_MODE_OPPORTUNISTIC })));
+		for (int column : new int[] { 3, 4, MATCH_MODE }) {
 			presetTable.getColumnModel().getColumn(column).setCellRenderer(new TextRenderer());
 		}
 		presetTable.getSelectionModel().addListSelectionListener(evt -> runButton.setEnabled(presetTable.getSelectedRow() >= 0));
@@ -97,7 +105,7 @@ public class WatchFoldersDialog extends JDialog {
 		Accessibility.name(jobTable, "Jobs");
 		Accessibility.name(logArea, "Log of the selected job");
 
-		JPanel content = new JPanel(new MigLayout("insets dialog, fill, wrap 1", "[grow, fill, 640lp]", "[][][grow 40, fill][][][grow 40, fill][grow 20, fill][]"));
+		JPanel content = new JPanel(new MigLayout("insets dialog, fill, wrap 1", "[grow, fill, 720lp]", "[][][grow 40, fill][][][grow 40, fill][grow 20, fill][]"));
 		content.add(intro);
 		content.add(header("Presets"), "gaptop 8");
 		content.add(new JScrollPane(presetTable));
@@ -184,7 +192,7 @@ public class WatchFoldersDialog extends JDialog {
 
 		List<Preset> presets = new ArrayList<Preset>();
 
-		private final String[] columns = { "Watch", "Preset", "Folder", "Source", "Action" };
+		private final String[] columns = { "Watch", "Preset", "Folder", "Source", "Action", "Match Mode" };
 
 		@Override
 		public int getRowCount() {
@@ -208,7 +216,7 @@ public class WatchFoldersDialog extends JDialog {
 
 		@Override
 		public boolean isCellEditable(int row, int column) {
-			return column == 0;
+			return column == 0 || column == MATCH_MODE;
 		}
 
 		@Override
@@ -223,14 +231,20 @@ public class WatchFoldersDialog extends JDialog {
 				return String.valueOf(preset.getInputFolder());
 			case 3:
 				return preset.getDatasource() == null ? "Autodetect" : preset.getDatasource().getName();
-			default:
+			case 4:
 				return preset.getRenameAction() == null ? "" : preset.getRenameAction().getDisplayName();
+			default:
+				return manager.isStrict(preset.getName()) ? RenamePanel.MATCH_MODE_STRICT : RenamePanel.MATCH_MODE_OPPORTUNISTIC;
 			}
 		}
 
 		@Override
 		public void setValueAt(Object value, int row, int column) {
 			Preset preset = presets.get(row);
+			if (column == MATCH_MODE) {
+				manager.setStrict(preset.getName(), !RenamePanel.MATCH_MODE_OPPORTUNISTIC.equals(value));
+				return;
+			}
 			manager.setWatched(preset.getName(), Boolean.TRUE.equals(value));
 
 			if (Boolean.TRUE.equals(value) && !manager.isWatched(preset.getName())) {

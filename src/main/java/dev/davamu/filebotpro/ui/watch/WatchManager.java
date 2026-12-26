@@ -49,16 +49,19 @@ public class WatchManager {
 	public interface Processor {
 
 		/**
+		 * @param strict
+		 *            only accept reliable matches
 		 * @return the new files
 		 */
-		List<File> process(Preset preset, List<File> files) throws Exception;
+		List<File> process(Preset preset, List<File> files, boolean strict) throws Exception;
 	}
 
 	private static WatchManager instance;
 
 	public static synchronized WatchManager getInstance() {
 		if (instance == null) {
-			instance = new WatchManager(RenamePanel::getStoredPresets, Settings.forPackage(WatchManager.class).node("watched").asMap(), WatchManager::rename, WatchManager::getRenamedFiles, Long.getLong(SETTLE_DELAY, 10_000));
+			Settings settings = Settings.forPackage(WatchManager.class);
+			instance = new WatchManager(RenamePanel::getStoredPresets, settings.node("watched").asMap(), settings.node("mode").asMap(), WatchManager::rename, WatchManager::getRenamedFiles, Long.getLong(SETTLE_DELAY, 10_000));
 
 			// what a job logs goes into the job
 			log.addHandler(new JobLogHandler());
@@ -68,6 +71,7 @@ public class WatchManager {
 
 	private final Supplier<Map<String, Preset>> presets;
 	private final Map<String, String> watched;
+	private final Map<String, String> modes;
 	private final Processor processor;
 	private final Supplier<Set<File>> renamed;
 	private final long settleDelay;
@@ -91,12 +95,15 @@ public class WatchManager {
 	/**
 	 * @param watched
 	 *            names of the watched presets (kept between sessions)
+	 * @param modes
+	 *            match mode of each watched preset that is not Strict (kept between sessions)
 	 * @param renamed
 	 *            files that have been renamed before, also in earlier sessions
 	 */
-	public WatchManager(Supplier<Map<String, Preset>> presets, Map<String, String> watched, Processor processor, Supplier<Set<File>> renamed, long settleDelay) {
+	public WatchManager(Supplier<Map<String, Preset>> presets, Map<String, String> watched, Map<String, String> modes, Processor processor, Supplier<Set<File>> renamed, long settleDelay) {
 		this.presets = presets;
 		this.watched = watched;
+		this.modes = modes;
 		this.processor = processor;
 		this.renamed = renamed;
 		this.settleDelay = settleDelay;
@@ -113,6 +120,23 @@ public class WatchManager {
 
 	public boolean isWatched(String preset) {
 		return watched.containsKey(preset);
+	}
+
+	/**
+	 * Nobody checks the new names of a watched folder before the files are renamed, so only reliable matches are accepted unless the user has chosen otherwise for
+	 * the folder. The match mode of the preset is for the Rename panel, where the new names are shown first.
+	 */
+	public boolean isStrict(String preset) {
+		return !RenamePanel.MATCH_MODE_OPPORTUNISTIC.equals(modes.get(preset));
+	}
+
+	public void setStrict(String preset, boolean strict) {
+		if (strict) {
+			modes.remove(preset);
+		} else {
+			modes.put(preset, RenamePanel.MATCH_MODE_OPPORTUNISTIC);
+		}
+		fireChanged();
 	}
 
 	public boolean isWatching() {
@@ -148,6 +172,11 @@ public class WatchManager {
 			}
 			startWatching(preset);
 		}
+		for (String name : new ArrayList<String>(modes.keySet())) {
+			if (!presets.get().containsKey(name)) {
+				modes.remove(name);
+			}
+		}
 		fireChanged();
 	}
 
@@ -166,6 +195,16 @@ public class WatchManager {
 			watched.remove(name);
 			stopWatching(name);
 		}
+		fireChanged();
+	}
+
+	/**
+	 * A preset that has been deleted: another one with the same name is not watched because of it
+	 */
+	public synchronized void forget(String name) {
+		watched.remove(name);
+		modes.remove(name);
+		stopWatching(name);
 		fireChanged();
 	}
 
@@ -276,7 +315,7 @@ public class WatchManager {
 		JobLogHandler.CURRENT.set(job);
 		try {
 			// jobs run in the background: no message windows
-			List<File> results = NotificationHandler.muted(() -> processor.process(preset, job.getFiles()));
+			List<File> results = NotificationHandler.muted(() -> processor.process(preset, job.getFiles(), isStrict(preset.getName())));
 			produced.addAll(results);
 			written.addAll(results);
 			job.done(results.size());
@@ -292,13 +331,12 @@ public class WatchManager {
 	/**
 	 * The same steps as the command line takes: match the files, format the new names, rename, write the history and store the matches
 	 */
-	static List<File> rename(Preset preset, List<File> files) throws Exception {
+	static List<File> rename(Preset preset, List<File> files, boolean strict) throws Exception {
 		ExpressionFileFormat format = preset.getFormat();
 		if (format == null) {
 			throw new IllegalStateException("The preset has no format");
 		}
 
-		boolean strict = !RenamePanel.MATCH_MODE_OPPORTUNISTIC.equalsIgnoreCase(preset.getMatchMode());
 		Locale locale = preset.getLanguage() == null ? Locale.ENGLISH : preset.getLanguage().getLocale();
 
 		return new CmdlineOperations().rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, null, preset.getRenameAction(), ConflictAction.SKIP, null);

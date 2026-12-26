@@ -105,6 +105,7 @@ import dev.davamu.filebotpro.ui.transfer.BackgroundFileTransferablePolicy;
 import dev.davamu.filebotpro.ui.transfer.FileListSelection;
 import dev.davamu.filebotpro.ui.transfer.TransferablePolicy;
 import dev.davamu.filebotpro.ui.transfer.TransferablePolicy.TransferAction;
+import dev.davamu.filebotpro.ui.watch.WatchManager;
 import dev.davamu.filebotpro.util.AlphanumComparator;
 import dev.davamu.filebotpro.util.PreferencesMap.PreferencesEntry;
 import dev.davamu.filebotpro.util.ui.ActionPopup;
@@ -1320,6 +1321,7 @@ public class RenamePanel extends JComponent {
 				break;
 			case DELETE:
 				persistentPresets.remove(preset.getName());
+				WatchManager.getInstance().forget(preset.getName());
 				break;
 			case CANCEL:
 				break;

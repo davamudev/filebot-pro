@@ -36,6 +36,7 @@ public class WatchManagerTest {
 
 	private final Map<String, Preset> presets = new LinkedHashMap<String, Preset>();
 	private final Map<String, String> watched = new ConcurrentHashMap<String, String>();
+	private final Map<String, String> modes = new ConcurrentHashMap<String, String>();
 	private final List<List<File>> batches = new CopyOnWriteArrayList<List<File>>();
 
 	// files that were renamed in earlier sessions
@@ -50,7 +51,7 @@ public class WatchManagerTest {
 	}
 
 	private WatchManager manager(WatchManager.Processor processor) {
-		manager = new WatchManager(() -> presets, watched, processor, () -> renamed, 300);
+		manager = new WatchManager(() -> presets, watched, modes, processor, () -> renamed, 300);
 		return manager;
 	}
 
@@ -83,7 +84,7 @@ public class WatchManagerTest {
 		preset("a", folder.toFile(), null, "{fn}");
 		preset("No Folder", null, null, "{fn}");
 
-		WatchManager m = manager((p, files) -> files);
+		WatchManager m = manager((p, files, strict) -> files);
 
 		List<String> names = new ArrayList<String>();
 		m.getPresets().forEach(p -> names.add(p.getName()));
@@ -98,7 +99,7 @@ public class WatchManagerTest {
 	public void newFilesAreProcessedOnceTheyAreComplete() throws Exception {
 		preset("Videos", folder.toFile(), "f.name =~ /mkv$/", "{fn}");
 
-		WatchManager m = manager((p, files) -> {
+		WatchManager m = manager((p, files, strict) -> {
 			batches.add(new ArrayList<File>(files));
 			return files;
 		});
@@ -145,7 +146,7 @@ public class WatchManagerTest {
 		preset("Videos", folder.toFile(), null, "{fn}");
 
 		// like a preset that moves files into a folder inside the watched folder
-		WatchManager m = manager((p, files) -> {
+		WatchManager m = manager((p, files, strict) -> {
 			batches.add(new ArrayList<File>(files));
 			List<File> results = new ArrayList<File>();
 			for (File f : files) {
@@ -173,7 +174,7 @@ public class WatchManagerTest {
 		preset("Videos", folder.toFile(), null, "{fn}");
 
 		// a format like {n}/{n}, relative to the folder of the file
-		WatchManager m = manager((p, files) -> {
+		WatchManager m = manager((p, files, strict) -> {
 			List<File> results = new ArrayList<File>();
 			for (File f : files) {
 				File target = new File(new File(f.getParentFile(), "Series"), f.getName());
@@ -207,7 +208,7 @@ public class WatchManagerTest {
 		preset("Videos", folder.toFile(), null, "{fn}");
 		Files.writeString(folder.resolve("a.mkv"), "a");
 
-		WatchManager m = manager((p, files) -> {
+		WatchManager m = manager((p, files, strict) -> {
 			throw new IllegalStateException("Failed to match files");
 		});
 
@@ -226,7 +227,7 @@ public class WatchManagerTest {
 		watched.put("Videos", "true");
 		watched.put("Deleted Preset", "true");
 
-		WatchManager m = manager((p, files) -> files);
+		WatchManager m = manager((p, files, strict) -> files);
 		m.start();
 
 		assertTrue(m.isWatching());
@@ -237,11 +238,64 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void watchedFoldersOnlyGuessIfTheyAreToldTo() throws Exception {
+		// the preset editor stores Opportunistic unless the user chooses another mode
+		presets.put("Videos", new Preset("Videos", folder.toFile(), null, new ExpressionFormat("{fn}"), LocalDatasource.FILE, null, RenamePanel.MATCH_MODE_OPPORTUNISTIC, null, StandardRenameAction.MOVE));
+
+		List<Boolean> modes = new CopyOnWriteArrayList<Boolean>();
+		WatchManager m = manager((p, files, strict) -> {
+			modes.add(strict);
+			return List.of();
+		});
+
+		assertTrue(m.isStrict("Videos"));
+		Files.writeString(folder.resolve("a.mkv"), "a");
+		await(m.runNow("Videos"));
+
+		m.setStrict("Videos", false);
+		assertFalse(m.isStrict("Videos"));
+		await(m.runNow("Videos"));
+
+		// the choice is kept while the folder is not watched
+		m.setWatched("Videos", true);
+		m.setWatched("Videos", false);
+		assertFalse(m.isStrict("Videos"));
+
+		m.setStrict("Videos", true);
+		await(m.runNow("Videos"));
+		assertEquals(List.of(true, false, true), modes);
+		assertTrue(this.modes.isEmpty());
+	}
+
+	@Test
+	public void deletedPresetsAreForgotten() throws Exception {
+		preset("My Preset", folder.toFile(), null, "{fn}");
+		WatchManager m = manager((p, files, strict) -> files);
+		m.setWatched("My Preset", true);
+		m.setStrict("My Preset", false);
+
+		presets.remove("My Preset");
+		m.forget("My Preset");
+		assertFalse(m.isWatching());
+
+		// another preset that gets the same name
+		preset("My Preset", folder.toFile(), null, "{fn}");
+		assertFalse(m.isWatched("My Preset"));
+		assertTrue(m.isStrict("My Preset"));
+
+		// a choice for a preset that is not there anymore does not stay for good, but the one for a folder that is not watched does
+		modes.put("Gone", RenamePanel.MATCH_MODE_OPPORTUNISTIC);
+		modes.put("My Preset", RenamePanel.MATCH_MODE_OPPORTUNISTIC);
+		m.start();
+		assertEquals(Set.of("My Preset"), modes.keySet());
+	}
+
+	@Test
 	public void presetsRenameLikeTheCommandLine() throws Exception {
 		Preset preset = preset("Sorted", folder.toFile(), null, "Sorted/{fn.upper()}");
 		File file = Files.writeString(folder.resolve("movie.mkv"), "x").toFile();
 
-		List<File> results = WatchManager.rename(preset, List.of(file));
+		List<File> results = WatchManager.rename(preset, List.of(file), true);
 
 		assertEquals(1, results.size());
 		assertEquals("MOVIE.mkv", results.get(0).getName());
@@ -249,7 +303,7 @@ public class WatchManagerTest {
 		assertFalse(file.exists());
 
 		Preset noFormat = preset("No Format", folder.toFile(), null, null);
-		assertThrows(IllegalStateException.class, () -> WatchManager.rename(noFormat, List.of(file)));
+		assertThrows(IllegalStateException.class, () -> WatchManager.rename(noFormat, List.of(file), true));
 	}
 
 }
