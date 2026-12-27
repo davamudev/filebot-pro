@@ -37,6 +37,7 @@ All notable changes to FileBot Pro.
 - The progress bar counts bytes when files are copied or moved to another drive, so it also moves within a large file.
 - Conflicts: tick the files to replace one by one, compare their quality, or replace only those that get better.
 - Watched folders write artwork and NFO files, download subtitles and number files or keep the better one, as their preset says.
+- Watched folders: **Review…** opens the files that have not been renamed in the Rename panel, with the same preset.
 
 ### Changed
 

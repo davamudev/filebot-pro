@@ -2,6 +2,7 @@ package dev.davamu.filebotpro.ui.watch;
 
 import java.awt.Dimension;
 import java.awt.Window;
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -30,6 +31,7 @@ import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.ui.rename.RenamePanel;
+import dev.davamu.filebotpro.util.ui.SwingEventBus;
 import net.miginfocom.swing.MigLayout;
 
 /**
@@ -49,6 +51,7 @@ public class WatchFoldersDialog extends JDialog {
 	private final JTextArea logArea = new JTextArea(6, 40);
 	private final JLabel status = new JLabel();
 	private final JButton runButton = new JButton("Run Now");
+	private final JButton reviewButton = new JButton("Review…");
 
 	// the status says that there are no presets
 	private boolean noPresets = false;
@@ -101,6 +104,16 @@ public class WatchFoldersDialog extends JDialog {
 			}
 		});
 
+		reviewButton.setToolTipText("Match the files that have not been renamed in the Rename panel, with the same preset");
+		reviewButton.setEnabled(false);
+		reviewButton.addActionListener(evt -> {
+			WatchJob job = getSelectedJob();
+			Preset preset = job == null ? null : manager.getPresets().stream().filter(p -> p.getName().equals(job.getPreset())).findFirst().orElse(null);
+			if (preset != null) {
+				SwingEventBus.getInstance().post(new RenamePanel.Review(preset, getFilesToReview(job)));
+			}
+		});
+
 		JButton close = new JButton("Close");
 		close.putClientProperty(FlatClientProperties.STYLE_CLASS, "accent");
 		close.addActionListener(evt -> dispose());
@@ -118,7 +131,8 @@ public class WatchFoldersDialog extends JDialog {
 		content.add(header("Jobs"), "gaptop 8");
 		content.add(new JScrollPane(jobTable));
 		content.add(new JScrollPane(logArea));
-		content.add(close, "growx 0, alignx right, gaptop 4");
+		content.add(reviewButton, "growx 0, gaptop 4, split 2");
+		content.add(close, "growx 0, gapbefore push, gaptop 4");
 
 		content.registerKeyboardAction(evt -> dispose(), KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
@@ -145,7 +159,7 @@ public class WatchFoldersDialog extends JDialog {
 
 	private void refresh() {
 		int preset = presetTable.getSelectedRow();
-		WatchJob job = jobTable.getSelectedRow() >= 0 && jobTable.getSelectedRow() < jobModel.jobs.size() ? jobModel.jobs.get(jobTable.getSelectedRow()) : null;
+		WatchJob job = getSelectedJob();
 
 		presetModel.presets = manager.getPresets();
 		presetModel.fireTableDataChanged();
@@ -172,9 +186,23 @@ public class WatchFoldersDialog extends JDialog {
 		}
 	}
 
-	private void showLog() {
+	private WatchJob getSelectedJob() {
 		int row = jobTable.getSelectedRow();
-		String text = row >= 0 && row < jobModel.jobs.size() ? jobModel.jobs.get(row).getLog() : "";
+		return row >= 0 && row < jobModel.jobs.size() ? jobModel.jobs.get(row) : null;
+	}
+
+	/**
+	 * The files that have not been renamed and are still there
+	 */
+	private static List<File> getFilesToReview(WatchJob job) {
+		return job.getFiles().stream().filter(f -> job.getNotRenamed().containsKey(f) && f.isFile()).toList();
+	}
+
+	private void showLog() {
+		WatchJob job = getSelectedJob();
+		reviewButton.setEnabled(job != null && !getFilesToReview(job).isEmpty());
+
+		String text = job == null ? "" : job.getLog();
 		if (!text.equals(logArea.getText())) {
 			logArea.setText(text);
 			logArea.setCaretPosition(0);

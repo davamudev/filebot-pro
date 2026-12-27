@@ -2233,6 +2233,21 @@ Puerto del proxy: no hay servidor proxy
 # Carpetas vigiladas
 # ---------------------------------------------------------------------------------------------------------------------
 
+Review…
+Revisar…
+
+Review
+Revisar
+
+Match the files that have not been renamed in the Rename panel, with the same preset
+Emparejar en el panel Renombrar los archivos que no se han renombrado, con el mismo preset
+
+Replace the %d files in the list?
+¿Sustituir los %d archivos de la lista?
+
+Replace the file in the list?
+¿Sustituir el archivo de la lista?
+
 Watched Folders
 Carpetas vigiladas
 

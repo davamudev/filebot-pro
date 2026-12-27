@@ -1722,17 +1722,48 @@ public class RenamePanel extends JComponent {
 		}
 	};
 
+	/**
+	 * Files that a watched folder has not renamed, to match them with its preset and check them here
+	 */
+	public record Review(Preset preset, List<File> files) {
+	}
+
+	public void review(Review review) {
+		int count = renameModel.files().size();
+		if (count > 0 && !review.files().containsAll(renameModel.files())) {
+			String message = count == 1 ? "Replace the file in the list?" : String.format("Replace the %d files in the list?", count);
+			if (JOptionPane.showConfirmDialog(getWindow(this), message, "Review", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
+				return;
+			}
+		}
+		new ApplyPresetAction(review.preset(), review.files()).actionPerformed(new ActionEvent(this, ActionEvent.ACTION_PERFORMED, review.preset().getName()));
+	}
+
 	private class ApplyPresetAction extends AutoCompleteAction {
 
 		private Preset preset;
 
+		// take these files instead of the ones that the preset selects, or null
+		private List<File> files;
+
 		public ApplyPresetAction(Preset preset) {
+			this(preset, null);
+		}
+
+		public ApplyPresetAction(Preset preset, List<File> files) {
 			super(preset.getName(), preset.getIcon(), preset::getAutoCompleteMatcher);
 			this.preset = preset;
+			this.files = files;
 		}
 
 		@Override
 		public List<File> getFiles(ActionEvent evt) {
+			if (files != null) {
+				renameModel.clear();
+				renameModel.files().addAll(files);
+				return files;
+			}
+
 			File inputFolder = preset.getInputFolder();
 
 			if (inputFolder == null) {

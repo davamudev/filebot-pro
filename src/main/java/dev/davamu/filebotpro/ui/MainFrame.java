@@ -33,6 +33,8 @@ import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.cli.GroovyPad;
 import dev.davamu.filebotpro.ui.i18n.Messages;
+import dev.davamu.filebotpro.ui.rename.RenamePanel;
+import dev.davamu.filebotpro.ui.rename.RenamePanelBuilder;
 import dev.davamu.filebotpro.ui.theme.Accent;
 import dev.davamu.filebotpro.ui.theme.Theme;
 import dev.davamu.filebotpro.ui.theme.ThemeManager;
@@ -240,6 +242,19 @@ public class MainFrame extends JFrame {
 		showPanel(transfer.getTarget());
 
 		SwingEventBus.getInstance().post(transfer.getTransferable());
+	}
+
+	@Subscribe
+	public void review(RenamePanel.Review review) {
+		PanelBuilder builder = new RenamePanelBuilder();
+		navigation.setSelectedItem(builder);
+		showPanel(builder);
+
+		setVisible(true);
+		toFront();
+		if (findPanel(builder) instanceof RenamePanel panel) {
+			panel.review(review);
+		}
 	}
 
 	private void showPanel(PanelBuilder selectedBuilder) {
