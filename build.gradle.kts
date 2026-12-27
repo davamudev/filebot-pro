@@ -431,12 +431,12 @@ if (isWindows) {
         "description" to appDescription,
     )
 
-    /** A tool of the newest Windows SDK on this computer. */
+    /** A tool of the newest Windows SDK on this computer. Without one, only the task itself fails and not everything that lists the tasks. */
     fun windowsSdk(tool: String): String =
-        File(System.getenv("ProgramFiles(x86)"), "Windows Kits/10/bin").listFiles().orEmpty()
+        File(System.getenv("ProgramFiles(x86)") ?: "", "Windows Kits/10/bin").listFiles().orEmpty()
             .map { File(it, "x64/$tool.exe") }.filter { it.isFile }
             .maxByOrNull { it.parentFile.parentFile.name.split('.').fold(0L) { n, part -> n * 100_000 + (part.toLongOrNull() ?: 0) } }
-            ?.path ?: throw GradleException("$tool.exe not found, install the Windows SDK")
+            ?.path ?: "$tool.exe"
 
     val msixImages = tasks.register<JavaExec>("msixImages") {
         description = "Renders the images of the package for the Microsoft Store."
