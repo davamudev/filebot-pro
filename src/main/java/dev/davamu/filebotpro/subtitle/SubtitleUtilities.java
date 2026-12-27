@@ -372,6 +372,7 @@ public final class SubtitleUtilities {
 			// convert only text encoding
 			Reader reader = createTextReader(new ByteBufferInputStream(file.getData()), true, UTF_8);
 			IOUtils.copy(reader, writer);
+			writer.flush();
 		}
 
 		return buffer.getByteBuffer();
