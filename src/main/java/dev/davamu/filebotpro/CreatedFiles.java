@@ -22,7 +22,6 @@ import java.util.Set;
 
 import dev.davamu.filebotpro.History.Created;
 import dev.davamu.filebotpro.History.Sequence;
-import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.util.PlainFileXattrView;
 
 /**
@@ -89,29 +88,95 @@ public final class CreatedFiles {
 	 * @return files that have been made for them, and that no other file needs. A file that has changed since then is left alone, because somebody else has written to it.
 	 */
 	public static List<File> find(History history, Map<File, File> reverted) {
-		Set<File> own = new HashSet<File>(reverted.keySet());
-		own.addAll(reverted.values());
-
-		Map<File, Boolean> inUse = new HashMap<File, Boolean>();
+		Set<File> originals = new HashSet<File>(reverted.values());
+		Map<File, Folder> folders = new HashMap<File, Folder>();
 		List<File> files = new ArrayList<File>();
 
-		for (Created it : getCreated(history, reverted.keySet())) {
-			if (it.isFolder() || !it.isUnchanged()) {
-				continue;
-			}
-
-			// it is named after one of the files, e.g. Avatar (2009).nfo, or it is for all of the files in the folder and below, e.g. poster.jpg
-			File folder = it.path().getParentFile();
-			List<File> others = getChildren(folder, f -> isMedia(f) && !own.contains(f));
-			List<File> media = new ArrayList<File>(others);
-			reverted.keySet().stream().filter(f -> folder.equals(f.getParentFile())).forEach(media::add);
-
-			File owner = CompanionFiles.getMediaFile(it.path(), media);
-			if (owner == null ? !inUse.computeIfAbsent(folder, f -> hasMedia(f, own, 6)) : !others.contains(owner)) {
-				files.add(it.path());
+		for (Candidate it : getCandidates(history, reverted)) {
+			if (!it.created.isFolder()) {
+				File file = it.created.path();
+				if (!folders.computeIfAbsent(file.getParentFile(), folder -> new Folder(folder, reverted, originals)).isNeeded(file, it.undone) && it.created.isUnchanged()) {
+					files.add(file);
+				}
 			}
 		}
 		return files;
+	}
+
+	/**
+	 * The media files in a folder and below, once the files have been put back
+	 */
+	private static class Folder {
+
+		private final File folder;
+		private final Map<File, File> reverted;
+		private final Set<File> originals;
+
+		// names in lower case and without extension: files that stay, files that are not there anymore, and files that are there again
+		private final Set<String> others = new HashSet<String>();
+		private final Set<String> gone = new HashSet<String>();
+		private final Set<String> restored = new HashSet<String>();
+
+		private Boolean hasOthers;
+		private Boolean hasRestored;
+
+		Folder(File folder, Map<File, File> reverted, Set<File> originals) {
+			this.folder = folder;
+			this.reverted = reverted;
+			this.originals = originals;
+
+			getChildren(folder, f -> isMedia(f) && isOther(f)).forEach(f -> others.add(getKey(f)));
+			reverted.forEach((file, original) -> {
+				if (folder.equals(file.getParentFile())) {
+					gone.add(getKey(file));
+				}
+				if (folder.equals(original.getParentFile()) && !reverted.containsKey(original)) {
+					restored.add(getKey(original));
+				}
+			});
+		}
+
+		private static String getKey(File file) {
+			return getNameWithoutExtension(file.getName()).toLowerCase();
+		}
+
+		private boolean isOther(File file) {
+			return !reverted.containsKey(file) && !originals.contains(file);
+		}
+
+		/**
+		 * @param undone
+		 *            true if the file has been made by the rename that is undone, so that it has nothing to do with the files that are there again
+		 */
+		boolean isNeeded(File file, boolean undone) {
+			// it is named after one of the files, e.g. Avatar (2009).nfo, and the longest name counts
+			String name = getKey(file);
+			for (int i = name.length(); i > 0; i--) {
+				if (i == name.length() || !Character.isLetterOrDigit(name.charAt(i))) {
+					String key = name.substring(0, i);
+					if (others.contains(key) || !undone && restored.contains(key)) {
+						return true;
+					}
+					if (gone.contains(key)) {
+						return false;
+					}
+				}
+			}
+
+			// or it is for all of the files in the folder and below, e.g. poster.jpg
+			if (hasOthers == null) {
+				hasOthers = hasMedia(folder, 6);
+			}
+			if (hasRestored == null) {
+				hasRestored = originals.stream().anyMatch(f -> !reverted.containsKey(f) && f.toPath().startsWith(folder.toPath()));
+			}
+			return hasOthers || !undone && hasRestored;
+		}
+
+		private boolean hasMedia(File folder, int depth) {
+			List<File> children = getChildren(folder);
+			return children.stream().anyMatch(f -> isMedia(f) && f.isFile() && isOther(f)) || depth > 0 && children.stream().anyMatch(f -> f.isDirectory() && hasMedia(f, depth - 1));
+		}
 	}
 
 	/**
@@ -131,40 +196,42 @@ public final class CreatedFiles {
 		}
 
 		// Movies/Avatar (2009)/Trailers before Movies/Avatar (2009)
-		getCreated(history, reverted.keySet()).stream().filter(it -> it.isFolder() && it.isUnchanged()).map(Created::path).sorted(comparing((File f) -> f.getPath().length()).reversed()).forEach(CreatedFiles::deleteEmptyFolder);
+		getCandidates(history, reverted).stream().map(Candidate::created).filter(it -> it.isFolder() && it.isUnchanged()).map(Created::path).sorted(comparing((File f) -> f.getPath().length()).reversed()).forEach(CreatedFiles::deleteEmptyFolder);
 		return removed;
 	}
 
 	/**
-	 * What has been made in the folders of the given files and in the folders above them, also for files that have been renamed at another time
+	 * @param undone
+	 *            true if it has been made by a rename that is undone, and not by an earlier one
 	 */
-	private static Collection<Created> getCreated(History history, Collection<File> files) {
+	private record Candidate(Created created, boolean undone) {
+	}
+
+	/**
+	 * What has been made in the folders of the given files and in the folders above them, also by other renames, e.g. the poster of a series
+	 */
+	private static Collection<Candidate> getCandidates(History history, Map<File, File> reverted) {
 		Set<File> folders = new HashSet<File>();
-		for (File file : files) {
+		for (File file : reverted.keySet()) {
 			for (File folder = file.getParentFile(); folder != null && folders.add(folder); folder = folder.getParentFile()) {
 				// and the folders above
 			}
 		}
 
 		// the last one counts if the same file has been made several times
-		Map<File, Created> created = new LinkedHashMap<File, Created>();
+		Map<File, Candidate> candidates = new LinkedHashMap<File, Candidate>();
 		for (Sequence sequence : history.sequences()) {
-			for (Created it : sequence.created()) {
-				if (folders.contains(it.isFolder() ? it.path() : it.path().getParentFile())) {
-					created.put(it.path(), it);
-				}
+			List<Created> created = sequence.created().stream().filter(it -> folders.contains(it.isFolder() ? it.path() : it.path().getParentFile())).toList();
+			if (created.size() > 0) {
+				boolean undone = sequence.elements().stream().anyMatch(it -> it.original().equals(reverted.get(it.destination())));
+				created.forEach(it -> candidates.put(it.path(), new Candidate(it, undone)));
 			}
 		}
-		return created.values();
+		return candidates.values();
 	}
 
 	private static boolean isMedia(File file) {
 		return VIDEO_FILES.accept(file) || AUDIO_FILES.accept(file) || hasExtension(file, "iso", "strm");
-	}
-
-	private static boolean hasMedia(File folder, Set<File> own, int depth) {
-		List<File> children = getChildren(folder);
-		return children.stream().anyMatch(f -> isMedia(f) && f.isFile() && !own.contains(f)) || depth > 0 && children.stream().anyMatch(f -> f.isDirectory() && hasMedia(f, own, depth - 1));
 	}
 
 	private static void deleteEmptyFolder(File folder) {

@@ -8,6 +8,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -137,6 +138,62 @@ public class CreatedFilesTest {
 		Map<File, File> reverted = rename(StandardRenameAction.MOVE, Map.of("Movie/movie.mkv", "Movie/Avatar (2009).mkv"), "Movie/Avatar (2009).nfo", "Movie/poster.jpg");
 		assertEquals(List.of("Movie/Avatar (2009).nfo", "Movie/poster.jpg"), revert(reverted));
 		assertEquals(List.of("Movie/", "Movie/movie.mkv"), tree());
+	}
+
+	/**
+	 * Only the last of two renames is undone, so everything that has been made for the first one is still needed
+	 */
+	@Test
+	public void whatAnEarlierRenameHasMadeStays() throws Exception {
+		String[] created = { "TV/Show/tvshow.nfo", "TV/Show/poster.jpg", "TV/Show/Show - S01E01.nfo" };
+		Map<File, File> first = rename(StandardRenameAction.MOVE, Map.of("in/1.mkv", "TV/Show/Show - S01E01.mkv"), created);
+		Map<File, File> second = renameAgain("TV/Show/Show - S01E01.mkv", "TV/Show/Season 01/Show - S01E01.mkv", "TV/Show/Season 01/Show - S01E01.jpg");
+		assertEquals(List.of("TV/Show/Season 01/Show - S01E01.jpg"), names(CreatedFiles.find(HistorySpooler.getInstance().getCompleteHistory(), second)));
+		assertEquals(List.of("TV/Show/Season 01/Show - S01E01.jpg"), revert(second));
+		assertEquals(List.of("TV/", "TV/Show/", "TV/Show/Show - S01E01.mkv", "TV/Show/Show - S01E01.nfo", "TV/Show/poster.jpg", "TV/Show/tvshow.nfo", "in/"), tree());
+
+		assertEquals(3, revert(first).size());
+		assertEquals(List.of("in/", "in/1.mkv"), tree());
+
+		// in the same folder
+		rename(StandardRenameAction.MOVE, Map.of("in/movie.mkv", "lib/Avatar/Avatar.mkv"), "lib/Avatar/Avatar.nfo", "lib/Avatar/poster.jpg", "lib/Avatar/Avatar.eng.srt");
+		assertEquals(List.of("lib/Avatar/Avatar (2009).nfo"), revert(renameAgain("lib/Avatar/Avatar.mkv", "lib/Avatar/Avatar (2009).mkv", "lib/Avatar/Avatar (2009).nfo")));
+		assertEquals(List.of("in/", "in/1.mkv", "lib/", "lib/Avatar/", "lib/Avatar/Avatar.eng.srt", "lib/Avatar/Avatar.mkv", "lib/Avatar/Avatar.nfo", "lib/Avatar/poster.jpg"), tree());
+	}
+
+	private Map<File, File> renameAgain(String from, String to, String... created) throws Exception {
+		File source = folder.resolve(from).toFile(), destination = folder.resolve(to).toFile();
+		List<File> folders = CreatedFiles.getMissingFolders(destination);
+		RenameService.appendHistory(StandardRenameAction.MOVE, null, source, RenameService.rename(StandardRenameAction.MOVE, source, destination), folders);
+		for (String path : created) {
+			write(path);
+		}
+		return Map.of(destination, source);
+	}
+
+	@Test
+	public void bothRenamesAtOnce() throws Exception {
+		rename(StandardRenameAction.MOVE, Map.of("in/1.mkv", "TV/Show/Show - S01E01.mkv"), "TV/Show/tvshow.nfo", "TV/Show/Show - S01E01.nfo");
+		renameAgain("TV/Show/Show - S01E01.mkv", "TV/Show/Season 01/Show - S01E01.mkv", "TV/Show/Season 01/Show - S01E01.jpg");
+		run("-revert", folder.toString());
+		assertEquals(List.of("in/", "in/1.mkv"), tree());
+	}
+
+	@Test
+	public void thousandsOfFilesInOneFolder() throws Exception {
+		Map<File, File> reverted = new LinkedHashMap<File, File>();
+		Sequence sequence = null;
+		Files.createDirectories(folder.resolve("flat"));
+		for (int i = 0; i < 1500; i++) {
+			File to = Files.writeString(folder.resolve("flat/Show - " + i + ".mkv"), "").toFile(), from = folder.resolve("in/" + i + ".mkv").toFile();
+			sequence = RenameService.appendHistory(StandardRenameAction.MOVE, sequence, from, to, List.of());
+			reverted.put(to, from);
+			write("flat/Show - " + i + ".nfo");
+		}
+		assertTimeout(Duration.ofSeconds(20), () -> assertEquals(1500, CreatedFiles.find(HistorySpooler.getInstance().getCompleteHistory(), reverted).size()));
+
+		// one of them
+		assertEquals(List.of("flat/Show - 7.nfo"), names(CreatedFiles.find(HistorySpooler.getInstance().getCompleteHistory(), Map.of(folder.resolve("flat/Show - 7.mkv").toFile(), folder.resolve("in/7.mkv").toFile()))));
 	}
 
 	@Test

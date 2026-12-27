@@ -151,6 +151,15 @@ public class History {
 			return to;
 		}
 
+		public File original() {
+			return new File(dir, from);
+		}
+
+		public File destination() {
+			File file = new File(to);
+			return file.isAbsolute() ? file : new File(dir, to);
+		}
+
 		@Override
 		public boolean equals(Object obj) {
 			if (obj instanceof Element) {
@@ -280,11 +289,7 @@ public class History {
 		List<Map.Entry<File, File>> list = new ArrayList<Map.Entry<File, File>>();
 		for (Sequence seq : sequences) {
 			for (Element elem : seq.elements()) {
-				File to = new File(elem.to());
-				if (!to.isAbsolute()) {
-					to = new File(elem.dir(), elem.to());
-				}
-				list.add(Map.entry(new File(elem.dir(), elem.from()), to));
+				list.add(Map.entry(elem.original(), elem.destination()));
 			}
 		}
 		reverse(list);
