@@ -68,6 +68,7 @@ All notable changes to FileBot Pro.
 - Subtitles that are exported or downloaded without converting them to another format are no longer empty or cut off.
 - Rename panel: **Override** never deletes a file whose new name leads to the same file, e.g. on a network drive.
 - Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
+- Extracting with `--conflict override` never changes other hard links to the file that it replaces.
 
 ### Security
 
