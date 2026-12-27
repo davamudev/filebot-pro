@@ -13,10 +13,13 @@ import java.io.StringWriter;
 import java.nio.channels.FileChannel;
 import java.nio.charset.CharacterCodingException;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -39,6 +42,11 @@ public class FilePreferences implements PreferencesFactory {
 	public static final String FILE_NAME = "preferences.properties";
 
 	private static final int SAVE_DELAY = 500; // milliseconds
+	private static final int CHECK_INTERVAL = 1000;
+
+	// Windows cannot replace a file while another process reads it
+	private static final int ATTEMPTS = 20;
+	private static final int ATTEMPT_DELAY = 50;
 
 	private static Store store;
 
@@ -82,32 +90,98 @@ public class FilePreferences implements PreferencesFactory {
 		});
 		private ScheduledFuture<?> task;
 
+		private Version version;
+		private long checked;
+
+		private record Version(FileTime modified, long size) {
+		}
+
 		Store(Path file) {
 			this.file = file;
 			try {
-				values.putAll(read());
+				setValues(read());
 			} catch (IOException e) {
 				log.warning("Failed to read the settings: " + e);
 			}
 		}
 
-		private Map<String, String> read() throws IOException {
+		private Map<String, String> load() throws IOException {
 			Properties properties = new Properties();
-			if (Files.isRegularFile(file)) {
-				try (Reader reader = Files.newBufferedReader(file, UTF_8)) {
-					properties.load(reader);
-				} catch (CharacterCodingException | IllegalArgumentException e) {
-					// e.g. a USB drive that has been pulled out: the settings start over, or with the backup of the last run
-					Path backup = file.resolveSibling(FILE_NAME + ".bak");
-					Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
-					log.warning(String.format("The settings cannot be read and are kept in [%s]", backup));
-					properties.clear();
-				}
+			try (Reader reader = Files.newBufferedReader(file, UTF_8)) {
+				properties.load(reader);
 			}
 			return properties.stringPropertyNames().stream().collect(toMap(it -> it, properties::getProperty));
 		}
 
+		private Map<String, String> read() throws IOException {
+			if (!Files.isRegularFile(file)) {
+				return Map.of();
+			}
+			try {
+				return load();
+			} catch (CharacterCodingException | IllegalArgumentException e) {
+				// e.g. a USB drive that has been pulled out: the settings start over, or with the backup of the last run
+				Path backup = file.resolveSibling(FILE_NAME + ".bak");
+				Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
+				log.warning(String.format("The settings cannot be read and are kept in [%s]", backup));
+				return Map.of();
+			}
+		}
+
+		private void setValues(Map<String, String> stored) {
+			version = getVersion();
+			checked = System.nanoTime();
+			values.clear();
+			values.putAll(stored);
+			changes.forEach((name, value) -> {
+				if (value == null) {
+					values.remove(name);
+				} else {
+					values.put(name, value);
+				}
+			});
+		}
+
+		private Version getVersion() {
+			try {
+				BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
+				return new Version(attributes.lastModifiedTime(), attributes.size());
+			} catch (IOException e) {
+				return null; // e.g. there is no file yet
+			}
+		}
+
+		/**
+		 * Other processes change the settings as well, e.g. a command in a terminal while the window is open
+		 */
+		private void refresh() {
+			if (System.nanoTime() - checked < TimeUnit.MILLISECONDS.toNanos(CHECK_INTERVAL)) {
+				return;
+			}
+			checked = System.nanoTime();
+			Version current = getVersion();
+			if (current != null && !current.equals(version)) {
+				reload();
+			}
+		}
+
+		private void reload() {
+			try {
+				setValues(load());
+			} catch (IOException | IllegalArgumentException e) {
+				debug.fine(e::toString); // it is read again later
+			}
+		}
+
+		synchronized void sync() throws IOException {
+			save();
+			if (Files.isRegularFile(file)) {
+				reload();
+			}
+		}
+
 		synchronized String get(String path, String key) {
+			refresh();
 			return values.get(path + SEPARATOR + key);
 		}
 
@@ -128,11 +202,13 @@ public class FilePreferences implements PreferencesFactory {
 		}
 
 		synchronized String[] getKeys(String path) {
+			refresh();
 			String prefix = path + SEPARATOR;
 			return values.keySet().stream().filter(it -> it.startsWith(prefix)).map(it -> it.substring(prefix.length())).toArray(String[]::new);
 		}
 
 		synchronized String[] getChildren(String path) {
+			refresh();
 			String prefix = path + "/";
 			return values.keySet().stream().filter(it -> it.startsWith(prefix)).map(it -> it.substring(prefix.length()).split("[/|]", 2)[0]).distinct().toArray(String[]::new);
 		}
@@ -146,35 +222,40 @@ public class FilePreferences implements PreferencesFactory {
 		}
 
 		synchronized void save() throws IOException {
-			if (changes.isEmpty()) {
-				return;
+			for (int i = 1; !changes.isEmpty(); i++) {
+				try {
+					write();
+				} catch (FileSystemException e) {
+					if (i == ATTEMPTS) {
+						throw e;
+					}
+					try {
+						wait(ATTEMPT_DELAY);
+					} catch (InterruptedException interrupted) {
+						throw e;
+					}
+				}
 			}
+		}
 
+		private void write() throws IOException {
 			try (FileChannel channel = FileChannel.open(file.resolveSibling("preferences.lock"), StandardOpenOption.WRITE, StandardOpenOption.CREATE)) {
 				lock(channel);
 
 				// keep what other processes have changed in the meantime
-				Map<String, String> current = new TreeMap<String, String>(read());
-				changes.forEach((name, value) -> {
-					if (value == null) {
-						current.remove(name);
-					} else {
-						current.put(name, value);
-					}
-				});
+				setValues(read());
 
 				// logins are part of the settings
 				Path temp = createOwnerOnlyFile(file.resolveSibling(FILE_NAME + ".tmp"));
-				Files.writeString(temp, format(current), UTF_8);
+				Files.writeString(temp, format(values), UTF_8);
 				try {
 					Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 				} catch (AtomicMoveNotSupportedException e) {
 					Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING); // e.g. on some USB drives
 				}
 
-				values.clear();
-				values.putAll(current);
 				changes.clear();
+				version = getVersion();
 			}
 		}
 
@@ -264,7 +345,11 @@ public class FilePreferences implements PreferencesFactory {
 
 		@Override
 		public void sync() throws BackingStoreException {
-			flush();
+			try {
+				store.sync();
+			} catch (IOException e) {
+				throw new BackingStoreException(e);
+			}
 		}
 	}
 
