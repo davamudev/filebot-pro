@@ -264,6 +264,13 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 		RememberedChoices.Key key = RememberedChoices.Key.series(query, files);
 		RememberedChoices choices = RememberedChoices.getInstance();
 		if (autodetection) {
+			// the files know best
+			Set<Integer> ids = getSeriesIds(files, provider.getIdentifier());
+			List<SearchResult> series = filterById(options, ids);
+			if (series.size() == 1) {
+				return series.get(0);
+			}
+
 			SearchResult choice = recall(choices.get(provider.getIdentifier(), key), options);
 			if (choice != null) {
 				return choice;
@@ -335,6 +342,10 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 			selectionMemory.put(selectionKey, userSelection);
 			return userSelection;
 		}
+	}
+
+	private static List<SearchResult> filterById(List<SearchResult> options, Set<Integer> ids) {
+		return options.stream().filter(it -> ids.contains(it.getId())).collect(toList());
 	}
 
 	private SearchResult recall(Choice choice, List<SearchResult> options) {

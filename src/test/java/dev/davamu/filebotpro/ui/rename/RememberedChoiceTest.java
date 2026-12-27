@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import dev.davamu.filebotpro.RememberedChoices;
 import dev.davamu.filebotpro.RememberedChoices.Key;
+import dev.davamu.filebotpro.media.XattrMetaInfo;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.EpisodeListProvider;
@@ -140,6 +141,18 @@ public class RememberedChoiceTest {
 		// the only one, or not found now
 		assertEquals(List.of("2 null"), match(series(revival), false, file));
 		assertThrows(Exception.class, () -> match(series(new SearchResult(3, "Zorblax Files"), revival), false, file));
+	}
+
+	@Test
+	public void filesThatTellTheirSeriesComeFirst() throws Exception {
+		SearchResult classic = new SearchResult(1, "Zorblax Files"), revival = new SearchResult(2, "Zorblax Files");
+		choices.put(DATABASE, new Key("zorblax files", ""), classic);
+
+		EpisodeListMatcher matcher = series(classic, revival);
+		File file = file("Zorblax.Files.S01E01.mkv");
+		SeriesInfo info = new SeriesInfo(database(EpisodeListProvider.class, List.of()), SortOrder.Airdate, Locale.ENGLISH, 2, SeriesInfo.TYPE_SERIES);
+		XattrMetaInfo.xattr.setMetaInfo(file, new Episode("Zorblax Files", 1, 1, "Title", 1, null, null, 2001, info), null);
+		assertEquals(List.of("2 null"), match(matcher, false, file));
 	}
 
 	@Test

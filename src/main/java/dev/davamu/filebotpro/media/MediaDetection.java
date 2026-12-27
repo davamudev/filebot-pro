@@ -1498,6 +1498,24 @@ public class MediaDetection {
 	}
 
 	/**
+	 * @param database
+	 *            identifier of the database, e.g. TheTVDB
+	 * @return ids of the series that the files tell themselves: the match of an earlier rename, or an id of TheTVDB in their path
+	 */
+	public static Set<Integer> getSeriesIds(Collection<File> files, String database) {
+		Set<Integer> ids = new LinkedHashSet<Integer>();
+		for (File file : files) {
+			Object match = file.exists() ? xattr.getMetaInfo(file) : null;
+			if (match instanceof Episode && ((Episode) match).getSeriesInfo() != null && database.equals(((Episode) match).getSeriesInfo().getDatabase())) {
+				ids.add(((Episode) match).getSeriesInfo().getId());
+			} else if (database.equals("TheTVDB")) {
+				ids.addAll(grepTheTvdbId(file.getPath()));
+			}
+		}
+		return ids;
+	}
+
+	/**
 	 * @return true if the file itself tells which movie it is: the match of an earlier rename, or an id in its path or its tags
 	 */
 	public static boolean hasMovieInfo(File movieFile) {

@@ -395,7 +395,7 @@ public class CmdlineOperations implements CmdlineInterface {
 
 			// select search result
 			if (results.size() > 0) {
-				SearchResult choice = recall(db, key, results);
+				SearchResult choice = recallSeries(db, query, files, key, results);
 				if (choice != null) {
 					recalled.add(key);
 				}
@@ -585,7 +585,7 @@ public class CmdlineOperations implements CmdlineInterface {
 				}
 
 				// what the user has picked for the same name, unless the file tells which movie it is
-				Movie choice = rememberedChoices && options.size() > 1 && !hasMovieInfo(file) ? recall(service, RememberedChoices.Key.movie(file), options) : null;
+				Movie choice = rememberedChoices && options.size() > 1 && !hasMovieInfo(file) ? recall(RememberedChoices.getInstance().get(service.getIdentifier(), RememberedChoices.Key.movie(file)), options) : null;
 				if (choice != null) {
 					options = singletonList(choice);
 				}
@@ -1255,18 +1255,43 @@ public class CmdlineOperations implements CmdlineInterface {
 	}
 
 	/**
-	 * @return true if the user has picked a series for these names, which are all the same but for the year
+	 * @return true if it is known which series all of these names stand for, which are the same but for the year
 	 */
 	private boolean isRemembered(EpisodeListProvider db, Collection<String> names, Collection<File> files) {
 		if (!rememberedChoices) {
 			return false;
 		}
 		Set<RememberedChoices.Key> keys = names.stream().map(it -> RememberedChoices.Key.series(it, files)).collect(toCollection(HashSet::new));
-		return keys.size() == 1 && RememberedChoices.getInstance().get(db.getIdentifier(), keys.iterator().next()) != null;
+		if (keys.size() != 1) {
+			return false;
+		}
+		RememberedChoices choices = RememberedChoices.getInstance();
+		RememberedChoices.Key key = keys.iterator().next();
+		return choices.get(db.getIdentifier(), key) != null || choices.getForAnyYear(db.getIdentifier(), key) != null || getSeriesIds(files, db.getIdentifier()).size() == 1;
 	}
 
-	private <T extends SearchResult> T recall(Datasource db, RememberedChoices.Key key, Collection<T> options) {
-		RememberedChoices.Choice choice = key == null || options.size() < 2 ? null : RememberedChoices.getInstance().get(db.getIdentifier(), key);
+	private SearchResult recallSeries(EpisodeListProvider db, String query, Collection<File> files, RememberedChoices.Key key, List<SearchResult> options) {
+		if (key == null || options.size() < 2) {
+			return null;
+		}
+
+		// the files know best
+		Set<Integer> ids = getSeriesIds(files, db.getIdentifier());
+		List<SearchResult> series = options.stream().filter(it -> ids.contains(it.getId())).collect(toList());
+		if (series.size() == 1) {
+			return series.get(0);
+		}
+
+		// the choices of earlier versions did not tell the years apart, so they only count if nothing else tells which series it is
+		RememberedChoices choices = RememberedChoices.getInstance();
+		RememberedChoices.Choice choice = choices.get(db.getIdentifier(), key);
+		if (choice == null && getProbableMatches(query, options, true, true).size() != 1) {
+			choice = choices.getForAnyYear(db.getIdentifier(), key);
+		}
+		return recall(choice, options);
+	}
+
+	private <T extends SearchResult> T recall(RememberedChoices.Choice choice, Collection<T> options) {
 		T value = choice == null ? null : choice.select(options);
 		if (value != null) {
 			log.info(format("Use the remembered choice for [%s]: %s", choice.name(), value));

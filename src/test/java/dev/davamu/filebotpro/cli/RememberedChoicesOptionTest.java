@@ -105,6 +105,16 @@ public class RememberedChoicesOptionTest {
 		assertEquals("Zorblax Files 2.mkv", rename(true, true, "Zorblax.Files.2005.S01E01.mkv"));
 		assertEquals("Zorblax Files 2.mkv", rename(true, false, "Zorblax Files (2005)/Season 1/Zorblax.Files.S01E01.mkv"));
 
+		// a choice of an earlier version is for any year
+		choices.remove(choices.list().stream().filter(it -> it.database().equals(DATABASE) && !it.year().isEmpty()).collect(toList()));
+		choices.put(DATABASE, new Key("zorblax files", "*"), new SearchResult(2, "Zorblax Files"));
+		for (String name : new String[] { "Zorblax.Files.S01E01.mkv", "Zorblax.Files.2005.S01E01.mkv" }) {
+			assertEquals("Zorblax Files 2.mkv", rename(true, true, name));
+			assertEquals("Zorblax Files 2.mkv", rename(true, false, name));
+		}
+		forget();
+		remember();
+
 		// not a name with a choice
 		assertThrows(CmdlineException.class, () -> rename(true, true, "Zorblax.Files.S01E01.mkv"));
 	}
