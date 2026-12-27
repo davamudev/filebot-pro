@@ -22,12 +22,15 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
 import dev.davamu.filebotpro.History.Element;
 import dev.davamu.filebotpro.History.Sequence;
 
 public final class HistorySpooler {
+
+	private static final AtomicInteger sessions = new AtomicInteger();
 
 	private static final HistorySpooler instance = new HistorySpooler();
 
@@ -59,7 +62,11 @@ public final class HistorySpooler {
 	private long lastCommit = 0;
 
 	// identifies all rename operations of this process (e.g. movies and episodes of one -rename call), so that -revert can undo the most recent operation as a whole
-	private String session = Long.toString(System.currentTimeMillis(), 36) + "-" + Long.toString(ProcessHandle.current().pid(), 36);
+	private String session = createSession();
+
+	private static String createSession() {
+		return Long.toString(System.currentTimeMillis(), 36) + "-" + Long.toString(ProcessHandle.current().pid(), 36) + "-" + Integer.toString(sessions.incrementAndGet(), 36);
+	}
 
 	// parsed history file and the file state it was parsed from, so that the file is only parsed again if it has been modified by another process
 	private History persistentHistory;
@@ -301,6 +308,19 @@ public final class HistorySpooler {
 	 */
 	public synchronized void setProcessSessionEnabled(boolean enabled) {
 		this.session = enabled ? session : null;
+	}
+
+	/**
+	 * What is renamed from now on is an operation of its own, e.g. the next files of fn:watcher or the next job of the REST API, so that -revert does not undo everything that a process
+	 * has done since it was started
+	 *
+	 * @return id of the new operation, or null if each rename is one
+	 */
+	public synchronized String startSession() {
+		if (session != null) {
+			session = createSession();
+		}
+		return session;
 	}
 
 	/**

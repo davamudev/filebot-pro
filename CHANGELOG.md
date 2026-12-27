@@ -80,6 +80,7 @@ All notable changes to FileBot Pro.
 - **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
 - `fn:amc` no longer stops with an error when the label of the download client says what it is (`ut_label`).
 - `--conflict auto` and `fn:duplicates` no longer prefer a PROPER or REPACK of a lower quality.
+- `-revert` only undoes the last files of `fn:watcher` or the last job of the REST API, instead of everything since they were started.
 
 ### Security
 

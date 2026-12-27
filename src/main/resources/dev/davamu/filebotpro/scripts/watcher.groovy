@@ -1,5 +1,5 @@
 #!/usr/bin/env filebot-pro -script
-// Modified for FileBot Pro on 2026-10-10, licensed under the GPL-3.0, see README.md
+// Modified for FileBot Pro on 2026-12-27, licensed under the GPL-3.0, see README.md
 
 import dev.davamu.filebotpro.cli.PostProcess
 
@@ -19,6 +19,9 @@ poll = tryQuietly{ poll as int }
 def process(changes) {
 	// log input files
 	changes.each{ f -> log.fine "Input: $f" }
+
+	// -revert only undoes the files that have arrived last
+	HistorySpooler.instance.startSession()
 
 	// extract archives to output directory
 	if (_args.extract) {
