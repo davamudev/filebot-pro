@@ -189,7 +189,7 @@ public class ScriptsTest {
 	@Test
 	public void watcherStopsIfAnOptionIsNotValid() throws Throwable {
 		Files.createDirectories(library.resolve("in"));
-		for (List<String> options : List.of(List.of("--lang", "xx"), List.of("--db", "nope"), List.of("--order", "nope"), List.of("--conflict", "nope"), List.of("--action", "nope"), List.of("--format", "{n"))) {
+		for (List<String> options : List.of(List.of("--lang", "xx"), List.of("--db", "nope"), List.of("--order", "nope"), List.of("--conflict", "nope"), List.of("--action", "nope"), List.of("--format", "{n"), List.of("--filter", "{ y > }"), List.of("--mapper", "{ y > }"))) {
 			List<String> arguments = new ArrayList<String>(List.of("-rename", "--output", library.toString()));
 			arguments.addAll(options);
 			Throwable error = assertTimeoutPreemptively(Duration.ofSeconds(30), () -> assertThrows(Throwable.class, () -> run("fn:watcher", arguments), options.toString()));

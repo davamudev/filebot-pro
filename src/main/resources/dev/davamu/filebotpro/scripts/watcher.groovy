@@ -32,10 +32,12 @@ if (ignore && !tryQuietly{ java.util.regex.Pattern.compile(ignore) }) {
 
 // an option that cannot be right stops the watcher now, and not with every file that arrives
 _args.with{ [language, datasource, sortOrder, conflictAction, renameAction, postProcessFeatures] }
-try {
-	_args.expressionFileFormat
-} catch (e) {
-	die "Invalid --format: $e.message"
+[format: { _args.expressionFileFormat }, filter: { _args.expressionFilter }, mapper: { _args.expressionMapper }].each{ name, expression ->
+	try {
+		expression()
+	} catch (e) {
+		die "Invalid --$name: $e.message"
+	}
 }
 
 
