@@ -37,6 +37,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.ExitCode;
+import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.format.PlainExpression;
@@ -542,6 +543,7 @@ public class ApiServer implements Closeable {
 		worker.submit(() -> {
 			job.status = "running";
 			JobLogHandler.CURRENT.set(job);
+			HistorySpooler.getInstance().startSession();
 			try {
 				job.result = runner.run(arguments);
 				job.status = "done";

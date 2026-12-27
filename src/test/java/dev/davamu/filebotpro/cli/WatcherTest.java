@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
+import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.web.Episode;
@@ -103,6 +104,24 @@ public class WatcherTest {
 			await(out.resolve("done-half.mkv"));
 		}
 		assertEquals(List.of("in1/full.mkv", "in1/full.mkv.aria2", "out/done-deep.mkv", "out/done-half.mkv", "out/done-new.mkv", "out/done-old.mkv", "out/done-second.mkv"), files());
+	}
+
+	@Test
+	@Execution(ExecutionMode.CONCURRENT)
+	public void eachBatchIsAnOperationOfItsOwn() throws Throwable {
+		file("in/a.mkv");
+		Path out = Files.createDirectories(library.resolve("out"));
+
+		try (AutoCloseable watcher = watch(List.of(library.resolve("in")), out, "move", "poll=1")) {
+			await(out.resolve("done-a.mkv"));
+			file("in/b.mkv");
+			await(out.resolve("done-b.mkv"));
+		}
+
+		// or else -revert would bring back everything that the watcher has done since it was started
+		List<String> operations = HistorySpooler.getInstance().getSessionHistory().sequences().stream().filter(s -> s.elements().get(0).dir().toPath().startsWith(library)).map(s -> s.session()).toList();
+		assertEquals(2, operations.size());
+		assertNotEquals(operations.get(0), operations.get(1));
 	}
 
 	@Test

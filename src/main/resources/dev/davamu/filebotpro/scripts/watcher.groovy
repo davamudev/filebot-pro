@@ -312,6 +312,9 @@ def processAll(files) {
 	synchronized (lock) {
 		attempts.clear()
 
+		// -revert only undoes the files that have arrived last
+		HistorySpooler.instance.startSession()
+
 		// and what has been waiting for one of these videos
 		def late = waiting.findAll{ getVideo(it) in files }
 		waiting.removeAll(files + late)

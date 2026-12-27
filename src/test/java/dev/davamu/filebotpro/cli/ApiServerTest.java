@@ -29,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.sun.net.httpserver.HttpServer;
 
+import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.ui.rename.Preset;
 
 /**
@@ -259,6 +260,25 @@ public class ApiServerTest {
 		Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), missing, "--db", "file", "--format", "Movies/{fn}"), folders, Map.of())));
 		assertEquals(0, getInteger(result, "exitCode"));
 		assertTrue(new File(allowed, "Movies/Movie.mkv").exists());
+	}
+
+	@Test
+	public void eachJobIsAnOperationOfItsOwn() throws Exception {
+		Files.createDirectories(folder.resolve("in"));
+		Files.writeString(folder.resolve("in/Movie.mkv"), "x");
+
+		stop();
+		server = new ApiServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), TOKEN, new AllowedFolders(List.of(folder.toFile())), false, arguments -> ApiServer.runArguments(arguments, new AllowedFolders(List.of(folder.toFile())), Map.of()));
+		server.start();
+
+		for (String name : List.of("one", "two")) {
+			String file = name.equals("one") ? video : folder.resolve("in/one.mkv").toString();
+			awaitJob(getString(asMap(readJson(post("/api/v1/jobs", "{\"path\":" + json(file) + ",\"db\":\"file\",\"format\":\"" + name + "\"}").body())), "id"));
+		}
+
+		// -revert after the second one leaves the first one alone
+		List<String> last = HistorySpooler.getInstance().getSessionHistory().getLastOperation().stream().flatMap(s -> s.elements().stream()).map(e -> e.from()).toList();
+		assertEquals(List.of("one.mkv"), last);
 	}
 
 	@Test
