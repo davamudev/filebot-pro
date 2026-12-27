@@ -41,8 +41,8 @@ public final class LibraryRefresh {
 
 	public static final List<String> SERVERS = List.of("plex", "kodi", "emby", "jellyfin");
 
-	// [http(s)://][user:password@]host[:port][:token]
-	private static final Pattern SERVER = Pattern.compile("(?:(https?)://)?(?:([^/\\s]+)@)?(\\[[\\p{XDigit}:.]+\\]|[^:/@\\[\\]\\s]+)(?::(\\d+))?(?::([^:@\\s]*))?");
+	// [http(s)://][user:password@]host[:port][/path][:token]
+	private static final Pattern SERVER = Pattern.compile("(?:(https?)://)?(?:(.+)@)?(\\[[\\p{XDigit}:.]+\\]|[^:/@\\[\\]\\s]+)(?::(\\d+))?(/[^:@\\s]*)?(?::([^:@\\s]*))?");
 
 	/**
 	 * Address of a server and its token or API key, if it needs one
@@ -52,13 +52,15 @@ public final class LibraryRefresh {
 		final String protocol;
 		final String host;
 		final int port;
+		final String path;
 		final String token;
 		final String user;
 
-		Server(String protocol, String host, int port, String token, String user) {
+		Server(String protocol, String host, int port, String path, String token, String user) {
 			this.protocol = protocol;
 			this.host = host;
 			this.port = port;
+			this.path = path;
 			this.token = token;
 			this.user = user;
 		}
@@ -73,19 +75,20 @@ public final class LibraryRefresh {
 			// plain http for this computer and addresses in the local network, https for host names (the same rule as fn:amc)
 			String protocol = m.group(1) != null ? m.group(1) : httpsPort <= 0 || m.group(3).matches("localhost|[0-9.]+|\\[.+\\]") ? "http" : "https";
 			String port = m.group(4);
-			String key = m.group(5) == null || m.group(5).isEmpty() ? null : m.group(5);
+			String path = m.group(5) == null ? "" : m.group(5).replaceFirst("/+$", "");
+			String key = m.group(6) == null || m.group(6).isEmpty() ? null : m.group(6);
 
 			// host:token is a token and not a port, unless the server needs no token (host:port: with nothing after it)
-			if (token && m.group(5) == null && port != null) {
+			if (token && m.group(5) == null && m.group(6) == null && port != null) {
 				key = port;
 				port = null;
 			}
 
-			return new Server(protocol, m.group(3), port != null ? Integer.parseInt(port) : protocol.equals("https") ? httpsPort : httpPort, key, m.group(2));
+			return new Server(protocol, m.group(3), port != null ? Integer.parseInt(port) : protocol.equals("https") ? httpsPort : httpPort, path, key, m.group(2));
 		}
 
 		URL url(String path) throws Exception {
-			return new URL(protocol, host, port, path);
+			return new URL(protocol, host, port, this.path + path);
 		}
 
 		@Override
@@ -108,9 +111,9 @@ public final class LibraryRefresh {
 	public static int refresh(Map<String, String> defines, Collection<File> files, String title, String message) {
 		int count = 0;
 
-		Map<String, String> servers = StoredServices.complete(defines, SERVERS);
+		Map<String, List<String>> servers = getServices(defines, SERVERS);
 		for (String name : SERVERS) {
-			for (String value : values(servers, name)) {
+			for (String value : servers.getOrDefault(name, List.of())) {
 				try {
 					Server server = parse(name, value);
 					switch (name) {
@@ -131,7 +134,7 @@ public final class LibraryRefresh {
 			}
 		}
 
-		if (count == 0 && SERVERS.stream().allMatch(name -> values(servers, name).isEmpty())) {
+		if (count == 0 && servers.isEmpty()) {
 			log.warning("[refresh] No media server: add it in the preferences of the application, or use --def plex=host:token, kodi=host, emby=host:apikey or jellyfin=host:apikey");
 		}
 		return count;
@@ -164,7 +167,7 @@ public final class LibraryRefresh {
 			String login = m.group(2);
 			return new String[] { login == null ? value.trim() : value.trim().replace(login + "@", ""), login == null ? "" : login };
 		}
-		String token = m.group(5) != null ? m.group(5) : m.group(4);
+		String token = m.group(6) != null ? m.group(6) : m.group(5) == null ? m.group(4) : null;
 		return new String[] { token == null ? value.trim() : value.trim().substring(0, value.trim().length() - token.length() - 1), token == null ? "" : token };
 	}
 
@@ -174,7 +177,7 @@ public final class LibraryRefresh {
 	 * @return the server as --def takes it, or an empty string if there is no address
 	 */
 	public static String join(String name, String address, String token) {
-		address = address.trim().replaceFirst("(?i)^((?:https?://)?+[^/]+)/.*$", "$1");
+		address = address.trim().replaceFirst("[?#].*$", "").replaceFirst("(?i)/index[.]html$", "").replaceFirst("(?i)/web/?$", "").replaceFirst("(?<![:/])/+$", "");
 		token = token.trim();
 		if (address.isEmpty()) {
 			return "";
@@ -214,6 +217,29 @@ public final class LibraryRefresh {
 			WebRequest.fetch(server.url("/System/Info"), 0, null, getEmbyToken(server), null);
 			break;
 		}
+	}
+
+	/**
+	 * @param names
+	 *            media servers or notification services
+	 * @return values of each one that there is: those of --def, or else the ones of the preferences, which may have commas and spaces in them, e.g. in a password
+	 */
+	static Map<String, List<String>> getServices(Map<String, String> defines, List<String> names) {
+		Map<String, List<String>> services = new LinkedHashMap<String, List<String>>();
+		for (String name : names) {
+			List<String> values = values(defines, name);
+			if (values.size() > 0) {
+				services.put(name, values);
+			}
+		}
+		if (services.isEmpty()) {
+			StoredServices.load().forEach((name, value) -> {
+				if (names.contains(name)) {
+					services.put(name, List.of(value));
+				}
+			});
+		}
+		return services;
 	}
 
 	/**

@@ -59,8 +59,7 @@ public final class Notifier {
 	 * @return number of services that have received the message
 	 */
 	public static int send(Map<String, String> defines, Collection<File> files) {
-		defines = getServices(defines);
-		if (When.of(defines) == When.failure) {
+		if (getWhen(defines) == When.failure) {
 			return 0;
 		}
 
@@ -79,8 +78,7 @@ public final class Notifier {
 	 * @return number of services that have received the message
 	 */
 	public static int sendFailures(Map<String, String> defines, Map<File, String> failures) {
-		defines = getServices(defines);
-		if (When.of(defines) == When.success || failures.isEmpty()) {
+		if (getWhen(defines) == When.success || failures.isEmpty()) {
 			return 0;
 		}
 
@@ -128,8 +126,11 @@ public final class Notifier {
 		return String.join("|", file.getPath(), String.valueOf(file.length()), String.valueOf(file.lastModified()), reason);
 	}
 
-	private static Map<String, String> getServices(Map<String, String> defines) {
-		return StoredServices.complete(defines, SERVICES, NOTIFY_ON);
+	/**
+	 * @return the choice of the preferences if the services are the ones of the preferences as well, unless --def says something else
+	 */
+	private static When getWhen(Map<String, String> defines) {
+		return When.of(StoredServices.complete(defines, SERVICES, NOTIFY_ON));
 	}
 
 	/**
@@ -156,8 +157,9 @@ public final class Notifier {
 		String title = getApplicationName();
 		int count = 0;
 
+		Map<String, List<String>> services = LibraryRefresh.getServices(defines, SERVICES);
 		for (String service : SERVICES) {
-			for (String value : LibraryRefresh.values(defines, service)) {
+			for (String value : services.getOrDefault(service, List.of())) {
 				try {
 					send(service, value, title, message, details);
 					log.fine(String.format("[notify] %s", service));
@@ -168,7 +170,7 @@ public final class Notifier {
 			}
 		}
 
-		if (count == 0 && SERVICES.stream().allMatch(service -> LibraryRefresh.values(defines, service).isEmpty())) {
+		if (count == 0 && services.isEmpty()) {
 			log.warning("[notify] No service: add it in the preferences of the application, or use --def ntfy=URL, gotify=URL, discord=URL, telegram=BOT_TOKEN:CHAT_ID, pushover=USER_KEY:API_TOKEN or webhook=URL");
 		}
 		return count;

@@ -131,8 +131,8 @@ public class RemoteServicesTest {
 	 * The preferences have a field for the address and another one for the token
 	 */
 	@Test
-	public void addressAndToken() {
-		for (String value : List.of("192.168.1.2:TOKEN", "plex.example.org:32401:TOKEN", "http://nas:32400:TOKEN", "https://plex.example.org", "[::1]:32400:TOKEN", "192.168.1.2:1234", "192.168.1.2:32400:")) {
+	public void addressAndToken() throws Exception {
+		for (String value : List.of("https://example.org/jellyfin:TOKEN", "https://example.org:8443/jellyfin", "192.168.1.2:TOKEN", "plex.example.org:32401:TOKEN", "http://nas:32400:TOKEN", "https://plex.example.org", "[::1]:32400:TOKEN", "192.168.1.2:1234", "192.168.1.2:32400:")) {
 			String[] parts = LibraryRefresh.split("plex", value);
 			assertEquals(value, LibraryRefresh.join("plex", parts[0], parts[1]));
 		}
@@ -145,8 +145,11 @@ public class RemoteServicesTest {
 		// as it is in the browser
 		assertEquals("http://192.168.1.2:32400:TOKEN", LibraryRefresh.join("plex", " http://192.168.1.2:32400/web/index.html#!/ ", "TOKEN "));
 		assertEquals("", LibraryRefresh.join("plex", " ", "TOKEN"));
+		assertEquals("https://example.org/jellyfin:KEY", LibraryRefresh.join("jellyfin", "https://example.org/jellyfin/web/#/home", "KEY"));
+		assertEquals("nas:8096:KEY", LibraryRefresh.join("jellyfin", "nas:8096/", "KEY"));
+		assertEquals("https://example.org:8920/jellyfin", LibraryRefresh.parse("jellyfin", "https://example.org/jellyfin:KEY").url("").toString());
 
-		for (String value : List.of("htpc", "htpc:8081", "kodi:1234@htpc:8081", "http://kodi:p@ss@htpc:8081")) {
+		for (String value : List.of("htpc", "htpc:8081", "kodi:1234@htpc:8081", "http://kodi:p@ss@htpc:8081", "kodi:a b/c,d@htpc")) {
 			String[] parts = LibraryRefresh.split("kodi", value);
 			assertEquals(value, LibraryRefresh.join("kodi", parts[0], parts[1]));
 		}
@@ -205,6 +208,31 @@ public class RemoteServicesTest {
 			StoredServices.save(Map.of());
 		}
 		assertEquals(Map.of(), StoredServices.load());
+	}
+
+	/**
+	 * The test in the preferences and the real thing send the same
+	 */
+	@Test
+	public void valuesOfThePreferencesAreTakenAsTheyAre() throws Exception {
+		try {
+			StoredServices.save(Map.of("kodi", "kodi:pa,ss w;rd@" + address, "ntfy", "http://" + address + "/topic?tags=warning,skull"));
+			LibraryRefresh.check("kodi", StoredServices.load().get("kodi"));
+			Notifier.check("ntfy", StoredServices.load().get("ntfy"));
+			List<String> logins = List.copyOf(authorization.subList(0, 1));
+			reset();
+
+			assertEquals(1, LibraryRefresh.refresh(Map.of(), FILES));
+			assertEquals(logins, authorization);
+			assertEquals(1, Notifier.send(Map.of(), FILES));
+			assertTrue(requests.get(1).startsWith("POST /topic?tags=warning,skull "), requests.toString());
+
+			// several of them are only possible on the command line
+			reset();
+			assertEquals(2, LibraryRefresh.refresh(Map.of("kodi", address + "," + address), FILES));
+		} finally {
+			StoredServices.save(Map.of());
+		}
 	}
 
 	@Test
