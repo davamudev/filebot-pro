@@ -1169,7 +1169,7 @@ public class CmdlineOperations implements CmdlineInterface {
 						report(source, destination, renameAction, SKIPPED, destination.equals(source) ? "already has its new name" : "destination already exists", matchInfo.get(source));
 					}
 				} catch (IOException e) {
-					log.warning(format("[%s] Failure: %s", renameAction, e));
+					log.warning(format("[%s] Failure: %s", renameAction, e instanceof RenameService.RenameFailure ? e.getMessage() : e));
 					report(it.getKey(), it.getValue(), renameAction, FAILED, e.getMessage() == null ? e.toString() : e.getMessage(), matchInfo.get(it.getKey()));
 					throw e;
 				}
@@ -1181,7 +1181,7 @@ public class CmdlineOperations implements CmdlineInterface {
 			}
 
 			// print number of processed files
-			log.fine(format("Processed %d files", renameLog.size()));
+			log.fine(format(renameLog.size() == renameMap.size() ? "Processed %d files" : "Processed %d of %d files", renameLog.size(), renameMap.size()));
 
 			shutdownBlock.close();
 		}

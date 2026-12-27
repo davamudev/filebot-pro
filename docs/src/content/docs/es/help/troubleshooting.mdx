@@ -58,6 +58,7 @@ omdb = tu-clave
 | --- | --- |
 | *… API key is missing* | La fuente necesita tu propia clave: añádela a `api-keys.properties` como indica el mensaje. Consulta [claves API](/es/reference/configuration/#claves-api). |
 | *… rejected the request (HTTP 401)* | La clave es incorrecta o ha caducado. Revísala en la web del servicio. |
+| *No tienes permiso para renombrar este archivo*, *No tienes permiso para escribir en esta carpeta* | Tu usuario no puede cambiar el archivo o su carpeta. Es habitual en discos que vienen de otro equipo: dale a tu usuario el permiso **Modificar** (Windows: **Propiedades** › **Seguridad**), o hazte propietario (`chown` en Linux, `PUID` y `PGID` en Docker). Si los permisos están bien, busca un bloqueo de **Acceso controlado a carpetas** en Seguridad de Windows. |
 | *No hay bastante espacio en …* | En la unidad no caben los archivos que se copian a ella. Libera espacio, o elige *Enlace duro* si las dos carpetas están en la misma unidad. |
 | *Unable to load … native library mediainfo* | MediaInfo no está instalado. Consulta [herramientas nativas](/es/reference/configuration/#herramientas-nativas). |
 | *Failed to load 7z-JBinding* | El 7-Zip integrado no funciona en este sistema. Instala `7z` y usa `-Ddev.davamu.filebotpro.archive.extractor=ShellExecutables`. |

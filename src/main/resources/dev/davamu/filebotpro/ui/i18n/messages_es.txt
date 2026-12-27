@@ -921,6 +921,15 @@ No hay bastante espacio en %s: hacen falta %s y quedan %s libres
 Continue Anyway
 Continuar de todos modos
 
+No permission to rename this file: %s
+No tienes permiso para renombrar este archivo: %s
+
+No permission to write to this folder: %s
+No tienes permiso para escribir en esta carpeta: %s
+
+%d of %d files renamed. The others are still in the list.
+%d de %d archivos renombrados. Los demás siguen en la lista.
+
 Test: all files already have their new name.
 Prueba: todos los archivos tienen ya su nombre nuevo.
 

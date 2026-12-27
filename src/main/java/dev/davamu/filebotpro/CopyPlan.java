@@ -145,4 +145,28 @@ public class CopyPlan {
 		return Platform.isWindows() && root != null ? root : folder;
 	}
 
+	/**
+	 * @return what keeps the file from being copied if its drive is full, or null
+	 */
+	static Shortage getShortage(File source, File destination) {
+		File folder = getExistingFolder(resolve(source, destination).getAbsoluteFile().getParentFile());
+		FileStore store = folder == null || !source.isFile() ? null : getStore(folder);
+		try {
+			if (store != null && store.getUsableSpace() < source.length()) {
+				return new Shortage(getRoot(folder), source.length(), store.getUsableSpace());
+			}
+		} catch (IOException e) {
+			debug.fine(e::toString);
+		}
+		return null;
+	}
+
+	/**
+	 * @return true if new files can be added to the folder, or to the first folder above it that exists
+	 */
+	static boolean isWritable(File folder) {
+		folder = getExistingFolder(folder);
+		return folder == null || Files.isWritable(folder.toPath());
+	}
+
 }

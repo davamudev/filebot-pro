@@ -47,6 +47,7 @@ All notable changes to FileBot Pro.
 - `fn:subshift` keeps ASS, SubViewer, SAMI and MicroDVD files in their format instead of writing an `.srt`, and keeps a copy of the original.
 - `fn:miss` leaves out episodes that have not been aired yet (`--def unaired=y` lists them).
 - `--conflict override` and `auto` move the replaced file to the trash if there is one, instead of deleting it.
+- A rename that fails for lack of permission or space says so in plain words, and how many files are done.
 
 ### Fixed
 

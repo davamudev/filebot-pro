@@ -2,8 +2,12 @@ package dev.davamu.filebotpro;
 
 import static java.util.Collections.*;
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.util.FileUtilities.*;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.util.logging.Level;
@@ -36,7 +40,39 @@ public final class RenameService {
 			log.log(Level.WARNING, "File no longer exists: " + source);
 			return null;
 		}
-		return action.rename(source, destination);
+		try {
+			return action.rename(source, destination);
+		} catch (FileSystemException e) {
+			String reason = getReason(e, source, destination);
+			if (reason != null) {
+				throw new RenameFailure(reason, e);
+			}
+			throw e;
+		}
+	}
+
+	/**
+	 * A file that could not be renamed for a reason that is known for sure, with a message that tells what to do about it
+	 */
+	public static class RenameFailure extends IOException {
+
+		RenameFailure(String message, IOException cause) {
+			super(message, cause);
+		}
+	}
+
+	private static String getReason(FileSystemException error, File source, File destination) {
+		if (error instanceof AccessDeniedException) {
+			File folder = resolve(source, destination).getAbsoluteFile().getParentFile();
+			return CopyPlan.isWritable(folder) ? String.format("No permission to rename this file: %s", source) : String.format("No permission to write to this folder: %s", folder);
+		}
+
+		// the system says so in its own language, but the free space speaks for itself
+		if (error.getClass() == FileSystemException.class) {
+			CopyPlan.Shortage shortage = CopyPlan.getShortage(source, destination);
+			return shortage == null ? null : shortage.toString();
+		}
+		return null;
 	}
 
 	/**

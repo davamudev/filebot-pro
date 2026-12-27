@@ -70,6 +70,7 @@ import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.NativeRenameAction;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.RenameService;
+import dev.davamu.filebotpro.RenameService.RenameFailure;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.UserFiles;
@@ -187,7 +188,7 @@ class RenameAction extends AbstractAction {
 			Map<File, File> renameLog = new LinkedHashMap<File, File>();
 			long startTime = System.currentTimeMillis();
 
-			boolean cancelled = false;
+			boolean cancelled = false, failed = false;
 
 			// Windows: ask the user to wait before logging off or shutting down until all files are renamed
 			boolean nativeShell = useNativeShell() && NativeRenameAction.isSupported(action);
@@ -207,9 +208,14 @@ class RenameAction extends AbstractAction {
 				ProgressMonitor.awaitRunningTasks(60_000);
 				cancelled = true;
 			} catch (Throwable e) {
-				log.log(Level.SEVERE, e, cause(getRootCause(e)));
+				RenameFailure failure = findCause(e, RenameFailure.class);
+				log.log(Level.SEVERE, e, failure != null ? failure::getMessage : cause(getRootCause(e)));
+				failed = true;
 			}
 
+			if (failed && renameLog.size() > 0) {
+				log.warning(String.format("%d of %d %s renamed. The others are still in the list.", renameLog.size(), renameMap.size(), renameMap.size() == 1 ? "file" : "files"));
+			}
 			if (cancelled) {
 				log.warning(String.format("Cancelled: %d of %d %s renamed. The others are still in the list.", renameLog.size(), renameMap.size(), renameMap.size() == 1 ? "file" : "files"));
 			}
@@ -219,7 +225,7 @@ class RenameAction extends AbstractAction {
 				return;
 			}
 
-			if (!cancelled) {
+			if (!cancelled && !failed) {
 				log.info(String.format("%d files renamed.", renameLog.size()));
 			}
 
