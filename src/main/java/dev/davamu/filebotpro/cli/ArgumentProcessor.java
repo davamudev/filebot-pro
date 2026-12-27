@@ -25,6 +25,7 @@ import javax.script.SimpleBindings;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RecycleBin;
+import dev.davamu.filebotpro.media.ExistingFolders;
 import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.StandardRenameAction;
@@ -311,6 +312,15 @@ public class ArgumentProcessor {
 				throw new CmdlineException(String.format("Invalid usage: created=%s is not one of keep or remove", created));
 			}
 			((CmdlineOperations) cli).setKeepCreatedFiles(created.equals("keep"));
+
+			// --def seriesFolder=existing
+			String seriesFolder = args.defines.get(ExistingFolders.DEFINE);
+			if (seriesFolder != null) {
+				if (!seriesFolder.equals(ExistingFolders.EXISTING) && !seriesFolder.equals(ExistingFolders.FORMAT)) {
+					throw new CmdlineException(String.format("Invalid usage: %s=%s is not one of %s or %s", ExistingFolders.DEFINE, seriesFolder, ExistingFolders.EXISTING, ExistingFolders.FORMAT));
+				}
+				((CmdlineOperations) cli).setExistingFolders(seriesFolder.equals(ExistingFolders.EXISTING));
+			}
 
 			// --def notifyOn=failure
 			try {

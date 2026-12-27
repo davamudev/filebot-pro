@@ -15,9 +15,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.media.ExistingFolders;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
+import dev.davamu.filebotpro.web.SeriesInfo;
 
 /**
  * Which rows are marked as ones to check
@@ -53,6 +55,34 @@ public class RenameModelTest {
 		// also after the names have been written again
 		model.setPreserveExtension(false);
 		assertEquals(0.5f, probability(1));
+	}
+
+	@Test
+	public void seriesThatAlreadyHaveAFolder(@TempDir Path folder) throws Exception {
+		SeriesInfo info = new SeriesInfo();
+		info.setDatabase("TheTVDB");
+		info.setId(78874);
+		info.setName("Firefly");
+		Episode episode = new Episode("Firefly", 1, 2, "The Train Job", null, null, null, null, info);
+
+		Files.createDirectories(folder.resolve("Firefly [tvdbid-78874]/Season 1"));
+		File file = Files.writeString(folder.resolve("firefly.s01e02.mkv"), "video").toFile();
+		model.useFormatter(Episode.class, new ExpressionFormatter("{n} (2002)/Season {s.pad(2)}/{n} - {s00e00}", null, Episode.class));
+		model.setOutputFolder(folder.toFile());
+		add(episode, file);
+
+		assertEquals(folder.resolve("Firefly [tvdbid-78874]/Season 1/Firefly - S01E02").toString(), model.names().get(0).get(20, TimeUnit.SECONDS));
+		assertTrue(model.names().get(0).isExistingFolder());
+
+		// as the format says
+		System.setProperty(ExistingFolders.PROPERTY, ExistingFolders.FORMAT);
+		try {
+			model.setPreserveExtension(!model.preserveExtension());
+			assertTrue(model.names().get(0).get(20, TimeUnit.SECONDS).startsWith(folder.resolve("Firefly (2002)/Season 01/Firefly - S01E02").toString()));
+			assertFalse(model.names().get(0).isExistingFolder());
+		} finally {
+			System.clearProperty(ExistingFolders.PROPERTY);
+		}
 	}
 
 	@Test

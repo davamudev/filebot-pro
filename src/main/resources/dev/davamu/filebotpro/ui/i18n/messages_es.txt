@@ -2888,3 +2888,21 @@ Preferencias guardadas.
 
 Please add your media servers and notification services again, because they were saved on another computer
 Añade otra vez tus servidores multimedia y tus servicios de mensajes, porque se guardaron en otro equipo
+
+Folder of a series that you already have
+Carpeta de una serie que ya tienes
+
+New episodes go to the others, e.g. into Firefly/Season 1, although the format says Firefly (2002)/Season 01.
+Los episodios nuevos van con los demás, p. ej. a Firefly/Season 1, aunque el formato diga Firefly (2002)/Season 01.
+
+Keep it
+Conservarla
+
+Keep it, also in watch folders and on the command line
+Conservarla, también en las carpetas vigiladas y en la línea de comandos
+
+Always as the format says
+Siempre como diga el formato
+
+In the folder that the series already has, and not in the one of the format
+En la carpeta que la serie ya tiene, y no en la del formato

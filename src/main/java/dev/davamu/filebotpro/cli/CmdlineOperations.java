@@ -81,6 +81,7 @@ import dev.davamu.filebotpro.media.AutoDetection.Group;
 import dev.davamu.filebotpro.media.AutoDetection.Type;
 import dev.davamu.filebotpro.media.CompanionFiles;
 import dev.davamu.filebotpro.media.DiscTitles;
+import dev.davamu.filebotpro.media.ExistingFolders;
 import dev.davamu.filebotpro.media.LocalDatasource;
 import dev.davamu.filebotpro.media.MovieVersions;
 import dev.davamu.filebotpro.media.SubtitleFolders;
@@ -782,7 +783,7 @@ public class CmdlineOperations implements CmdlineInterface {
 
 			if (filter == null || filter.matches(bindingBean)) {
 				String destinationPath = format != null ? format.format(bindingBean) : v instanceof File ? v.toString() : validateFileName(v.toString());
-				renameMap.put(k, getDestinationFile(k, destinationPath, outputDir));
+				renameMap.put(k, getExistingFolder(v, k, getDestinationFile(k, destinationPath, outputDir), matches.keySet()));
 			}
 		});
 
@@ -803,6 +804,17 @@ public class CmdlineOperations implements CmdlineInterface {
 			}
 		}
 		return validateFileName(name);
+	}
+
+	private File getExistingFolder(Object object, File file, File destination, Collection<File> files) {
+		if (!existingFolders) {
+			return destination;
+		}
+		File existing = ExistingFolders.find(object, file, destination, files);
+		if (!existing.equals(destination)) {
+			log.fine(format("Use the folder that the series already has: [%s] instead of [%s]", existing.getParentFile(), destination.getParentFile()));
+		}
+		return existing;
 	}
 
 	private File getDestinationFile(File original, String newName, File outputDir) {
@@ -871,7 +883,8 @@ public class CmdlineOperations implements CmdlineInterface {
 				// next to the video, and not in the Subs folder
 				destination = resolve(video, destination);
 			}
-			renameMap.put(file, destination);
+
+			renameMap.put(file, getExistingFolder(object, video != null ? video : file, destination, context.keySet()));
 		}
 
 		SubtitleNames.setNumbers(renameMap, context::get);
@@ -1270,6 +1283,16 @@ public class CmdlineOperations implements CmdlineInterface {
 	 */
 	public void setRecycleBin(RecycleBin recycleBin) {
 		this.recycleBin = recycleBin;
+	}
+
+	private boolean existingFolders = ExistingFolders.isEnabled(false);
+
+	/**
+	 * @param existingFolders
+	 *            true for new episodes to go into the folder that their series already has, although the format gives it another name
+	 */
+	public void setExistingFolders(boolean existingFolders) {
+		this.existingFolders = existingFolders;
 	}
 
 	private boolean rememberedChoices = useRememberedChoices();

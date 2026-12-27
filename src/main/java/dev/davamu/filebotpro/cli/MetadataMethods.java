@@ -9,6 +9,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Locale;
 
+import dev.davamu.filebotpro.media.SeriesFolder;
 import dev.davamu.filebotpro.web.Artwork;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;

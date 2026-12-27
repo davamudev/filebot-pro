@@ -36,6 +36,7 @@ import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
 import dev.davamu.filebotpro.format.MatchContext;
 import dev.davamu.filebotpro.format.SubtitleNames;
+import dev.davamu.filebotpro.media.ExistingFolders;
 import dev.davamu.filebotpro.media.MovieNameCheck;
 import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.EpisodeMetrics;
@@ -517,7 +518,31 @@ public class RenameModel extends MatchModel<Object, File> {
 			}));
 		}
 
+		private volatile boolean existingFolder = false;
+
+		/**
+		 * @return true if the format has another name for the folder that the series already has
+		 */
+		public boolean isExistingFolder() {
+			return existingFolder;
+		}
+
 		private String resolve(String name) {
+			String path = resolvePath(name);
+			if (match.getCandidate() == null || !ExistingFolders.isEnabled(true)) {
+				return path;
+			}
+
+			File source = match.getCandidate(), video = SubtitleFolders.getVideo(source, match.getValue());
+			String existing = ExistingFolders.find(match.getValue(), video != null ? video : source, new File(path), context.keySet()).getPath();
+			if (existing.equals(new File(path).getPath())) {
+				return path;
+			}
+			existingFolder = true;
+			return existing;
+		}
+
+		private String resolvePath(String name) {
 			File file = new File(name);
 			if (outputFolder == null || file.isAbsolute()) {
 				return name;

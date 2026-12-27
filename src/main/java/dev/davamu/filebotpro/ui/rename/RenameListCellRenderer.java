@@ -185,6 +185,9 @@ class RenameListCellRenderer extends DefaultFancyListCellRenderer {
 				warning.setVisible(true);
 				getAccessibleContext().setAccessibleName(value + ". " + String.join(". ", notes));
 			}
+			if (formattedFuture.isDone() && formattedFuture.isExistingFolder()) {
+				notes.add(Messages.tr("In the folder that the series already has, and not in the one of the format"));
+			}
 			setToolTipText(getMatchToolTipText(match.getValue(), match.getCandidate(), notes, renameModel.getOutputFolder() == null || !formattedFuture.isDone() ? null : formattedFuture.toString()));
 
 			if (formattedFuture.isDone() && !formattedFuture.isCancelled()) {

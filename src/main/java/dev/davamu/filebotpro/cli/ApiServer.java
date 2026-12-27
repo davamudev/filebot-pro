@@ -42,6 +42,7 @@ import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.format.PlainExpression;
+import dev.davamu.filebotpro.media.ExistingFolders;
 import dev.davamu.filebotpro.ui.rename.Preset;
 import groovy.json.JsonOutput;
 import groovy.json.JsonSlurper;
@@ -813,6 +814,10 @@ public class ApiServer implements Closeable {
 		// for the jobs that do not say it themselves, e.g. of webhooks
 		if (defines.containsKey("rememberedChoices")) {
 			System.setProperty("useRememberedChoices", String.valueOf(defines.get("rememberedChoices").matches("(?i)y|yes|true|1")));
+		}
+
+		if (defines.containsKey(ExistingFolders.DEFINE)) {
+			System.setProperty(ExistingFolders.PROPERTY, defines.get(ExistingFolders.DEFINE));
 		}
 
 		Map<String, String> services = new LinkedHashMap<String, String>(defines);

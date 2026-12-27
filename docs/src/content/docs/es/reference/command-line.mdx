@@ -248,6 +248,17 @@ ocurre:
 filebot-pro -rename "D:/Descargas" --output "D:/Media" --format "{plex}" --def rememberedChoices=y
 ```
 
+## Series que ya tienen carpeta
+
+En la aplicación, los episodios nuevos van a la [carpeta que su serie ya tiene](/es/tools/rename/#series-que-ya-tienen-carpeta),
+aunque el formato le dé otro nombre. Añade `--def seriesFolder=existing` a `-rename`, `fn:amc`, `fn:watcher` o `-serve` para
+lo mismo en la línea de comandos, y `seriesFolder=format` para seguir solo el formato si lo has activado para la línea de
+comandos en las preferencias:
+
+```bash
+filebot-pro -rename "D:/Descargas" --output "D:/Media" --format "{plex}" --def seriesFolder=existing
+```
+
 ## Archivos sustituidos
 
 Con `--conflict override` y `auto`, el archivo que ya existe se aparta y solo se descarta cuando el nuevo está en su

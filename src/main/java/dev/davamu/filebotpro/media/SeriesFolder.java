@@ -1,10 +1,11 @@
-package dev.davamu.filebotpro.cli;
+package dev.davamu.filebotpro.media;
 
 import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.media.MediaDetection.*;
 import static dev.davamu.filebotpro.media.XattrMetaInfo.*;
 
 import java.io.File;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import dev.davamu.filebotpro.similarity.NameSimilarityMetric;
@@ -17,7 +18,7 @@ import dev.davamu.filebotpro.web.SeriesInfo;
  *
  * A tvshow.nfo in the wrong place does harm (in the root of a library, media servers take the whole library for one series), so in doubt it is the folder of the episode.
  */
-final class SeriesFolder {
+public final class SeriesFolder {
 
 	private static final int UNICODE = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
 
@@ -34,6 +35,10 @@ final class SeriesFolder {
 			"specials?|especiales|especiais|spéciaux|speciali|extras?|bonus|ovas?|onas?|featurettes|behind the scenes|deleted scenes|interviews|scenes|shorts|trailers" //
 	), UNICODE);
 
+	// Season 01, S01, Temporada 1
+	private static final Pattern SEASON_NUMBER = Pattern.compile("(?:" + SEASON + "|s)[\\s._-]*(\\d{1,4})|(\\d{1,2})[\\s.]*(?:ª|º|a|o|er|e|st|nd|rd|th|ère|re|ème|eme|ter|te)?[\\s.]*" + SEASON + "|(\\d{1,2})", UNICODE);
+	private static final Pattern SPECIALS = Pattern.compile("specials?|especiales|especiais|spéciaux|speciali", UNICODE);
+
 	// (2019), [tvdbid-123], {tmdb-123}
 	private static final Pattern TAG = Pattern.compile("[\\s._-]*[(\\[{][^)\\]}]*[)\\]}]");
 
@@ -44,7 +49,7 @@ final class SeriesFolder {
 	/**
 	 * @return folder or null if the series has no folder of its own (e.g. episodes of several series in a download folder)
 	 */
-	static File find(Episode episode, File file) throws Exception {
+	public static File find(Episode episode, File file) throws Exception {
 		File folder = file.getAbsoluteFile().getParentFile();
 		File parent = folder.getParentFile();
 		if (parent == null) {
@@ -66,6 +71,36 @@ final class SeriesFolder {
 		// the folders may have other names than the series in the database, e.g. a translation
 		File candidate = isSeasonFolder(folder) || !isStructureRoot(parent) && (isAlmostNamedAfter(episode, parent, folder) || isSplitIntoFolders(episode, parent, folder)) ? parent : folder;
 		return isStructureRoot(candidate) || hasOtherSeries(episode, candidate, 2, new int[] { MAX_FILES }) ? null : candidate;
+	}
+
+	/**
+	 * @return the folder in the given path with the name of the series, which does not have to exist, or null
+	 */
+	static File findNamed(Episode episode, File file) {
+		File folder = file.getAbsoluteFile().getParentFile();
+		for (int i = 0; i < 3 && folder != null && folder.getParentFile() != null; i++, folder = folder.getParentFile()) {
+			// a series such as 24 has a folder for season 24 as well
+			if (isNamedAfter(episode, folder) && !(isNumber(getName(folder)) && isNamedAfter(episode, folder.getParentFile()))) {
+				return folder;
+			}
+		}
+		return null;
+	}
+
+	static boolean isSimilar(Episode episode, File folder) {
+		return getSimilarity(episode, getName(folder)) > 0.5;
+	}
+
+	/**
+	 * @return number of the season that the folder is for, 0 for specials, or null if it is not a season folder
+	 */
+	static Integer getSeason(File folder) {
+		String name = getName(folder);
+		if (SPECIALS.matcher(name).matches()) {
+			return 0;
+		}
+		Matcher season = SEASON_NUMBER.matcher(name);
+		return season.matches() ? Integer.valueOf(season.group(1) != null ? season.group(1) : season.group(2) != null ? season.group(2) : season.group(3)) : null;
 	}
 
 	/**

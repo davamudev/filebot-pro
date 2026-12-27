@@ -105,6 +105,19 @@ titles last the same:
 
 Play All titles and titles that are not in TheDiscDB are matched as usual.
 
+### Series that already have a folder
+
+If a series is in your library already, its new episodes go to the others, also if your format gives the folder another
+name: with `Firefly/Season 1` on the disk, `{plex}` puts them there and not into `Firefly (2002)/Season 01`. The tooltip of
+the new name says so.
+
+- It has to be the same series for sure: a video in the folder that has been renamed with FileBot Pro before, the id in
+  `tvshow.nfo`, or an id in the name of the folder such as `{tmdb-1437}`. A remake with the same name gets a folder of its
+  own.
+- Files that are in that folder already get the name of the format, so you can still give a series a new folder name.
+- Watched folders and the command line go by the format alone. **Preferences** › **Matching** ›
+  **Folder of a series that you already have** changes that, or turns it off.
+
 ### Versions and parts of a movie
 
 Several files of the same movie are told apart by their names:
