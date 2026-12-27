@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro;
 
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.util.FileUtilities.*;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -18,10 +19,12 @@ import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 
 import dev.davamu.filebotpro.History.Element;
@@ -79,6 +82,23 @@ public final class HistorySpooler {
 
 		mergeSessionHistory(history);
 		return history;
+	}
+
+	/**
+	 * The files that have been renamed before, and also the originals of copies and links unless they have changed since. A folder that is processed again has them in it.
+	 */
+	public Predicate<File> isRenamed(RenameAction action) throws IOException {
+		Map<File, Long> renamed = new HashMap<File, Long>();
+		for (Sequence sequence : getCompleteHistory().sequences()) {
+			for (Element it : sequence.elements()) {
+				File from = new File(it.dir(), it.from());
+				if (action != StandardRenameAction.MOVE) {
+					renamed.put(from, sequence.date().getTime());
+				}
+				renamed.put(resolve(from, new File(it.to())), Long.MAX_VALUE);
+			}
+		}
+		return f -> renamed.getOrDefault(f, 0L) >= f.lastModified();
 	}
 
 	/**

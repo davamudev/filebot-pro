@@ -21,6 +21,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -29,6 +31,7 @@ import java.util.logging.LogRecord;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.RecycleBin;
+import dev.davamu.filebotpro.RenameAction;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
@@ -84,7 +87,7 @@ public class WatchManager {
 	public static synchronized WatchManager getInstance() {
 		if (instance == null) {
 			Settings settings = Settings.forPackage(WatchManager.class);
-			instance = new WatchManager(Preset::getStoredPresets, settings.node("watched").asMap(), settings.node("mode").asMap(), WatchManager::rename, WatchManager::getRenamedFiles, Long.getLong(SETTLE_DELAY, 10_000));
+			instance = new WatchManager(Preset::getStoredPresets, settings.node("watched").asMap(), settings.node("mode").asMap(), WatchManager::rename, WatchManager::isRenamed, Long.getLong(SETTLE_DELAY, 10_000));
 
 			// what a job logs goes into the job
 			log.addHandler(new JobLogHandler());
@@ -96,7 +99,7 @@ public class WatchManager {
 	private final Map<String, String> watched;
 	private final Map<String, String> modes;
 	private final Processor processor;
-	private final Supplier<Set<File>> renamed;
+	private final Function<RenameAction, Predicate<File>> renamed;
 	private final long settleDelay;
 
 	private final Map<String, FolderWatchService> services = new ConcurrentHashMap<String, FolderWatchService>();
@@ -130,9 +133,9 @@ public class WatchManager {
 	 * @param modes
 	 *            match mode of each watched preset that is not Strict (kept between sessions)
 	 * @param renamed
-	 *            files that have been renamed before, also in earlier sessions
+	 *            tells the files that have been renamed before with an action, also in earlier sessions
 	 */
-	public WatchManager(Supplier<Map<String, Preset>> presets, Map<String, String> watched, Map<String, String> modes, Processor processor, Supplier<Set<File>> renamed, long settleDelay) {
+	public WatchManager(Supplier<Map<String, Preset>> presets, Map<String, String> watched, Map<String, String> modes, Processor processor, Function<RenameAction, Predicate<File>> renamed, long settleDelay) {
 		this.presets = presets;
 		this.watched = watched;
 		this.modes = modes;
@@ -315,16 +318,16 @@ public class WatchManager {
 		List<File> files = new ArrayList<File>(preset.selectFiles());
 		files.removeAll(written.keySet());
 		files.removeIf(f -> Downloads.isTemporary(f) || Downloads.isIncomplete(f));
-		files.removeAll(renamed.get());
+		files.removeIf(renamed.apply(preset.getRenameAction()));
 		return submit(preset, files);
 	}
 
-	private static Set<File> getRenamedFiles() {
+	private static Predicate<File> isRenamed(RenameAction action) {
 		try {
-			return new HashSet<File>(HistorySpooler.getInstance().getCompleteHistory().getRenameMap().values());
+			return HistorySpooler.getInstance().isRenamed(action);
 		} catch (Exception e) {
 			debug.log(Level.WARNING, e, e::toString);
-			return Set.of();
+			return f -> false;
 		}
 	}
 

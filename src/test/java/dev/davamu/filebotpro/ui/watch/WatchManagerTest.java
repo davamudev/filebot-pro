@@ -55,7 +55,7 @@ public class WatchManagerTest {
 	}
 
 	private WatchManager manager(WatchManager.Processor processor) {
-		manager = new WatchManager(() -> presets, watched, modes, processor, () -> renamed, 300);
+		manager = new WatchManager(() -> presets, watched, modes, processor, action -> renamed::contains, 300);
 		return manager;
 	}
 
