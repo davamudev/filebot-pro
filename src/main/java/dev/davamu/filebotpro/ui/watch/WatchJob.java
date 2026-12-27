@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * One run of a preset on the files that have arrived in its folder
@@ -29,7 +30,7 @@ public class WatchJob {
 	public WatchJob(String preset, File folder, List<File> files) {
 		this.preset = preset;
 		this.folder = folder;
-		this.files = new ArrayList<File>(files);
+		this.files = new CopyOnWriteArrayList<File>(files);
 	}
 
 	public String getPreset() {
