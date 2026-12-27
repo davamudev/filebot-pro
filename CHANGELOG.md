@@ -34,6 +34,8 @@ All notable changes to FileBot Pro.
 - Rename panel: system notification when a long rename is done while you work in another application.
 - Rename panel: status line with counts, rows without match, matches to check and **Find** (`Ctrl`+`F`).
 - File name assistant: an AI model proposes the title of files that are not recognized, with Claude, any OpenAI compatible service or a local model (off by default).
+- `fn:amc` refreshes `jellyfin` and sends notifications with ntfy, Gotify, Telegram and webhooks.
+- `kodi=user:password@host` refreshes a Kodi that asks for a password.
 
 ### Changed
 
@@ -70,6 +72,7 @@ All notable changes to FileBot Pro.
 - Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
 - Extracting with `--conflict override` never changes other hard links to the file that it replaces.
 - A backup from Windows with an OpenSubtitles or Trakt login no longer keeps the application from starting on Linux and macOS.
+- `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
 
 ### Security
 

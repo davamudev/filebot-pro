@@ -126,8 +126,9 @@ a `--output`. Las opciones se pasan con `--def nombre=valor`:
 | `clean=y` | Borra los archivos sobrantes y las carpetas vacías después de mover |
 | `music=y`, `unsorted=y` | Procesa también la música, mueve lo no reconocido a `Unsorted` |
 | `excludeList=amc.txt` | Recuerda los archivos procesados para no repetirlos nunca |
-| `kodi=host`, `plex=host:token`, `emby=host:apikey` | Actualiza tu centro multimedia |
+| `kodi=host`, `plex=host:token`, `emby=host:apikey`, `jellyfin=host:apikey` | Actualiza tu [centro multimedia](#servidores-multimedia-y-notificaciones). Kodi además muestra un mensaje |
 | `pushover=usuario:token`, `pushbullet=apikey`, `discord=webhook` | Envía un aviso (Pushover necesita el token de tu propia aplicación) |
+| `ntfy=URL`, `gotify=URL`, `telegram=BOT_TOKEN:CHAT_ID`, `webhook=URL` | Envía el aviso de [`--apply notify`](#servidores-multimedia-y-notificaciones) |
 | `minFileSize` | Omite los archivos más pequeños que este número de bytes (por defecto `50000000`, 50 MB) |
 | `minLengthMS` | Omite los vídeos más cortos que este número de milisegundos (por defecto `600000`, 10 minutos); `0` desactiva la comprobación |
 | `minFileAge` | Omite los archivos modificados hace menos de este número de días (por defecto `0`, desactivado) |
@@ -403,7 +404,7 @@ filebot-pro -rename "D:/Descargas" --db TheMovieDB --output "D:/Media" --apply r
 | `webhook` | Cualquier dirección: recibe un documento JSON con `title`, `message` y los `files` |
 
 Un servidor es `host`, `host:puerto` o una dirección completa (`http://nas:8096`); sin puerto se usa el habitual, y
-`https` para nombres de host de fuera de tu red. Varios servidores o servicios se separan con comas. Un servidor o
+`https` para nombres de host de fuera de tu red. Un Kodi que pide contraseña es `usuario:contraseña@host`. Varios servidores o servicios se separan con comas. Un servidor o
 servicio que falla se avisa como advertencia y no detiene a los demás.
 
 ## Archivos de argumentos
