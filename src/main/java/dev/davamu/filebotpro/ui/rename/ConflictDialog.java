@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
@@ -517,8 +518,16 @@ class ConflictDialog extends JDialog {
 		setOffsetLocation(dialog);
 		dialog.setVisible(true);
 
+		// the quality of the files does not matter any more
+		dialog.dispose();
 		if (dialog.cancel()) {
 			return null;
+		}
+		try {
+			// Windows cannot rename a file that is still being read
+			dialog.comparison.awaitTermination(3, TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			debug.finest(e::toString);
 		}
 
 		dialog.replaced.addAll(getReplacedFiles(dialog.getConflicts(), renameMap));
