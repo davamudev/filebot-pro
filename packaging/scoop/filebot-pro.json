@@ -1,0 +1,41 @@
+{
+    "version": "@{version}",
+    "description": "Organizes and renames movies, TV shows and anime, and fetches subtitles and artwork",
+    "homepage": "https://filebotpro.davamu.dev",
+    "license": "GPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/davamudev/filebot-pro/releases/download/v@{version}/FileBot-Pro-@{version}-windows-portable.zip",
+            "hash": "@{sha256.x64}"
+        },
+        "arm64": {
+            "url": "https://github.com/davamudev/filebot-pro/releases/download/v@{version}/FileBot-Pro-@{version}-windows-arm64-portable.zip",
+            "hash": "@{sha256.arm64}"
+        }
+    },
+    "extract_dir": "FileBot Pro",
+    "bin": "filebot-pro.exe",
+    "shortcuts": [
+        [
+            "FileBot Pro.exe",
+            "FileBot Pro"
+        ]
+    ],
+    "persist": "data",
+    "checkver": {
+        "github": "https://github.com/davamudev/filebot-pro"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/davamudev/filebot-pro/releases/download/v$version/FileBot-Pro-$version-windows-portable.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/davamudev/filebot-pro/releases/download/v$version/FileBot-Pro-$version-windows-arm64-portable.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt"
+        }
+    }
+}

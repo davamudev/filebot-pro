@@ -40,27 +40,43 @@ public final class Portable {
 	}
 
 	/**
+	 * @return true if Scoop has installed the application, which leaves its files in the folder of each program
+	 */
+	public static boolean isScoop() {
+		return isScoop(System.getProperty("jpackage.app-path"));
+	}
+
+	static boolean isScoop(String launcher) {
+		File program = getProgramFolder(launcher);
+		return program != null && (new File(program, "scoop-install.json").isFile() || new File(program, "install.json").isFile());
+	}
+
+	/**
 	 * @param launcher
 	 *            program that has been started, or null if there is none
-	 * @return the folder next to it, or null if there is no such folder
+	 * @return the data folder next to it, or null if there is no such folder
 	 */
 	static File getFolder(String launcher) {
+		File program = getProgramFolder(launcher);
+		File folder = program == null ? null : new File(program, FOLDER);
+		return folder != null && folder.isDirectory() ? folder : null;
+	}
+
+	private static File getProgramFolder(String launcher) {
 		if (launcher == null) {
 			return null;
 		}
 
 		// e.g. FileBot Pro.exe, bin/FileBot Pro or FileBot Pro.app/Contents/MacOS/FileBot Pro
-		File program = new File(launcher).getAbsoluteFile().getParentFile();
-		if (program != null && program.getName().equals("MacOS")) {
-			for (int i = 0; i < 3 && program != null; i++) {
-				program = program.getParentFile();
+		File folder = new File(launcher).getAbsoluteFile().getParentFile();
+		if (folder != null && folder.getName().equals("MacOS")) {
+			for (int i = 0; i < 3 && folder != null; i++) {
+				folder = folder.getParentFile();
 			}
-		} else if (program != null && program.getName().equals("bin")) {
-			program = program.getParentFile();
+		} else if (folder != null && folder.getName().equals("bin")) {
+			folder = folder.getParentFile();
 		}
-
-		File folder = program == null ? null : new File(program, FOLDER);
-		return folder != null && folder.isDirectory() ? folder : null;
+		return folder;
 	}
 
 	private Portable() {

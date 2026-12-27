@@ -141,6 +141,12 @@ powershell -File packaging/winget/manifest.ps1 -Msi "build/jpackage/installer/Fi
 winget validate --manifest build/winget
 ```
 
+### Scoop
+
+Every release has a `filebot-pro.json`: the manifest of `packaging/scoop` with the version and the hashes of the portable
+zips (`manifest.sh`). `scoop install` takes its address, and Scoop reads it again for each update, so no bucket is needed.
+The manifest also has what a bucket needs to update it on its own (`checkver` and `autoupdate`).
+
 ## Other tasks
 
 | Task | What it does |

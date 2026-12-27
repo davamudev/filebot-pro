@@ -109,4 +109,13 @@ public class FilePreferencesTest {
 		assertNull(Portable.getFolder(null));
 	}
 
+	@Test
+	public void installedByScoop() throws Exception {
+		String program = folder.resolve("FileBot Pro.exe").toString();
+		assertFalse(Portable.isScoop(program));
+		Files.writeString(folder.resolve("install.json"), "{}");
+		assertTrue(Portable.isScoop(program));
+		assertFalse(Portable.isScoop(null));
+	}
+
 }

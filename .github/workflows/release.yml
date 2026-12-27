@@ -3,7 +3,7 @@
 # api-keys.properties, embedded at build time and never committed), publishes the Docker images to GHCR (and to Docker
 # Hub when the repository variable DOCKERHUB_USERNAME and the secret DOCKERHUB_TOKEN are set) and attaches all packages
 # and their SHA-256 checksums to the GitHub release, plus the update.xml that installed versions check for new releases
-# (app.updateUrl points to releases/latest/download/update.xml), then adds the .deb to the APT repository (apt.yml) and
+# (app.updateUrl points to releases/latest/download/update.xml) and the manifest of Scoop (filebot-pro.json), then adds the .deb to the APT repository (apt.yml) and
 # submits the .msi to winget (winget.yml).
 # The builds are not code signed, but every package has a build provenance attestation (gh attestation verify).
 #
@@ -342,6 +342,13 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      # scoop install https://github.com/<owner>/filebot-pro/releases/latest/download/filebot-pro.json: Scoop reads it
+      # again for every update, so there is no bucket to look after
+      - name: Scoop manifest
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: packaging/scoop/manifest.sh "$VERSION" dist/SHA256SUMS.txt > dist/filebot-pro.json && cat dist/filebot-pro.json
 
       # new release notice of installed versions: a newer revision than their own build revision opens a dialog with the
       # CHANGELOG.md sections of the last releases (the app shows the ones newer than itself) and the download page

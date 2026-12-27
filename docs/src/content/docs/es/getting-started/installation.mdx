@@ -61,11 +61,22 @@ FileBot Pro al menú contextual del Explorador (todo viene marcado). Para una in
 ni la integración con el Explorador: `msiexec /i FileBot-Pro-1.0.0.msi /qn ADD_TO_PATH=0 EXPLORER_INTEGRATION=0`. Añade
 `JP_INSTALL_DESKTOP_SHORTCUT=""` y `JP_INSTALL_STARTMENU_SHORTCUT=""` para omitir los accesos directos (con `=0` se siguen creando).
 
-Con la integración con el Explorador, las carpetas, unidades y archivos de vídeo y subtítulos muestran **Open in FileBot Pro**
+**Scoop**: instala la versión portable con una sola orden, y `scoop update filebot-pro` la mantiene al día:
+
+```powershell
+scoop install https://github.com/davamudev/filebot-pro/releases/latest/download/filebot-pro.json
+```
+
+Añade **FileBot Pro** al menú de inicio y el comando `filebot-pro`. Todo se guarda en
+`~\scoop\persist\filebot-pro\data` ([modo portable](/es/reference/configuration/#modo-portable)). Empieza con los ajustes
+predeterminados, aunque ya tengas FileBot Pro instalado de otra forma: **Exportar datos de usuario…** y **Restaurar datos de
+usuario…** te traen los tuyos.
+
+Con la integración con el Explorador del instalador, las carpetas, unidades y archivos de vídeo y subtítulos muestran **Open in FileBot Pro**
 al hacer clic derecho (en Windows 11, dentro de **Mostrar más opciones**), y **Enviar a → FileBot Pro** abre cualquier
 selección, también de más de 15 archivos. Si FileBot Pro ya está abierto, los archivos van a esa ventana.
 
-MediaInfo, fpcalc, mkvpropedit y AtomicParsley vienen incluidos en los dos.
+MediaInfo, fpcalc, mkvpropedit y AtomicParsley vienen siempre incluidos.
 
 </TabItem>
 <TabItem label="Ubuntu / Debian">
@@ -257,6 +268,7 @@ descarga la versión nueva de la [página de releases](https://github.com/davamu
 |---|---|
 | Instalador de Windows (`.msi`) | Ejecuta el instalador nuevo, sustituye la versión instalada |
 | Zip portable | Sustituye la carpeta de la aplicación. Si dentro hay una [carpeta `data`](/es/reference/configuration/#modo-portable), muévela a la versión nueva |
+| Scoop | `scoop update filebot-pro` |
 | macOS (`.dmg`) | Sustituye la aplicación en Aplicaciones |
 | Debian / Ubuntu | Con el repositorio, `sudo apt update && sudo apt upgrade`; si no, `sudo apt install ./<nuevo>.deb` |
 | Fedora / RHEL | `sudo dnf install ./<nuevo>.rpm` |
@@ -270,7 +282,7 @@ Los ajustes, el historial y los presets se conservan, porque se
 
 | Sistema | Cómo |
 | --- | --- |
-| Windows | **Configuración → Aplicaciones**, o borra la carpeta portable |
+| Windows | **Configuración → Aplicaciones**, o borra la carpeta portable. Con Scoop, `scoop uninstall filebot-pro` (`-p` quita también sus datos) |
 | Ubuntu, Debian | `sudo apt remove filebot-pro` y, para quitar el repositorio, `sudo rm /etc/apt/sources.list.d/filebot-pro.sources /etc/apt/keyrings/filebot-pro.asc` |
 | Fedora | `sudo dnf remove filebot-pro` |
 | macOS | Mueve **FileBot Pro** de **Aplicaciones** a la papelera. Si instalaste el comando `filebot-pro`, quítalo antes con **Preferencias** › **Avanzado** › **Remove 'filebot-pro' command…** |

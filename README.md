@@ -39,7 +39,7 @@ Download the packages from [GitHub releases](https://github.com/davamudev/filebo
 
 | System | Download | Install |
 |---|---|---|
-| Windows 10/11 | `FileBot-Pro-<version>-windows-portable.zip` or `.msi` (`-windows-arm64-portable.zip` for ARM) | Unzip and start `FileBot Pro.exe`, or run the installer |
+| Windows 10/11 | `FileBot-Pro-<version>-windows-portable.zip` or `.msi` (`-windows-arm64-portable.zip` for ARM) | Unzip and start `FileBot Pro.exe`, or run the installer. With Scoop: `scoop install https://github.com/davamudev/filebot-pro/releases/latest/download/filebot-pro.json` |
 | Ubuntu / Debian | [APT repository](https://filebotpro.davamu.dev/getting-started/installation/) or `filebot-pro_<version>_amd64.deb` | `wget -qO- https://apt.davamu.dev/install.sh \| sudo sh`, or `sudo apt install ./filebot-pro_<version>_amd64.deb` (also adds the repository) |
 | Fedora / openSUSE | `filebot-pro-<version>-1.x86_64.rpm` | `sudo dnf install ./filebot-pro-<version>-1.x86_64.rpm` |
 | Other Linux | `FileBot-Pro-<version>-linux-portable.zip` | Unzip and run `bin/FileBot Pro` |

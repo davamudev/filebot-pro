@@ -40,6 +40,7 @@ All notable changes to FileBot Pro.
 - Watched folders: **Review…** opens the files that have not been renamed in the Rename panel, with the same preset.
 - Portable version: with a `data` folder next to it, all settings, presets and data are kept there, e.g. on a USB stick.
 - The REST API also takes a job as a simple form, so that qBittorrent, Transmission and SABnzbd can start it with `curl`.
+- Windows: `scoop install` and `scoop update` with the manifest of each release.
 
 ### Changed
 
