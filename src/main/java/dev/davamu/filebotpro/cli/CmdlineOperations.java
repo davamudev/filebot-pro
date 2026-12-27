@@ -53,6 +53,7 @@ import java.util.stream.Stream;
 import groovy.lang.Closure;
 
 import dev.davamu.filebotpro.CacheManager;
+import dev.davamu.filebotpro.CopyPlan;
 import dev.davamu.filebotpro.ExitCode;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
@@ -1038,6 +1039,13 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		// Windows: ask the user to wait before logging off or shutting down until all files are renamed
 		SessionEndHandler.Block shutdownBlock = SessionEndHandler.block("Renaming files");
+
+		// files that are skipped because they are there already take no space
+		if (renameAction != StandardRenameAction.TEST) {
+			Map<File, File> copies = new LinkedHashMap<File, File>(renameMap);
+			copies.entrySet().removeIf(it -> conflictAction == ConflictAction.SKIP && resolve(it.getKey(), it.getValue()).exists());
+			new CopyPlan(renameAction, copies).getShortages().forEach(it -> log.warning(it.toString()));
+		}
 
 		try {
 			for (Entry<File, File> it : renameMap.entrySet()) {

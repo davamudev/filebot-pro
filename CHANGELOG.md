@@ -33,6 +33,7 @@ All notable changes to FileBot Pro.
 - `--def notifyOn=failure` or `always` tells about the files that have not been renamed and why, also in `fn:amc`, `fn:watcher` and the REST API.
 - Jobs of the REST API use the media servers and notification services that the server is started with.
 - A system notification tells when a watched folder has a file that is not renamed (**Preferences** › **General**).
+- You are told before anything is copied if a drive has no room for the files.
 
 ### Changed
 

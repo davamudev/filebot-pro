@@ -63,6 +63,7 @@ import com.sun.jna.platform.win32.WinNT.HRESULT;
 import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.CacheManager;
+import dev.davamu.filebotpro.CopyPlan;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.Language;
@@ -82,6 +83,7 @@ import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
 import dev.davamu.filebotpro.ui.WindowFit;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor.ProgressWorker;
 
@@ -172,6 +174,11 @@ class RenameAction extends AbstractAction {
 			// dry run: show what would happen and leave the files and the lists as they are
 			if (action == StandardRenameAction.TEST) {
 				showTestResult(window, renameMap);
+				return;
+			}
+
+			CopyPlan plan = getCopyPlan(action, renameMap);
+			if (plan == null || !confirmSpace(window, plan.getShortages())) {
 				return;
 			}
 
@@ -277,6 +284,29 @@ class RenameAction extends AbstractAction {
 			// a long batch is done: tell the user if they are working in another application by now
 			SystemNotification.taskFinished(window, String.format("%d %s renamed.", renameLog.size(), renameLog.size() == 1 ? "file" : "files"), startTime);
 		});
+	}
+
+	/**
+	 * @return what has to be copied to another drive, or null if the user does not want to wait for it
+	 */
+	private static CopyPlan getCopyPlan(StandardRenameAction action, Map<File, File> renameMap) {
+		try {
+			return ProgressMonitor.runTask(action.getDisplayName(), "Checking the free space", (message, progress, cancelled) -> new CopyPlan(action, renameMap)).get();
+		} catch (CancellationException e) {
+			return null;
+		} catch (Exception e) {
+			debug.log(Level.WARNING, e, e::toString);
+			return new CopyPlan(action, emptyMap());
+		}
+	}
+
+	private static boolean confirmSpace(Window window, List<CopyPlan.Shortage> shortages) {
+		if (shortages.isEmpty()) {
+			return true;
+		}
+		String message = shortages.stream().map(it -> Messages.tr(it.toString())).collect(joining("\n"));
+		Object[] options = { Messages.tr("Continue Anyway"), Messages.tr("Cancel") };
+		return JOptionPane.showOptionDialog(window, message, "Not Enough Space", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[1]) == 0;
 	}
 
 	private void applyPostProcessFeatures(Map<File, File> renameLog) throws Exception {

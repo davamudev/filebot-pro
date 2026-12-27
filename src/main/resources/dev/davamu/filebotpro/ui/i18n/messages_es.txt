@@ -909,6 +909,18 @@ Borrando carpetas vacías
 Saving history and metadata
 Guardando historial y metadatos
 
+Checking the free space
+Comprobando el espacio libre
+
+Not Enough Space
+No hay bastante espacio
+
+Not enough space on %s: %s are needed and %s are free
+No hay bastante espacio en %s: hacen falta %s y quedan %s libres
+
+Continue Anyway
+Continuar de todos modos
+
 Test: all files already have their new name.
 Prueba: todos los archivos tienen ya su nombre nuevo.
 
