@@ -64,6 +64,7 @@ All notable changes to FileBot Pro.
 - `fn:miss` lists missing episodes again instead of stopping with an error.
 - The NFO file of a series is named `tvshow.nfo`, so that Kodi and Jellyfin read it.
 - Artwork and NFO files of a series without season folders go into the folder of the series.
+- `fn:amc` uses `excludeList`, `extractFolder`, `storeReport` and `ut_file` again, which it has ignored since 1.4.0.
 
 ### Security
 
