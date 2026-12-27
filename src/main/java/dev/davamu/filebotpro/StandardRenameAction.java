@@ -12,7 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import dev.davamu.filebotpro.util.CopyOnWrite;
@@ -160,18 +159,6 @@ public enum StandardRenameAction implements RenameAction {
 	}
 
 	/**
-	 * @return true if the names are the same except for upper and lower case, and the file system does not tell them apart
-	 */
-	private static boolean isCaseVariant(File current, File original) {
-		if (!current.getName().equalsIgnoreCase(original.getName()) || !Objects.equals(current.getParentFile(), original.getParentFile()) || !isSameFile(current, original)) {
-			return false;
-		}
-		// not two hard links in the same folder
-		String[] names = original.getAbsoluteFile().getParentFile().list();
-		return names != null && !asList(names).contains(original.getName());
-	}
-
-	/**
 	 * @return true if the files are the same, or if both folders have the same files
 	 */
 	private static boolean isCopy(File a, File b) {
@@ -194,8 +181,8 @@ public enum StandardRenameAction implements RenameAction {
 			return moveRename(current, original);
 		}
 
-		// reverse a change of upper and lower case, where both names lead to the same file
-		if (isCaseVariant(current, original)) {
+		// both paths lead to the same file, e.g. in upper and lower case: there is nothing that can be deleted
+		if (isSameEntry(current, original)) {
 			return moveRename(current, original);
 		}
 
@@ -217,7 +204,7 @@ public enum StandardRenameAction implements RenameAction {
 		// reverse copy / hardlink of a file or a folder: another file may have taken the path since the file has been moved, and then this is the only one
 		if ((currentAttr.isRegularFile() && originalAttr.isRegularFile()) || (currentAttr.isDirectory() && originalAttr.isDirectory())) {
 			if (!isCopy(current, original)) {
-				throw new IOException(String.format("There is another %s at the original path: %s", currentAttr.isDirectory() ? "folder" : "file", original));
+				throw new IOException(String.format("There is another %s at the original path, or one of them has changed since: %s", currentAttr.isDirectory() ? "folder" : "file", original));
 			}
 			trash(current);
 			return original;

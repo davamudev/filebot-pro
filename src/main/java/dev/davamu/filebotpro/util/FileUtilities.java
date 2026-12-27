@@ -391,6 +391,27 @@ public final class FileUtilities {
 	}
 
 	/**
+	 * @return true if both paths lead to the same entry of the same folder, e.g. in upper and lower case or through a link to the folder. Two hard links are the
+	 *         same file, but not the same entry: one of them can be deleted, and the other one stays.
+	 */
+	public static boolean isSameEntry(File a, File b) {
+		File folder = a.getAbsoluteFile().getParentFile();
+		if (!isSameFile(folder, b.getAbsoluteFile().getParentFile())) {
+			return false;
+		}
+		if (a.getName().equals(b.getName())) {
+			return true;
+		}
+		if (!a.getName().equalsIgnoreCase(b.getName()) || !isSameFile(a, b)) {
+			return false;
+		}
+
+		// there are two of them if the file system tells upper and lower case apart
+		String[] names = folder.list();
+		return names != null && stream(names).filter(name -> name.equals(a.getName()) || name.equals(b.getName())).count() == 1;
+	}
+
+	/**
 	 * Unique identifier of the physical file (e.g. device and inode) or null if not supported by the file system (e.g. NTFS)
 	 */
 	public static Object getFileKey(File f) {

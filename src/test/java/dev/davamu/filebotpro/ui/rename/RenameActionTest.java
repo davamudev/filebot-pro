@@ -82,6 +82,25 @@ public class RenameActionTest {
 	}
 
 	@Test
+	public void revertNeverDeletesTheOnlyFile(@TempDir Path folder) throws Exception {
+		// only upper and lower case change, in the name of the file or of its folder
+		for (String[] names : new String[][] { { "a/ep.mkv", "a/Ep.mkv" }, { "the office/ep.mkv", "The Office/ep.mkv" } }) {
+			for (StandardRenameAction action : List.of(StandardRenameAction.MOVE, StandardRenameAction.COPY, StandardRenameAction.DUPLICATE, StandardRenameAction.CLONE)) {
+				File original = write(folder.resolve(names[0]), "movie"), renamed = folder.resolve(names[1]).toFile();
+				if (!renamed.exists()) {
+					continue; // two files on this file system
+				}
+				Map<File, File> renameMap = Map.of(original, renamed), renameLog = new LinkedHashMap<File, File>();
+				new RenameAction.StandardRenameWorker(renameMap, renameLog, Set.of(), action, new CopyPlan(action, renameMap)).call(message -> {
+				}, (done, total) -> {
+				}, () -> false);
+				RenameAction.revert(action, renamed, original);
+				assertEquals("movie", Files.readString(original.toPath()), action + " " + names[1]);
+			}
+		}
+	}
+
+	@Test
 	public void progressCountsBytesThatAreCopied(@TempDir Path folder) throws Exception {
 		File large = Files.write(folder.resolve("a.mkv"), new byte[6_000_000]).toFile(), small = write(folder.resolve("b.srt"), "subtitles");
 		Map<File, File> renameMap = new LinkedHashMap<File, File>(), renameLog = new LinkedHashMap<File, File>();

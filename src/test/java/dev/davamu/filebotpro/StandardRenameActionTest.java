@@ -12,6 +12,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.util.FileUtilities;
+
 /**
  * Undo renames: no file is ever deleted if it is the only one
  */
@@ -87,6 +89,28 @@ public class StandardRenameActionTest {
 		file("disc/BDMV/index.bdmv", "another index");
 		assertThrows(IOException.class, () -> StandardRenameAction.revert(current, original));
 		assertEquals(List.of("Avatar/BDMV/STREAM/00000.m2ts = video", "Avatar/BDMV/index.bdmv = index", "disc/BDMV/index.bdmv = another index"), files());
+	}
+
+	@Test
+	public void sameFileByAnotherPath() throws Exception {
+		// only the case of the folder has changed, or the folder is reached through a link
+		File file = file("The Office/ep.mkv", "a");
+		File other = new File(folder.toFile(), "the office/ep.mkv");
+		if (other.exists()) {
+			for (StandardRenameAction action : List.of(StandardRenameAction.MOVE, StandardRenameAction.COPY)) {
+				action.rename(file, other);
+				StandardRenameAction.revert(other, file);
+				StandardRenameAction.revert(file, other);
+				assertEquals("a", Files.readString(file.toPath()), action.toString());
+			}
+		}
+
+		// two hard links are two files for the user
+		File link = new File(folder.toFile(), "The Office/link.mkv");
+		StandardRenameAction.HARDLINK.rename(file, link);
+		assertFalse(FileUtilities.isSameEntry(file, link));
+		StandardRenameAction.revert(link, file);
+		assertEquals(List.of("The Office/ep.mkv = a"), files());
 	}
 
 	@Test

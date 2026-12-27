@@ -503,7 +503,7 @@ class RenameAction extends AbstractAction {
 		}
 
 		// a copy may have been changed since, e.g. by the tags that are written after renaming
-		if ((action == StandardRenameAction.COPY || action == StandardRenameAction.DUPLICATE || action == StandardRenameAction.CLONE) && current.isFile() && original.isFile()) {
+		if ((action == StandardRenameAction.COPY || action == StandardRenameAction.DUPLICATE || action == StandardRenameAction.CLONE) && current.isFile() && original.isFile() && !isSameEntry(current, original)) {
 			UserFiles.trash(current);
 			xattr.invalidate(current);
 			return original;
