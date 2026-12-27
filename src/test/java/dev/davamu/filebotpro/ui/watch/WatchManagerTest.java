@@ -492,6 +492,14 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void filesOfOtherProgramsAreNoArtwork() throws Exception {
+		Preset preset = preset("Videos", folder.toFile(), null, "{fn}");
+		WatchManager m = manager((p, files, strict) -> files);
+		File video = Files.writeString(folder.resolve("Movie.mkv"), "x").toFile(), subtitle = folder.resolve("Movie.eng.srt").toFile(), poster = folder.resolve("poster.jpg").toFile(), other = folder.resolve("Other.eng.srt").toFile();
+		assertEquals(List.of(true, true, false), List.of(subtitle, poster, other).stream().map(f -> WatchManager.isCompanionFile(f, List.of(video))).toList());
+	}
+
+	@Test
 	public void presetsRenameLikeTheCommandLine() throws Exception {
 		Preset preset = preset("Sorted", folder.toFile(), null, "Sorted/{fn.upper()}");
 		File file = Files.writeString(folder.resolve("movie.mkv"), "x").toFile();

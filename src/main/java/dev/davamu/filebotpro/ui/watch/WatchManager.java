@@ -27,6 +27,7 @@ import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
+import java.util.regex.Pattern;
 
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.Language;
@@ -562,6 +563,7 @@ public class WatchManager {
 			if (job != null) {
 				Set<File> created = listCompanionFiles(files);
 				created.removeAll(before);
+				created.removeIf(f -> !isCompanionFile(f, files));
 				job.setCreatedFiles(created);
 			}
 		}
@@ -585,6 +587,16 @@ public class WatchManager {
 			companions.addAll(getChildren(folder, f -> f.isFile() && !VIDEO_FILES.accept(f) && !AUDIO_FILES.accept(f)));
 		}
 		return companions;
+	}
+
+	// what fn:artwork, fn:nfo and the other features write next to the files, by name
+	private static final Pattern ARTWORK = Pattern.compile("(poster|folder|cover|backdrop|fanart|banner|series|season|seasonwide|landscape|clearart|logo|disc)[.](jpg|png)|(tvshow|movie)[.]nfo", Pattern.CASE_INSENSITIVE);
+
+	/**
+	 * Another program may have written the file in the meantime
+	 */
+	static boolean isCompanionFile(File file, List<File> files) {
+		return ARTWORK.matcher(file.getName()).matches() || files.stream().anyMatch(f -> f.getParentFile().equals(file.getParentFile()) && file.getName().startsWith(getNameWithoutExtension(f.getName()) + "."));
 	}
 
 	private static class JobLogHandler extends Handler {
