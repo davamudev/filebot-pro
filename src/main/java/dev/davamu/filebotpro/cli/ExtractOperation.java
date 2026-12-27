@@ -100,7 +100,7 @@ public final class ExtractOperation {
 				}
 				throw e;
 			}
-			replaced.values().forEach(it -> it.discard(false));
+			replaced.values().forEach(it -> it.discard(true));
 
 			for (FileInfo it : extract) {
 				extractedFiles.add(it.toFile());
