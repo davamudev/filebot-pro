@@ -1954,7 +1954,11 @@ public class CmdlineOperations implements CmdlineInterface {
 
 	private List<File> revert(History history, List<Entry<File, File>> revertList, FileFilter filter, RenameAction action) {
 		Map<File, File> revertMap = new LinkedHashMap<File, File>();
-		Set<File> replaced = history.getReplacedPaths(revertList);
+		Set<File> replaced = new HashSet<File>(history.getReplacedPaths(revertList));
+
+		// a test run changes nothing: files that would not be there anymore, and files that would be back, with the path where they really are
+		Set<File> gone = new HashSet<File>();
+		Map<File, File> back = new HashMap<File, File>();
 
 		// revert most recent renames first, so that files renamed multiple times (A to B, B to C) are reverted step by step (C to B, B to A)
 		List<File> reverted = new ArrayList<File>();
@@ -1963,7 +1967,8 @@ public class CmdlineOperations implements CmdlineInterface {
 			File current = it.getValue();
 
 			// renamed folders (e.g. disk folders) are reverted as well, the filter only applies to files
-			if (!current.exists() || !(current.isDirectory() || filter.accept(current))) {
+			File file = back.getOrDefault(current, current);
+			if (!file.exists() || gone.contains(current) || !(file.isDirectory() || filter.accept(file))) {
 				continue;
 			}
 
@@ -1977,22 +1982,27 @@ public class CmdlineOperations implements CmdlineInterface {
 			log.info(format("Revert [%s] to [%s]", current, original));
 			if (action.canRevert()) {
 				try {
-					File file = StandardRenameAction.revert(current, original);
-					if (file != null) {
+					File result = StandardRenameAction.revert(current, original);
+					if (result != null) {
 						// metadata of the match moved back with the file and is no longer valid (copies are trashed and the original is left alone)
-						xattr.invalidate(current, file);
-						if (file.isFile() && !current.exists()) {
-							xattr.clear(file);
+						xattr.invalidate(current, result);
+						if (result.isFile() && !current.exists()) {
+							xattr.clear(result);
 						}
-						reverted.add(file);
+						reverted.add(result);
 						revertMap.put(current, original);
 						report(current, original, REVERT, PROCESSED, null, null);
 					}
 				} catch (Exception e) {
+					// an earlier file with the same new name must not get this one instead
+					replaced.add(current);
 					log.warning("Failed to revert file: " + e);
 					report(current, original, REVERT, FAILED, e.getMessage() == null ? e.toString() : e.getMessage(), null);
 				}
 			} else {
+				gone.add(current);
+				gone.remove(original);
+				back.put(original, file);
 				reverted.add(original);
 				revertMap.put(current, original);
 				report(current, original, action, PROCESSED, null, null);
@@ -2001,9 +2011,9 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		// artwork, NFO files, subtitles and folders that have been made for them
 		if (!keepCreatedFiles) {
-			for (File file : action.canRevert() ? CreatedFiles.remove(history, revertMap, recycleBin) : CreatedFiles.find(history, revertMap)) {
-				log.info(format("Remove [%s]", file));
-				report(file, null, action.canRevert() ? REMOVE : action, PROCESSED, null, null);
+			for (File created : action.canRevert() ? CreatedFiles.remove(history, revertMap, recycleBin) : CreatedFiles.find(history, revertMap)) {
+				log.info(format("Remove [%s]", created));
+				report(created, null, action.canRevert() ? REMOVE : action, PROCESSED, null, null);
 			}
 		}
 		return reverted;

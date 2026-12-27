@@ -175,6 +175,8 @@ public class CreatedFilesTest {
 	public void bothRenamesAtOnce() throws Exception {
 		rename(StandardRenameAction.MOVE, Map.of("in/1.mkv", "TV/Show/Show - S01E01.mkv"), "TV/Show/tvshow.nfo", "TV/Show/Show - S01E01.nfo");
 		renameAgain("TV/Show/Show - S01E01.mkv", "TV/Show/Season 01/Show - S01E01.mkv", "TV/Show/Season 01/Show - S01E01.jpg");
+		// a test run shows both steps
+		assertEquals("[TEST Show - S01E01.mkv, TEST Show - S01E01.mkv, TEST tvshow.nfo, TEST Show - S01E01.nfo, TEST Show - S01E01.jpg]", run("-revert", folder.toString(), "--action", "test"));
 		run("-revert", folder.toString());
 		assertEquals(List.of("in/", "in/1.mkv"), tree());
 	}
@@ -196,9 +198,16 @@ public class CreatedFilesTest {
 		assertEquals("another file has been renamed to this path since", cli.getReport().get(0).get("reason"));
 		assertEquals("in/b.mkv", Files.readString(folder.resolve("lib/Movie.mkv")));
 
-		// the last one can be undone, and then there is nothing left of the first one
-		run("-revert");
-		assertTrue(Files.exists(folder.resolve("in/b.mkv")));
+		// the last one cannot be put back, and then the first one must not take its place
+		file("in/b.mkv");
+		Files.writeString(folder.resolve("in/b.mkv"), "something else");
+		assertEquals("[REVERT Movie.mkv, REVERT Movie.mkv]", run("-revert", folder.toString()));
+		assertEquals(List.of("in/", "in/b.mkv", "lib/", "lib/Movie.mkv"), tree().stream().filter(it -> !it.startsWith("old")).toList());
+
+		// and there is nothing left of the first one when the last one is back
+		Files.delete(folder.resolve("in/b.mkv"));
+		assertEquals("[REVERT Movie.mkv]", run("-revert", folder.toString()));
+		assertEquals("in/b.mkv", Files.readString(folder.resolve("in/b.mkv")));
 	}
 
 	@Test

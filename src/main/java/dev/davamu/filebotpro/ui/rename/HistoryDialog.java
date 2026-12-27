@@ -582,7 +582,8 @@ class HistoryDialog extends JDialog {
 				if (!to.isAbsolute())
 					to = new File(dir, directory == null ? to.getPath() : to.getName());
 
-				renameMap.put(from, to);
+				// the file that is there now is the last one with this name
+				renameMap.putIfAbsent(from, to);
 			}
 
 			return renameMap;

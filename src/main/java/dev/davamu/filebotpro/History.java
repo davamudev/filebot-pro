@@ -317,7 +317,7 @@ public class History {
 				}
 			}
 		}
-		return last.entrySet().stream().filter(it -> !originals.get(it.getKey()).contains(it.getValue())).map(Map.Entry::getKey).collect(toSet());
+		return last.entrySet().stream().filter(it -> !originals.get(it.getKey()).contains(it.getValue())).map(Map.Entry::getKey).collect(toCollection(HashSet::new));
 	}
 
 	public void add(Sequence sequence) {
