@@ -30,6 +30,7 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -513,16 +514,20 @@ class HistoryDialog extends JDialog {
 			Map<File, File> renamePlan = getRenameMap(directory);
 
 			int count = 0;
-			try {
-				for (Entry<File, File> entry : renamePlan.entrySet()) {
-					File original = StandardRenameAction.revert(entry.getKey(), entry.getValue());
+			for (Entry<File, File> entry : renamePlan.entrySet()) {
+				File current = entry.getKey();
+				try {
+					File original = StandardRenameAction.revert(current, entry.getValue());
 					count++;
 
-					// clear xattr that may or may not exist
-					xattr.clear(original);
+					// clear xattr that may or may not exist, but not the ones of a file that has been copied
+					xattr.invalidate(current, original);
+					if (!current.exists()) {
+						xattr.clear(original);
+					}
+				} catch (Exception e) {
+					log.log(Level.WARNING, String.format("Failed to revert %s: %s", current.getName(), e.getMessage()), e);
 				}
-			} catch (Exception e) {
-				log.log(Level.WARNING, "Failed to revert files: " + e.getMessage(), e);
 			}
 
 			JLabel status = parent().getInfoLabel();
@@ -541,7 +546,11 @@ class HistoryDialog extends JDialog {
 		private Map<File, File> getRenameMap(File directory) {
 			Map<File, File> renameMap = new LinkedHashMap<File, File>();
 
-			for (Element element : elements()) {
+			// a file that has been renamed several times goes back step by step
+			List<Element> elements = new ArrayList<Element>(elements());
+			Collections.reverse(elements);
+
+			for (Element element : elements) {
 				// use given directory or default directory
 				File dir = directory != null ? directory : element.dir();
 

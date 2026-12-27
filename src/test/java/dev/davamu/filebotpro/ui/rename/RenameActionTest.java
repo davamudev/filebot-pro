@@ -6,6 +6,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -72,6 +75,25 @@ public class RenameActionTest {
 		assertEquals("movie.mkv", reverted.getName());
 		assertArrayEquals(new String[] { "movie.mkv" }, folder.toFile().list());
 		assertEquals("movie", Files.readString(original.toPath()));
+	}
+
+	@Test
+	public void revertNeverDeletesTheOnlyFile(@TempDir Path folder) throws Exception {
+		// only upper and lower case change, in the name of the file or of its folder
+		for (String[] names : new String[][] { { "a/ep.mkv", "a/Ep.mkv" }, { "the office/ep.mkv", "The Office/ep.mkv" } }) {
+			for (StandardRenameAction action : List.of(StandardRenameAction.MOVE, StandardRenameAction.COPY, StandardRenameAction.DUPLICATE, StandardRenameAction.CLONE)) {
+				File original = write(folder.resolve(names[0]), "movie"), renamed = folder.resolve(names[1]).toFile();
+				if (!renamed.exists()) {
+					continue; // two files on this file system
+				}
+				Map<File, File> renameMap = Map.of(original, renamed), renameLog = new LinkedHashMap<File, File>();
+				new RenameAction.StandardRenameWorker(renameMap, renameLog, action).call(message -> {
+				}, (done, total) -> {
+				}, () -> false);
+				RenameAction.revert(action, renamed, original);
+				assertEquals("movie", Files.readString(original.toPath()), action + " " + names[1]);
+			}
+		}
 	}
 
 	@Test

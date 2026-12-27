@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
+import java.util.Set;
 
 import dev.davamu.filebotpro.util.CopyOnWrite;
 
@@ -157,14 +158,31 @@ public enum StandardRenameAction implements RenameAction {
 		throw new IllegalArgumentException(String.format("%s not in %s", name, names()));
 	}
 
+	/**
+	 * @return true if the files are the same, or if both folders have the same files
+	 */
+	private static boolean isCopy(File a, File b) {
+		if (a.isDirectory() && b.isDirectory()) {
+			String[] x = a.list(), y = b.list();
+			return x != null && y != null && Set.of(x).equals(Set.of(y)) && stream(x).allMatch(name -> isCopy(new File(a, name), new File(b, name)));
+		}
+		// a copy has the date of the original
+		return a.isFile() && b.isFile() && a.length() == b.length() && (equalsLastModified(a, b, 2000) || equalsFileContent(a, b));
+	}
+
 	public static File revert(File current, File original) throws IOException {
 		// do nothing if current and original path is exactly the same
-		if (current.equals(original)) {
+		if (equalsCaseSensitive(current, original)) {
 			return original;
 		}
 
 		// reverse move
 		if (current.exists() && !original.exists()) {
+			return moveRename(current, original);
+		}
+
+		// both paths lead to the same file, e.g. in upper and lower case: there is nothing that can be deleted
+		if (isSameEntry(current, original)) {
 			return moveRename(current, original);
 		}
 
@@ -183,16 +201,13 @@ public enum StandardRenameAction implements RenameAction {
 			return moveRename(current, original);
 		}
 
-		// reverse copy / hardlink
-		if (currentAttr.isRegularFile() && originalAttr.isRegularFile()) {
+		// reverse copy / hardlink of a file or a folder: another file may have taken the path since the file has been moved, and then this is the only one
+		if ((currentAttr.isRegularFile() && originalAttr.isRegularFile()) || (currentAttr.isDirectory() && originalAttr.isDirectory())) {
+			if (!isCopy(current, original)) {
+				throw new IOException(String.format("There is another %s at the original path, or one of them has changed since: %s", currentAttr.isDirectory() ? "folder" : "file", original));
+			}
 			trash(current);
 			return original;
-		}
-
-		// reverse folder copy
-		if (currentAttr.isDirectory() && originalAttr.isDirectory()) {
-			trash(original);
-			return moveRename(current, original);
 		}
 
 		throw new IllegalArgumentException(String.format("Cannot revert file: %s => %s", current, original));
