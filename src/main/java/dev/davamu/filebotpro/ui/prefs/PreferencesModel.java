@@ -193,6 +193,9 @@ public class PreferencesModel {
 			if (value.contains("\n") || value.contains("\r")) {
 				return String.format("%s: more than one line", option.label);
 			}
+			if (option.getKey().equals(RecycleBin.PROPERTY) && !RecycleBin.isValid(value)) {
+				return String.format("%s: the full path of the folder is needed", option.label);
+			}
 		}
 
 		Option host = getOption("http.proxyHost");

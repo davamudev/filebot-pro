@@ -1878,6 +1878,9 @@ Mantener al día los datos de detección
 Downloads newer lists of movies, series and anime about once a week.
 Descarga listas más recientes de películas, series y anime más o menos una vez por semana.
 
+Folder for replaced files: the full path of the folder is needed
+Carpeta de archivos sustituidos: hace falta la ruta completa de la carpeta
+
 Folder for replaced files
 Carpeta de archivos sustituidos
 

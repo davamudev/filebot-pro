@@ -45,9 +45,21 @@ public final class RecycleBin {
 		try {
 			return of(Map.of());
 		} catch (IllegalArgumentException e) {
-			log.warning(e::getMessage);
+			// once is enough, because this is asked for every folder that is listed
+			if (folders.add(INVALID)) {
+				log.warning(e::getMessage);
+			}
 			return new RecycleBin("");
 		}
+	}
+
+	private static final Path INVALID = Path.of("");
+
+	/**
+	 * @return true if the setting can be used: the full path of a folder, system, delete or nothing
+	 */
+	public static boolean isValid(String value) {
+		return value.isBlank() || value.trim().equalsIgnoreCase(SYSTEM) || value.trim().equalsIgnoreCase(DELETE) || new File(value.trim()).isAbsolute();
 	}
 
 	/**

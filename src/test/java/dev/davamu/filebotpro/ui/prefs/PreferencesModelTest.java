@@ -12,6 +12,8 @@ import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.RecycleBin;
+
 /**
  * Preferences are saved as the start options that the application reads, and leave everything else in the files alone
  */
@@ -164,6 +166,13 @@ public class PreferencesModelTest {
 		assertFalse(system().exists());
 
 		set(model, "parallelism", "");
+		set(model, RecycleBin.PROPERTY, "Replaced files");
+		assertEquals("Folder for replaced files: the full path of the folder is needed", model.validate());
+		for (String value : new String[] { folder.toString(), "system", "Delete", "" }) {
+			set(model, RecycleBin.PROPERTY, value);
+			assertNull(model.validate(), value);
+		}
+
 		set(model, "http.proxyPort", "8080");
 		assertEquals("Proxy port: there is no proxy server", model.validate());
 
