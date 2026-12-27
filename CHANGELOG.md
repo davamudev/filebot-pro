@@ -108,6 +108,7 @@ All notable changes to FileBot Pro.
 - Watched folders: **Run Now** no longer copies the same files again and again.
 - Watched folders no longer miss files that arrive while their preset is saved.
 - **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
+- `--conflict auto` and `fn:duplicates` no longer prefer a PROPER or REPACK of a lower quality.
 
 ## [Unreleased]
 

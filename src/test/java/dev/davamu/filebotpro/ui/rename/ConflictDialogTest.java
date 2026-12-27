@@ -46,10 +46,11 @@ public class ConflictDialogTest {
 
 	@Test
 	public void qualityIsCompared() throws Exception {
-		File small = file("a.mkv"), large = file("a much longer name.mkv"), repack = file("b.REPACK.mkv");
+		File small = file("a.mkv"), large = file("a much longer name.mkv"), repack = file("a much longer REPACK.mkv"), smallRepack = file("b.REPACK.mkv");
 		assertTrue(ConflictDialog.Comparison.of(large, small).result() > 0);
 		assertTrue(ConflictDialog.Comparison.of(small, large).result() < 0);
 		assertTrue(ConflictDialog.Comparison.of(repack, large).result() > 0);
+		assertTrue(ConflictDialog.Comparison.of(smallRepack, large).result() < 0);
 		assertEquals("Both are the same", new ConflictDialog.Comparison("", "", 0).toString());
 		assertEquals("The new file is better: 2160p HEVC HDR10 ➔ 1080p AVC", new ConflictDialog.Comparison("2160p HEVC HDR10", "1080p AVC", 1).toString());
 

@@ -1148,8 +1148,8 @@ Los dos son iguales
 Replace If Better
 Sustituir si mejora
 
-Tick the files that are better than the existing ones: a repack, or else more pixels and bits, or else a larger file
-Marca los archivos que son mejores que los que ya existen: un repack, o si no más píxeles y bits, o si no un archivo más grande
+Tick the files that are better than the existing ones: more pixels and bits, a repack of about the same quality, or else a larger file
+Marca los archivos que son mejores que los que ya existen: más píxeles y bits, un repack de una calidad parecida, o si no un archivo más grande
 
 %d existing files will be replaced.
 Se sustituirán %d archivos que ya existen.

@@ -141,7 +141,7 @@ class ConflictDialog extends JDialog {
 		c.add(continueButton, "tag ok");
 
 		betterButton = newButton("Replace If Better", ResourceManager.getIcon("action.better"), evt -> replaceIfBetter());
-		betterButton.setToolTipText("Tick the files that are better than the existing ones: a repack, or else more pixels and bits, or else a larger file");
+		betterButton.setToolTipText("Tick the files that are better than the existing ones: more pixels and bits, a repack of about the same quality, or else a larger file");
 		betterButton.setVisible(conflicts.stream().anyMatch(it -> it.override));
 		betterButton.setEnabled(false);
 		c.add(betterButton, "tag back, hidemode 3");
