@@ -2,7 +2,7 @@
 
 All notable changes to FileBot Pro.
 
-## [1.7.0] - Unreleased
+## [Unreleased]
 
 ### Added
 
@@ -102,7 +102,7 @@ All notable changes to FileBot Pro.
 - Lists in a format, e.g. the groups of a regular expression, are written with their values again.
 - `-revert` brings back the trailers and extras that `--apply extras` has moved.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-27
 
 ### Added
 

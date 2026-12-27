@@ -1,14 +1,14 @@
 {
   "format": 1,
-  "date": "2026-12-07T16:51:49Z",
+  "date": "2026-12-27T19:08:41Z",
   "files": {
     "anidb-pictures.txt.xz": { "sha256": "e977fec5ba1e434ba78af8843c964a5778be36c38b63eda064c325bacfc687ed", "size": 86712, "date": "2026-11-08T19:17:08Z" },
     "anidb.txt.xz": { "sha256": "a715bda61380fa3abbbaf857c8c4eaf747a61d03894fa851d3588a509acfbd40", "size": 1260216, "date": "2026-11-08T19:17:08Z" },
     "anime-list.xml.xz": { "sha256": "3f9d626d6a1cef9d5fa72c4b704cea5ad16c92cb184aca987b1375c31dd5d07c", "size": 219008, "date": "2026-12-07T16:51:49Z" },
-    "discdb.txt.xz": { "sha256": "58e750939d0e5a5da4c508b49533549c21eb5aa0e54d37a0f3f2e802d9f84c9f", "size": 951312, "date": "2026-12-07T16:51:49Z" },
-    "mediainfo.txt.xz": { "sha256": "eaceff75c81b9ac4a2eb95e30972547280f0604c86b519643a8a48933647b489", "size": 16908, "date": "2026-11-26T23:42:45Z" },
-    "moviedb.txt.xz": { "sha256": "765523dafe93f1e4a93376d66fc22067e7450a71010c8204be121cd3b80c9f0d", "size": 2131360, "date": "2026-12-07T16:51:49Z" },
-    "osdb.txt.xz": { "sha256": "89f9f143435e0ced5db216d966a26e2a6d0c3f1c162322ee74a9641870d85ee6", "size": 2774156, "date": "2026-12-07T16:51:49Z" },
-    "series.txt.xz": { "sha256": "e200a842eb62ea08d93fc94d6018b4e4e5775982b06e9c5cbf5159ef06ca5c65", "size": 1047172, "date": "2026-12-07T16:51:49Z" }
+    "discdb.txt.xz": { "sha256": "8dffb52398ad19f6ef71b19e149cd4350d14a23293ee4a06502ed967dfc200ce", "size": 1062636, "date": "2026-12-27T19:08:41Z" },
+    "mediainfo.txt.xz": { "sha256": "961feda964f5306f4bb0ff11673351346b8bbc23e407333b73307136b174fa6e", "size": 17040, "date": "2026-12-27T19:08:41Z" },
+    "moviedb.txt.xz": { "sha256": "b6d7e44e55f75871ae173752fcd2363925e8d29f8278fc474fe73999f9e98ec7", "size": 2138200, "date": "2026-12-27T19:08:41Z" },
+    "osdb.txt.xz": { "sha256": "c740de7dd53ab3df0a79fa04d9c27980ccf07acad9c17930cc75e23e3f501eea", "size": 2798452, "date": "2026-12-27T19:08:41Z" },
+    "series.txt.xz": { "sha256": "805e4c370ff39d303cd9a089e60cb1088c77243ff8de82f5faf20ac8c2c5e391", "size": 1070520, "date": "2026-12-27T19:08:41Z" }
   }
 }

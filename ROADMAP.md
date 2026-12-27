@@ -71,7 +71,7 @@
 
 | Status | Item | Details |
 |:---:|---|---|
-| 🚧 | **winget** | `winget install davamudev.FileBotPro`: the manifests and the workflow that submits each release to the winget repository are ready, the first submission comes with the next release |
+| 🚧 | **winget** | `winget install davamudev.FileBotPro`: the manifests and the workflow that submits each release to the winget repository are ready, the first submission waits for the approval of a moderator |
 | 🚧 | **Microsoft Store** | `gradlew msix` builds the package. The name has to be reserved and the first submission made |
 | 🚧 | **Unraid Community Applications** | The template can be installed by hand. The store needs it in a repository of its own |
 | 📋 | **More package managers** | Homebrew, Flatpak (Flathub), Snap, AUR |
