@@ -1,6 +1,7 @@
 package dev.davamu.filebotpro.ui;
 
 import static dev.davamu.filebotpro.Settings.*;
+import static dev.davamu.filebotpro.ui.i18n.Messages.tr;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Dialog.ModalityType;
@@ -42,7 +43,7 @@ public class UpdateDialog extends JDialog {
 		JPanel pane = new JPanel(new MigLayout("fill, insets dialog", "[][grow, fill]", changes.isEmpty() ? "[]push[]" : "[][grow, fill][]"));
 		setContentPane(pane);
 
-		String message = String.format("<b>%s</b><br><br>%s<br>%s", escapeHTML(update.message()), escapeHTML(UpdateCheck.getInstructions()), escapeHTML("You have " + getApplicationIdentifier() + "."));
+		String message = String.format("<b>%s</b><br><br>%s<br>%s", escapeHTML(tr(update.message())), escapeHTML(tr(UpdateCheck.getInstructions())), escapeHTML(tr("You have " + getApplicationIdentifier() + ".")));
 		pane.add(new JLabel(ResourceManager.getApplicationLogo(48)), "aligny top");
 		pane.add(createText(message), "aligny top, gapleft 10, w 160:420, hmin pref, wrap paragraph");
 

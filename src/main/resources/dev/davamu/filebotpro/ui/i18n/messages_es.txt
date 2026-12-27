@@ -551,6 +551,36 @@ Color de acento: %s
 Update available
 Actualización disponible
 
+%s is available.
+%s ya está disponible.
+
+You have %s.
+Tienes %s.
+
+Download the new installer and run it, it replaces the installed version.
+Descarga el instalador nuevo y ejecútalo: sustituye a la versión instalada.
+
+Download the new portable archive and replace the application folder with it.
+Descarga el zip portable nuevo y sustituye con él la carpeta de la aplicación.
+
+Download the new portable archive and move your data folder to the new application folder.
+Descarga el zip portable nuevo y mueve tu carpeta data a la carpeta nueva de la aplicación.
+
+Download the new disk image and replace the application in the Applications folder.
+Descarga la imagen de disco nueva y sustituye la aplicación en la carpeta Aplicaciones.
+
+Download the new package and install it with: %s
+Descarga el paquete nuevo e instálalo con: %s
+
+Download the new .spk and install it in Package Center (Manual Install).
+Descarga el .spk nuevo e instálalo en el Centro de paquetes (Instalación manual).
+
+Pull the new image and recreate the container: %s
+Descarga la imagen nueva y vuelve a crear el contenedor: %s
+
+Install it with: %s
+Instálala con: %s
+
 Skip this version
 Omitir esta versión
 
@@ -1868,6 +1898,12 @@ Inicio de sesión de OpenSubtitles guardado.
 
 OpenSubtitles: user name and password go together
 OpenSubtitles: el usuario y la contraseña van juntos
+
+OpenSubtitles: Please enter your login details again, because the password was saved on another computer
+OpenSubtitles: escribe otra vez tu usuario y tu contraseña, porque la contraseña se guardó en otro equipo
+
+OpenSubtitles: Please enter your login details again for the new OpenSubtitles.com API (%s)
+OpenSubtitles: escribe otra vez tu usuario y tu contraseña para la API nueva de OpenSubtitles.com (%s)
 
 Tell me about new versions
 Avisarme de las versiones nuevas
