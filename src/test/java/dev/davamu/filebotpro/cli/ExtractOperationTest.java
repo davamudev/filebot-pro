@@ -3,9 +3,11 @@ package dev.davamu.filebotpro.cli;
 import static java.nio.charset.StandardCharsets.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -52,6 +54,16 @@ public class ExtractOperationTest {
 			assertEquals(List.of("movie.mkv = new video"), extract(conflict));
 			assertEquals("old", Files.readString(folder.resolve("library.mkv")));
 		}
+	}
+
+	@Test
+	public void damagedArchivesAreReported() throws Exception {
+		File damaged = Files.writeString(folder.resolve("damaged.zip"), "not an archive").toFile(), archive = folder.resolve("movie.zip").toFile();
+		extract(ConflictAction.SKIP);
+
+		CmdlineOperations cli = new CmdlineOperations();
+		assertThrows(Exception.class, () -> cli.extract(List.of(archive, damaged), folder.resolve("out").toFile(), ConflictAction.SKIP, null, true));
+		assertEquals(Map.of(damaged, "cannot be extracted"), cli.getNotRenamed(List.of(archive, damaged)));
 	}
 
 	@Test

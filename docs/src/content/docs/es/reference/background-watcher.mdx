@@ -85,6 +85,10 @@ Para vigilar varias carpetas, pon cada una en su línea después de `fn:watcher`
 | `settle=30` | Espera a que un archivo lleve 30 segundos sin cambiar (por defecto `5`) |
 | `ignore=[/\\]incomplete[/\\]` | Omite los archivos cuya ruta coincide con la expresión regular |
 
+Para enterarte de que un archivo no se ha podido renombrar, añade `--apply`, `notify`, y un
+[servicio](/es/reference/command-line/#archivos-que-no-se-renombran) como `ntfy=https://ntfy.sh/mi-tema` junto con
+`notifyOn=failure` después de `--def`.
+
 ## 2. Arráncalo con el sistema
 
 <Tabs syncKey="os">

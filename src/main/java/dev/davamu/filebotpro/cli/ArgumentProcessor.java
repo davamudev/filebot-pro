@@ -197,6 +197,17 @@ public class ArgumentProcessor {
 			}
 		}
 
+		try {
+			return runCommand(cli, args, files);
+		} finally {
+			// also if one file has stopped the others
+			if (args.rename && args.getRenameAction() != StandardRenameAction.TEST && args.getPostProcessFeatures().contains(PostProcess.Feature.notify) && cli instanceof CmdlineOperations) {
+				Notifier.sendFailures(args.defines, ((CmdlineOperations) cli).getNotRenamed(files));
+			}
+		}
+	}
+
+	private int runCommand(CmdlineInterface cli, ArgumentBean args, Set<File> files) throws Exception {
 		if (args.extract) {
 			files.addAll(cli.extract(files, args.getOutputPath(), args.getConflictAction(), null, args.isStrict()));
 		}
@@ -286,6 +297,13 @@ public class ArgumentProcessor {
 				((CmdlineOperations) cli).setRecycleBin(RecycleBin.of(args.defines));
 			} catch (IllegalArgumentException e) {
 				throw new CmdlineException(e.getMessage());
+			}
+
+			// --def notifyOn=failure
+			try {
+				Notifier.When.of(args.defines);
+			} catch (IllegalArgumentException e) {
+				throw new CmdlineException("Invalid usage: " + e.getMessage());
 			}
 
 			// --def rememberedChoices=y

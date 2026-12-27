@@ -30,6 +30,7 @@ All notable changes to FileBot Pro.
 - **Preferences** › **Remembered Choices** lists the movies and series you have picked for a name, and removes them.
 - Matches of a remembered choice have a clock, and **Forget Remembered Choice** in their menu.
 - `--def rememberedChoices=y` uses your choices on the command line, and a setting does so in watch folders.
+- `--def notifyOn=failure` or `always` tells about the files that have not been renamed and why, also in `fn:amc`, `fn:watcher` and the REST API.
 
 ### Changed
 

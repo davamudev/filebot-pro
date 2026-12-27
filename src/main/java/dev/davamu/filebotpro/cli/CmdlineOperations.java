@@ -36,6 +36,7 @@ import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.Comparator;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -124,6 +125,20 @@ public class CmdlineOperations implements CmdlineInterface {
 		// before anything is read from the files
 		files.forEach(allowedFolders::checkSource);
 
+		// what has happened to them before does not matter any more
+		files.forEach(finished::remove);
+		files.forEach(failures::remove);
+
+		try {
+			return renameByMode(files, db, query, order, locale, filter, mapper, strict, format, output, action, conflict, exec);
+		} catch (Exception e) {
+			// those that have a reason of their own keep it
+			files.stream().filter(CmdlineOperations::isMedia).forEach(f -> failures.putIfAbsent(f, e.getMessage() == null ? e.toString() : e.getMessage()));
+			throw e;
+		}
+	}
+
+	private List<File> renameByMode(Collection<File> files, Datasource db, String query, SortOrder order, Locale locale, ExpressionFilter filter, ExpressionMapper mapper, boolean strict, ExpressionFileFormat format, File output, RenameAction action, ConflictAction conflict, ExecCommand exec) throws Exception {
 		// movie mode
 		if (db instanceof MovieIdentificationService) {
 			return renameMovie(files, action, conflict, output, format, (MovieIdentificationService) db, query, filter, locale, strict, exec);
@@ -340,6 +355,7 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		for (File failedMatch : matcher.remainingValues()) {
 			log.warning("No matching episode: " + failedMatch.getName());
+			failures.put(failedMatch, "no matching episode");
 		}
 
 		// in non-strict mode just pass back results as we got it from the matcher
@@ -556,6 +572,7 @@ public class CmdlineOperations implements CmdlineInterface {
 				// ignore files that cannot yield any acceptable matches (e.g. movie files without year in strict mode)
 				if (options == null) {
 					log.warning(format("Skip [%s]: no year in file or folder name (strict mode)", file));
+					failures.put(file, "no year in file or folder name");
 					continue;
 				}
 
@@ -866,7 +883,39 @@ public class CmdlineOperations implements CmdlineInterface {
 		return unmodifiableList(report);
 	}
 
+	// files that have been dealt with, and why others have not been renamed or extracted
+	private final Set<File> finished = ConcurrentHashMap.newKeySet();
+	private final Map<File, String> failures = new ConcurrentHashMap<File, String>();
+
+	// files that are where they should be
+	private static final Set<String> NOTHING_TO_DO = Set.of("already has its new name", "link to the same file", "exact copy already exists");
+
+	/**
+	 * @return why the last attempt has not renamed these files, by file. Files that nobody expects to be renamed, such as samples, are left out.
+	 */
+	public Map<File, String> getNotRenamed(Collection<File> files) {
+		Map<File, String> result = new LinkedHashMap<File, String>();
+		for (File file : filter(files, not(getClutterFileFilter()))) {
+			// archives do not have to be renamed, but it matters if they cannot be extracted
+			if (!finished.contains(file) && (isMedia(file) || failures.containsKey(file)) && file.exists()) {
+				result.put(file, failures.getOrDefault(file, "no match found"));
+			}
+		}
+		return result;
+	}
+
+	private static boolean isMedia(File file) {
+		return VIDEO_FILES.accept(file) || AUDIO_FILES.accept(file) || SUBTITLE_FILES.accept(file) || isDiskFolder(file);
+	}
+
 	private void report(File from, File to, RenameAction action, String status, String reason, Object match) {
+		if (reason == null || NOTHING_TO_DO.contains(reason)) {
+			finished.add(from);
+			failures.remove(from);
+		} else {
+			failures.put(from, reason);
+		}
+
 		Map<String, Object> entry = new LinkedHashMap<String, Object>();
 		entry.put("from", from.getPath());
 		entry.put("to", to == null ? null : to.getPath());
@@ -1113,7 +1162,7 @@ public class CmdlineOperations implements CmdlineInterface {
 					}
 				} catch (IOException e) {
 					log.warning(format("[%s] Failure: %s", renameAction, e));
-					report(it.getKey(), it.getValue(), renameAction, FAILED, e.getMessage(), matchInfo.get(it.getKey()));
+					report(it.getKey(), it.getValue(), renameAction, FAILED, e.getMessage() == null ? e.toString() : e.getMessage(), matchInfo.get(it.getKey()));
 					throw e;
 				}
 			}
@@ -1835,6 +1884,7 @@ public class CmdlineOperations implements CmdlineInterface {
 		List<File> extractedFiles = new ArrayList<File>();
 
 		for (File file : archiveFiles) {
+			failures.put(file, "cannot be extracted");
 			Archive archive = Archive.open(file);
 			try {
 				File outputFolder = output;
@@ -1868,11 +1918,13 @@ public class CmdlineOperations implements CmdlineInterface {
 
 				// check if there is anything to extract at all
 				if (selection.isEmpty()) {
+					failures.remove(file);
 					continue;
 				}
 
 				// apply the conflict action to each file so that existing files are only replaced if requested
 				extractedFiles.addAll(ExtractOperation.extract(archive, outputMapper, filter == null || forceExtractAll ? outputMapping : selection, conflict, recycleBin));
+				failures.remove(file);
 			} finally {
 				archive.close();
 			}

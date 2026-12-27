@@ -60,6 +60,14 @@ como no puestas:
 La primera línea del registro es el comando que resulta. Un valor que no puede ser correcto detiene el contenedor con un
 `Configuration error`. Si el contenedor tiene un comando propio, las variables se ignoran.
 
+Para enterarte en el móvil de que una descarga [no se ha renombrado](/es/reference/command-line/#archivos-que-no-se-renombran):
+
+```yaml
+      - FB_APPLY=notify
+      - FB_DEF_ntfy=https://ntfy.sh/mi-tema
+      - FB_DEF_notifyOn=failure
+```
+
 En un archivo Compose, escribe `$$` por cada `$` de un formato.
 
 :::tip[Enlaces duros]

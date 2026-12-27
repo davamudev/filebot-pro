@@ -381,6 +381,13 @@ public abstract class ScriptShellBaseClass extends Script {
 		return null;
 	}
 
+	/**
+	 * Files that the last attempt has not renamed or extracted, and why
+	 */
+	public Map<File, String> getNotRenamed(Collection<File> files) {
+		return getCLI() instanceof CmdlineOperations operations ? operations.getNotRenamed(files) : emptyMap();
+	}
+
 	public List<File> getSubtitles(Map<String, ?> parameters) throws Exception {
 		List<File> files = getInputFileList(parameters);
 		ArgumentBean args = getArgumentBean(parameters);

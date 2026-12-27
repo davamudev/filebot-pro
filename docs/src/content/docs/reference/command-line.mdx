@@ -130,6 +130,7 @@ them into `--output`. Options are passed with `--def name=value`:
 | `kodi=host`, `plex=host:token`, `emby=host:apikey`, `jellyfin=host:apikey` | Refresh your [media center](#media-servers-and-notifications). Kodi also shows a message |
 | `pushover=user:token`, `pushbullet=apikey`, `discord=webhook` | Send a notification (Pushover needs your own application token) |
 | `ntfy=URL`, `gotify=URL`, `telegram=BOT_TOKEN:CHAT_ID`, `webhook=URL` | Send the notification of [`--apply notify`](#media-servers-and-notifications) |
+| `notifyOn=always` | Also tell about the [files that are not renamed](#files-that-are-not-renamed) (`failure`: only about them) |
 | `minFileSize` | Skip files smaller than this many bytes (default `50000000`, 50 MB) |
 | `minLengthMS` | Skip videos shorter than this many milliseconds (default `600000`, 10 minutes); `0` turns the check off |
 | `minFileAge` | Skip files modified less than this many days ago (default `0`, off) |
@@ -442,11 +443,30 @@ filebot-pro -rename "D:/Downloads" --db TheMovieDB --output "D:/Media" --apply r
 | `discord` | Webhook address of the channel |
 | `telegram` | `BOT_TOKEN:CHAT_ID` |
 | `pushover` | `USER_KEY:API_TOKEN` (the token of your own Pushover application) |
-| `webhook` | Any address: it receives a JSON document with `title`, `message` and the `files` |
+| `webhook` | Any address: it receives a JSON document with `title`, `message`, `event` (`success` or `failure`), the `files` and, for a failure, the `failures` with their `file` and `reason` |
+| `notifyOn` | `success` (default), `failure` or `always`, see below |
 
 A server is `host`, `host:port` or a full address (`http://nas:8096`); without a port the usual one is used, and
 `https` for host names outside your network. A Kodi that asks for a password is `user:password@host`. Several servers or services are separated by commas. A server or
 service that fails is reported as a warning and does not stop the others.
+
+### Files that are not renamed
+
+`--apply notify` only tells about the files that have been renamed. With `--def notifyOn=failure` it tells about the
+others instead, and why they have not been renamed, and with `notifyOn=always` about both:
+
+```bash
+filebot-pro -rename "D:/Downloads" --output "D:/Media" --format "{plex}" --apply notify --def notifyOn=always ntfy=https://ntfy.sh/my-topic
+```
+
+```text
+1 file not renamed
+Movie.2020.mkv: destination already exists
+```
+
+This counts for videos, music and subtitles, and for archives that cannot be extracted. A file is only mentioned once as
+long as neither the file nor the reason changes, so a script that tries again every hour does not repeat itself. `fn:amc`,
+`fn:watcher` and the jobs of the [REST API](#rest-api) take `notifyOn` as well.
 
 ## Argument files
 

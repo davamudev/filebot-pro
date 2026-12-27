@@ -60,6 +60,14 @@ not set:
 The first line of the log is the command that they make. A value that cannot be right stops the container with a
 `Configuration error`. The variables are ignored if the container has a command of its own.
 
+To be told on your phone when a download [is not renamed](/reference/command-line/#files-that-are-not-renamed):
+
+```yaml
+      - FB_APPLY=notify
+      - FB_DEF_ntfy=https://ntfy.sh/my-topic
+      - FB_DEF_notifyOn=failure
+```
+
 In a Compose file, write `$$` for a `$` in a format.
 
 :::tip[Hard links]

@@ -15,17 +15,36 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 
+import dev.davamu.filebotpro.Cache;
+import dev.davamu.filebotpro.CacheType;
 import dev.davamu.filebotpro.web.WebRequest;
 import groovy.json.JsonOutput;
 
 /**
- * Send a message when files have been renamed (--apply notify). The services are given with --def:
+ * Send a message when files have been renamed, or when they have not (--apply notify). The services are given with --def:
  *
  * <pre>
  * --def ntfy=https://ntfy.sh/topic gotify=https://host/message?token=TOKEN discord=WEBHOOK_URL telegram=BOT_TOKEN:CHAT_ID pushover=USER_KEY:API_TOKEN webhook=URL
  * </pre>
  */
 public final class Notifier {
+
+	/** --def notifyOn: tell about the files that have been renamed, about those that have not, or about all of them */
+	public static final String NOTIFY_ON = "notifyOn";
+
+	public enum When {
+		success, failure, always;
+
+		public static When of(Map<String, String> defines) {
+			String value = defines.get(NOTIFY_ON);
+			for (When it : values()) {
+				if (value == null || it.name().equalsIgnoreCase(value)) {
+					return it;
+				}
+			}
+			throw new IllegalArgumentException(String.format("%s=%s is not one of success, failure or always", NOTIFY_ON, value));
+		}
+	}
 
 	public static final List<String> SERVICES = List.of("ntfy", "gotify", "discord", "telegram", "pushover", "webhook");
 
@@ -39,14 +58,81 @@ public final class Notifier {
 	 * @return number of services that have received the message
 	 */
 	public static int send(Map<String, String> defines, Collection<File> files) {
+		if (When.of(defines) == When.failure) {
+			return 0;
+		}
+
+		Map<String, Object> details = new LinkedHashMap<String, Object>();
+		details.put("files", files.stream().map(File::getPath).collect(toList()));
+		details.put("event", "success");
+		return send(defines, getMessage(files), details);
+	}
+
+	/**
+	 * Tell about files that have not been renamed (--def notifyOn=failure or always), but only once as long as neither the file nor the reason changes, because
+	 * a script may try the same files again and again
+	 *
+	 * @param failures
+	 *            why each file has not been renamed
+	 * @return number of services that have received the message
+	 */
+	public static int sendFailures(Map<String, String> defines, Map<File, String> failures) {
+		if (When.of(defines) == When.success || failures.isEmpty()) {
+			return 0;
+		}
+
+		Map<File, String> news = getNews(failures);
+		if (news.isEmpty()) {
+			log.fine(String.format("[notify] %d files have not been renamed again", failures.size()));
+			return 0;
+		}
+
+		Map<String, Object> details = new LinkedHashMap<String, Object>();
+		details.put("files", List.of());
+		details.put("event", "failure");
+		details.put("failures", news.entrySet().stream().map(it -> Map.of("file", it.getKey().getPath(), "reason", it.getValue())).collect(toList()));
+		int count = send(defines, getMessage(news), details);
+
+		// try again next time if nobody has got it
+		if (count > 0) {
+			setTold(failures);
+		}
+		return count;
+	}
+
+	/**
+	 * @return the files that nobody has been told about yet, with a reason that has no addresses, because they may have keys and tokens in them
+	 */
+	public static Map<File, String> getNews(Map<File, String> failures) {
+		Map<File, String> news = new LinkedHashMap<File, String>();
+		failures.forEach((file, reason) -> {
+			if (getTold().get(getKey(file, reason)) == null) {
+				news.put(file, truncate(removeAddresses(reason), 200));
+			}
+		});
+		return news;
+	}
+
+	public static void setTold(Map<File, String> failures) {
+		failures.forEach((file, reason) -> getTold().put(getKey(file, reason), Boolean.TRUE));
+	}
+
+	private static Cache getTold() {
+		return Cache.getCache("notify", CacheType.Monthly);
+	}
+
+	private static String getKey(File file, String reason) {
+		return String.join("|", file.getPath(), String.valueOf(file.length()), String.valueOf(file.lastModified()), reason);
+	}
+
+	private static int send(Map<String, String> defines, String message, Map<String, ?> details) {
 		String title = getApplicationName();
-		String message = getMessage(files);
 		int count = 0;
 
 		for (String service : SERVICES) {
 			for (String value : LibraryRefresh.values(defines, service)) {
 				try {
-					send(service, value, title, message, files);
+					send(service, value, title, message, details);
 					log.fine(String.format("[notify] %s", service));
 					count++;
 				} catch (Exception e) {
@@ -70,20 +156,35 @@ public final class Notifier {
 			return "http(s) address expected";
 		}
 
-		String message = String.valueOf(e.getMessage()).replaceAll("https?://(?:[^/\\s@]+@)?(\\[[^\\]\\s]*\\]|[^/\\s:]+)\\S*", "$1");
-		return (e instanceof FileNotFoundException ? "address not found" : e.getClass().getSimpleName()) + ": " + message;
+		return (e instanceof FileNotFoundException ? "address not found" : e.getClass().getSimpleName()) + ": " + removeAddresses(String.valueOf(e.getMessage()));
+	}
+
+	private static String removeAddresses(String message) {
+		return message.replaceAll("https?://(?:[^/\\s@]+@)?(\\[[^\\]\\s]*\\]|[^/\\s:]+)\\S*", "$1");
 	}
 
 	static String getMessage(Collection<File> files) {
-		StringBuilder message = new StringBuilder(String.format("%d %s processed", files.size(), files.size() == 1 ? "file" : "files"));
-		files.stream().limit(MAX_FILES).forEach(f -> message.append('\n').append(f.getName()));
+		return getMessage("processed", files.stream().map(File::getName).collect(toList()));
+	}
+
+	static String getMessage(Map<File, String> failures) {
+		return getMessage("not renamed", failures.entrySet().stream().map(it -> it.getKey().getName() + ": " + it.getValue()).collect(toList()));
+	}
+
+	private static String getMessage(String what, List<String> files) {
+		StringBuilder message = new StringBuilder(String.format("%d %s %s", files.size(), files.size() == 1 ? "file" : "files", what));
+		files.stream().limit(MAX_FILES).forEach(f -> message.append('\n').append(f));
 		if (files.size() > MAX_FILES) {
 			message.append('\n').append(String.format("… and %d more", files.size() - MAX_FILES));
 		}
 		return message.toString();
 	}
 
-	private static void send(String service, String value, String title, String message, Collection<File> files) throws Exception {
+	/**
+	 * @param details
+	 *            what programs want to know, for a webhook
+	 */
+	private static void send(String service, String value, String title, String message, Map<String, ?> details) throws Exception {
 		switch (service) {
 		case "ntfy":
 			// the address of the topic, e.g. https://ntfy.sh/mytopic
@@ -128,7 +229,7 @@ public final class Notifier {
 			json.put("version", getApplicationVersion());
 			json.put("title", title);
 			json.put("message", message);
-			json.put("files", files.stream().map(File::getPath).collect(toList()));
+			json.putAll(details);
 			postJson(http(value), json);
 			break;
 		}

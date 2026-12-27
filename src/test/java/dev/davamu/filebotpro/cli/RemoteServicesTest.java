@@ -199,6 +199,118 @@ public class RemoteServicesTest {
 		assertTrue(all.contains("POST /hook {\"application\":\"FileBot Pro\""), all);
 	}
 
+	@Test
+	public void filesThatAreNotRenamed(@TempDir Path folder) throws Exception {
+		String url = "http://" + address;
+		File file = Files.writeString(folder.resolve("Movie.mkv"), "video").toFile();
+		Map<File, String> failures = Map.of(file, "destination already exists");
+
+		// nobody is told unless it is asked for
+		assertEquals(0, Notifier.sendFailures(Map.of("ntfy", url + "/topic"), failures));
+		assertEquals(0, Notifier.sendFailures(Map.of("ntfy", url + "/topic", "notifyOn", "success"), failures));
+		assertEquals(0, Notifier.send(Map.of("ntfy", url + "/topic", "notifyOn", "failure"), FILES));
+		assertEquals(List.of(), requests);
+
+		// if a service cannot be reached, it is told the next time
+		Map<String, String> defines = Map.of("ntfy", url + "/topic", "notifyOn", "failure");
+		assertEquals(0, Notifier.sendFailures(Map.of("ntfy", url + "/missing", "notifyOn", "failure"), failures));
+		assertEquals(1, Notifier.sendFailures(defines, failures));
+		assertEquals("POST /topic [FileBot Pro] 1 file not renamed\nMovie.mkv: destination already exists", requests.get(1));
+
+		// only once, unless the reason or the file is another one
+		assertEquals(0, Notifier.sendFailures(defines, failures));
+		assertEquals(1, Notifier.sendFailures(defines, Map.of(file, "no match found")));
+		Files.writeString(file.toPath(), "a longer video");
+		assertEquals(1, Notifier.sendFailures(defines, failures));
+
+		// addresses may have keys in them
+		requests.clear();
+		assertEquals(1, Notifier.sendFailures(Map.of("webhook", url + "/hook", "notifyOn", "Always"), Map.of(file, "Server returned HTTP response code: 500 for URL: https://example.org/3/search?api_key=SECRET")));
+		String json = requests.get(0);
+		assertTrue(json.contains("\"files\":[],\"event\":\"failure\",\"failures\":[{") && json.contains("500 for URL: example.org\""), json);
+		assertFalse(json.contains("SECRET"), json);
+
+		assertThrows(IllegalArgumentException.class, () -> Notifier.sendFailures(Map.of("notifyOn", "sometimes"), failures));
+	}
+
+	private static int run(CmdlineOperations cli, String... arguments) throws Exception {
+		return new ArgumentProcessor().runCommand(cli, new ArgumentBean(arguments));
+	}
+
+	@Test
+	public void renameTellsAboutFailures(@TempDir Path folder) throws Exception {
+		String input = Files.createDirectories(folder.resolve("in")).toString(), service = "ntfy=http://" + address + "/topic";
+		Files.writeString(folder.resolve("in/a.mkv"), "a");
+		Files.writeString(folder.resolve("in/b.mkv"), "b");
+		Files.writeString(folder.resolve("in/notes.txt"), "not a video");
+		Files.writeString(folder.resolve("in/a-new.mkv"), "taken");
+
+		// a test changes nothing, so there is nothing to tell
+		run(new CmdlineOperations(), "-rename", input, "--db", "file", "--format", "{fn}-new", "--action", "test", "--apply", "notify", "--def", service, "notifyOn=always");
+		assertEquals(List.of(), requests);
+
+		run(new CmdlineOperations(), "-rename", folder.resolve("in/a.mkv").toString(), folder.resolve("in/b.mkv").toString(), "--db", "file", "--format", "{fn}-new", "--apply", "notify", "--def", service, "notifyOn=always");
+		assertEquals(List.of("POST /topic [FileBot Pro] 1 file processed\nb-new.mkv", "POST /topic [FileBot Pro] 1 file not renamed\na.mkv: destination already exists"), requests);
+
+		// one file that stops the others
+		requests.clear();
+		Files.writeString(folder.resolve("in/c.mkv"), "c");
+		assertThrows(CmdlineException.class, () -> run(new CmdlineOperations(), "-rename", folder.resolve("in/b-new.mkv").toString(), folder.resolve("in/c.mkv").toString(), "--db", "file", "--format", "a-new", "--conflict", "fail", "--apply", "notify", "--def", service, "notifyOn=failure"));
+		assertEquals(1, requests.size());
+		assertTrue(requests.get(0).startsWith("POST /topic [FileBot Pro] 2 files not renamed\nb-new.mkv: destination already exists\nc.mkv: Failed to process ["), requests.get(0));
+
+		assertThrows(CmdlineException.class, () -> run(new CmdlineOperations(), "-rename", input, "--db", "file", "--apply", "notify", "--def", service, "notifyOn=never"));
+	}
+
+	@Test
+	public void watcherTellsAboutFailures(@TempDir Path folder) throws Throwable {
+		Path in = Files.createDirectories(folder.resolve("in")), out = Files.createDirectories(folder.resolve("out"));
+		Files.writeString(in.resolve("a.mkv"), "a");
+		Files.writeString(in.resolve("b.mkv"), "b");
+		Files.writeString(out.resolve("done-a.mkv"), "taken");
+
+		ArgumentBean args = new ArgumentBean(new String[] { in.toString(), "-script", "fn:watcher", "--output", out.toString(), "-rename", "--db", "file", "--format", "done-{fn}", "--action", "move", "--apply", "notify", "--def", "settle=1", "poll=1", "ntfy=http://" + address + "/topic", "notifyOn=always" });
+		Thread watcher = new Thread(() -> {
+			try {
+				new ArgumentProcessor().runScript(new CmdlineOperations(), args);
+			} catch (Throwable e) {
+				// it is stopped below
+			}
+		});
+		watcher.start();
+		try {
+			for (int i = 0; i < 300 && requests.size() < 2; i++) {
+				Thread.sleep(100);
+			}
+
+			// it tries again when another file arrives, but only tells about the new one
+			Files.writeString(in.resolve("c.mkv"), "c");
+			for (int i = 0; i < 300 && requests.size() < 3; i++) {
+				Thread.sleep(100);
+			}
+			Thread.sleep(1500);
+		} finally {
+			watcher.interrupt();
+			watcher.join(20_000);
+		}
+
+		assertEquals(3, requests.size(), requests.toString());
+		assertEquals("POST /topic [FileBot Pro] 1 file processed\ndone-b.mkv", requests.get(0));
+		assertEquals("POST /topic [FileBot Pro] 1 file not renamed\na.mkv: destination already exists", requests.get(1));
+		assertEquals("POST /topic [FileBot Pro] 1 file processed\ndone-c.mkv", requests.get(2));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "success", "failure", "always" })
+	public void automatedMediaCenterTellsAboutFailures(String notifyOn, @TempDir Path folder) throws Throwable {
+		// nothing tells what this file is
+		Path input = Files.createDirectories(folder.resolve("in")), output = Files.createDirectories(folder.resolve("out"));
+		Files.writeString(input.resolve("unknown.mp3"), "music");
+		ArgumentBean args = new ArgumentBean(new String[] { input.toString(), "-script", "fn:amc", "--output", output.toString(), "--action", "copy", "--def", "music=y", "musicDB=xattr", "ntfy=http://" + address + "/topic", "notifyOn=" + notifyOn });
+		assertThrows(ScriptDeath.class, () -> new ArgumentProcessor().runScript(new CmdlineOperations(), args));
+		assertEquals(notifyOn.equals("success") ? List.of() : List.of("POST /topic [FileBot Pro] 1 file not renamed\nunknown.mp3: Failed to identify or process any files"), requests);
+	}
+
 	/**
 	 * fn:amc with a file that is not looked up online
 	 */

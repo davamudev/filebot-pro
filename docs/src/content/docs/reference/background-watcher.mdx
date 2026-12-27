@@ -81,6 +81,9 @@ To watch several folders, put each one on its own line after `fn:watcher`. More 
 | `settle=30` | Wait until a file has not changed for 30 seconds (default `5`) |
 | `ignore=[/\\]incomplete[/\\]` | Skip files whose path matches the regular expression |
 
+To be told when a file cannot be renamed, add `--apply`, `notify`, and a [service](/reference/command-line/#files-that-are-not-renamed)
+such as `ntfy=https://ntfy.sh/my-topic` together with `notifyOn=failure` after `--def`.
+
 ## 2. Start it with the system
 
 <Tabs syncKey="os">

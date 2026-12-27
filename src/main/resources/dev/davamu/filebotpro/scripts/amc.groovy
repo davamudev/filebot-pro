@@ -1,5 +1,5 @@
 #!/usr/bin/env filebot-pro -script
-// Modified for FileBot Pro on 2026-12-26, licensed under the GPL-3.0, see README.md
+// Modified for FileBot Pro on 2026-12-27, licensed under the GPL-3.0, see README.md
 
 
 import dev.davamu.filebotpro.cli.LibraryRefresh
@@ -34,6 +34,7 @@ exec      = tryQuietly{ exec.toString() }
 
 // media servers and services as for --apply refresh and --apply notify
 mediaServers    = [plex: any{plex}{null}, kodi: any{kodi}{xbmc}{null}, emby: any{emby}{null}, jellyfin: any{jellyfin}{null}].findAll{ k, v -> v }.collectEntries{ k, v -> [k, v.toString()] }
+notifyOn        = Notifier.When.of(_def)
 messageServices = [ntfy: any{ntfy}{null}, gotify: any{gotify}{null}, telegram: any{telegram}{null}, webhook: any{webhook}{null}].findAll{ k, v -> v }.collectEntries{ k, v -> [k, v.toString()] }
 
 // extra options and notifications
@@ -323,6 +324,13 @@ def resolveInput(f) {
 // flatten nested file structure
 def input = roots.findAll{ acceptFile(it) }.flatten{ resolveInput(it) }.toSorted()
 
+// tell about the files that have not been renamed (--def notifyOn=failure or always)
+def notifyFailures = {
+	if (!testRun && Notifier.SERVICES.any{ _def[it] }) {
+		tryLogCatch{ Notifier.sendFailures(_def, getNotRenamed(input + extractedArchives)) }
+	}
+}
+
 // update exclude list with all input that will be processed during this run
 if (excludeList && !testRun) {
 	try {
@@ -343,6 +351,7 @@ input.each{ f ->
 
 // early abort if there is nothing to do
 if (input.size() == 0) {
+	notifyFailures()
 	die "No files selected for processing", ExitCode.NOOP
 }
 
@@ -436,6 +445,7 @@ groups.each{ group, files ->
 				}
 			}
 		} else if (failOnError && rfs == null) {
+			notifyFailures()
 			die "Failed to process group: $group"
 		} else {
 			unsortedFiles += files
@@ -462,6 +472,7 @@ groups.each{ group, files ->
 				}
 			}
 		} else if (failOnError && rfs == null) {
+			notifyFailures()
 			die "Failed to process group: $group"
 		} else {
 			unsortedFiles += files
@@ -475,6 +486,7 @@ groups.each{ group, files ->
 		if (rfs) {
 			destinationFiles += rfs
 		} else if (failOnError && rfs == null) {
+			notifyFailures()
 			die "Failed to process group: $group"
 		} else {
 			unsortedFiles += files
@@ -537,7 +549,11 @@ if (exec) {
 // ---------- REPORTING ---------- //
 
 
+notifyFailures()
+
 if (getRenameLog().size() > 0) {
+	def notifySuccess = notifyOn != Notifier.When.failure
+
 	// messages used for kodi and pushover notifications
 	def getNotificationTitle = {
 		def count = getRenameLog().count{ k, v -> !v.isSubtitle() }
@@ -553,12 +569,12 @@ if (getRenameLog().size() > 0) {
 		LibraryRefresh.refresh(mediaServers, destinationFiles, getNotificationTitle(), getNotificationMessage())
 	}
 
-	if (messageServices) tryLogCatch {
+	if (messageServices && notifySuccess && destinationFiles) tryLogCatch {
 		Notifier.send(messageServices, destinationFiles)
 	}
 
 	// pushover only supports plain text messages
-	if (pushover) sendMessage('Pushover') {
+	if (pushover && notifySuccess) sendMessage('Pushover') {
 		Pushover(pushover[0], pushover[1]).send(getNotificationTitle(), getNotificationMessage())
 	}
 
@@ -622,12 +638,12 @@ if (getRenameLog().size() > 0) {
 	}
 
 	// send pushbullet report
-	if (pushbullet) sendMessage('PushBullet') {
+	if (pushbullet && notifySuccess) sendMessage('PushBullet') {
 		PushBullet(pushbullet).sendFile(getNotificationTitle() + '.html', getReportMessage(), 'text/html', getNotificationMessage(), any{ mailto }{ null })
 	}
 
 	// call discord webhook
-	if (discord) sendMessage('Discord') {
+	if (discord && notifySuccess) sendMessage('Discord') {
 		Discord(discord).postRenameMap(getReportSubject(), renameLog)
 	}
 }

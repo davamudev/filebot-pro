@@ -1,6 +1,7 @@
 #!/usr/bin/env filebot-pro -script
 // Modified for FileBot Pro on 2026-12-27, licensed under the GPL-3.0, see README.md
 
+import dev.davamu.filebotpro.cli.Notifier
 import dev.davamu.filebotpro.cli.PostProcess
 
 
@@ -68,6 +69,9 @@ renamed = [:]
 
 // file: the copy of it in the library, or the link to it
 copies = [:]
+
+// what the current batch has tried to rename, also the files in archives
+attempts = [] as LinkedHashSet
 
 // files that are not complete according to another file
 waiting = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -265,6 +269,8 @@ def process(files, names = null) {
 		}
 		return true
 	} finally {
+		attempts.addAll(changes)
+
 		// empty folders that the archives have left behind
 		if (_args.extract && _args.renameAction == StandardRenameAction.MOVE) {
 			files.findAll{ it.archive }.each{ deleteEmptyFolders(getArchiveFolder(it)) }
@@ -303,6 +309,8 @@ def getVideo(File f) {
 
 def processAll(files) {
 	synchronized (lock) {
+		attempts.clear()
+
 		// and what has been waiting for one of these videos
 		def late = waiting.findAll{ getVideo(it) in files }
 		waiting.removeAll(files + late)
@@ -350,6 +358,11 @@ def processAll(files) {
 				// e.g. only one of them is still in use
 				group.findAll{ it.exists() }.groupBy{ getVideo(it) ?: it }.each{ f, fs -> tryLogCatch{ process(fs) } }
 			}
+		}
+
+		// after the last attempt
+		if (_args.rename && _args.renameAction != StandardRenameAction.TEST && _args.postProcessFeatures?.contains(PostProcess.Feature.notify)) {
+			tryLogCatch{ Notifier.sendFailures(_def, getNotRenamed(attempts)) }
 		}
 	}
 }
