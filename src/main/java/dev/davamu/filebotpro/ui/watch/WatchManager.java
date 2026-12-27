@@ -36,6 +36,7 @@ import dev.davamu.filebotpro.cli.PostProcess;
 import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFileFilter;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
+import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.platform.SystemNotification;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
@@ -429,7 +430,7 @@ public class WatchManager {
 
 		CmdlineOperations operations = new CmdlineOperations();
 		try {
-			List<File> results = operations.rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, outputFolder, preset.getRenameAction(), preset.getConflictAction(), null);
+			List<File> results = renameEach(files, operations, batch -> operations.rename(batch, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, outputFolder, preset.getRenameAction(), preset.getConflictAction(), null));
 			if (results.size() > 0 && preset.getRenameAction() != StandardRenameAction.TEST) {
 				postProcess(preset, results, operations, strict);
 			}
@@ -439,6 +440,62 @@ public class WatchManager {
 			if (job != null && preset.getRenameAction() != StandardRenameAction.TEST) {
 				job.setNotRenamed(operations.getNotRenamed(files));
 			}
+		}
+	}
+
+	private interface Batch {
+
+		List<File> rename(List<File> files) throws Exception;
+	}
+
+	// attempts in a row that fail for the same reason, e.g. because there is no connection
+	private static final int MAX_FAILURES = 3;
+
+	/**
+	 * One file that fails does not keep the others from being renamed, e.g. because another program is still using it
+	 *
+	 * @return the new files, also those that have been renamed before one of them failed
+	 */
+	private static List<File> renameEach(List<File> files, CmdlineOperations operations, Batch batch) throws Exception {
+		try {
+			return batch.rename(files);
+		} catch (Exception e) {
+			// what is not in the report has not been tried yet
+			Set<File> reported = new HashSet<File>();
+			operations.getReport().forEach(it -> reported.add(new File(String.valueOf(it.get("from")))));
+
+			// subtitles in a Subs folder go together with their video
+			Map<File, List<File>> groups = new LinkedHashMap<File, List<File>>();
+			for (File file : files) {
+				if (!reported.contains(file) && file.exists()) {
+					File video = SubtitleFolders.getVideo(file);
+					groups.computeIfAbsent(video == null ? file : video, k -> new ArrayList<File>()).add(file);
+				}
+			}
+
+			int failures = 0;
+			for (List<File> group : groups.values()) {
+				if (group.size() == files.size() || failures == MAX_FAILURES) {
+					break;
+				}
+				try {
+					batch.rename(group);
+					failures = 0;
+				} catch (Exception again) {
+					failures = Objects.equals(again.getMessage(), e.getMessage()) ? failures + 1 : 0;
+				}
+			}
+
+			List<File> results = new ArrayList<File>();
+			for (Map<String, Object> it : operations.getReport()) {
+				if (CmdlineOperations.PROCESSED.equals(it.get("status"))) {
+					results.add(new File(String.valueOf(it.get("to"))));
+				}
+			}
+			if (results.isEmpty()) {
+				throw e;
+			}
+			return results;
 		}
 	}
 
