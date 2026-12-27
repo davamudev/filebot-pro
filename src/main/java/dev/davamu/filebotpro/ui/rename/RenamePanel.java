@@ -1097,7 +1097,11 @@ public class RenamePanel extends JComponent {
 
 		if (JOptionPane.showConfirmDialog(getWindow(this), message.toString(), "Clear Attributes", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION) {
 			xattr.clear(file);
-			log.info(String.format("Removed the attributes of [%s]", file.getName()));
+			if (xattr.getMetaInfo(file) == null && xattr.getOriginalName(file) == null) {
+				log.info(String.format("Removed the attributes of [%s]", file.getName()));
+			} else {
+				log.warning(String.format("The attributes of [%s] cannot be removed", file.getName()));
+			}
 		}
 	}
 

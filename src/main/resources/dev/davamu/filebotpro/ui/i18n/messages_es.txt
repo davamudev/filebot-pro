@@ -714,6 +714,9 @@ Nombre original: %s
 The original name cannot be recovered from the file afterwards.
 Después no se podrá recuperar el nombre original a partir del archivo.
 
+The attributes of [%s] cannot be removed
+No se pueden quitar los atributos de [%s]
+
 Removed the attributes of [%s]
 Se han quitado los atributos de [%s]
 

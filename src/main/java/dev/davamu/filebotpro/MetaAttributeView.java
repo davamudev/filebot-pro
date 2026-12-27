@@ -4,6 +4,7 @@ import static dev.davamu.filebotpro.Logging.*;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -48,6 +49,10 @@ public class MetaAttributeView extends AbstractMap<String, String> {
 		}
 	}
 
+	MetaAttributeView(XattrView fs) {
+		this.fs = fs;
+	}
+
 	@Override
 	public String get(Object key) {
 		return get(key.toString());
@@ -68,8 +73,11 @@ public class MetaAttributeView extends AbstractMap<String, String> {
 			if (value == null || value.isEmpty()) {
 				try {
 					fs.delete(key);
-				} catch (NoSuchFileException e) {
-					// attribute does not exist, nothing to delete
+				} catch (FileSystemException e) {
+					// nothing to delete if there is no such attribute, which Windows and Linux say in different ways
+					if (fs.list().contains(key)) {
+						throw e;
+					}
 				}
 			} else {
 				fs.write(key, value);
