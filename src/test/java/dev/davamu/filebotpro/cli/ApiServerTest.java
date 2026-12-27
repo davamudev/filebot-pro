@@ -282,6 +282,42 @@ public class ApiServerTest {
 	}
 
 	@Test
+	public void jobsCanBeUndone() throws Exception {
+		Files.createDirectories(folder.resolve("in"));
+		Files.writeString(folder.resolve("in/Movie.mkv"), "x");
+		Files.writeString(folder.resolve("in/Other.mkv"), "y");
+
+		stop();
+		AllowedFolders folders = new AllowedFolders(List.of(folder.toFile()));
+		server = new ApiServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), TOKEN, folders, false, ApiServer.createRunner(folders, Map.of()));
+		server.start();
+
+		String output = json(folder.resolve("out").toString()), other = json(folder.resolve("in/Other.mkv").toString());
+		String first = getString(asMap(readJson(post("/api/v1/jobs", "{\"path\":" + json(video) + ",\"db\":\"file\",\"format\":\"one/new\",\"output\":" + output + "}").body())), "id");
+		awaitJob(getString(asMap(readJson(post("/api/v1/jobs", "{\"path\":" + other + ",\"db\":\"file\",\"format\":\"two/new\",\"output\":" + output + "}").body())), "id"));
+		assertTrue(Files.exists(folder.resolve("out/one/new.mkv")));
+
+		// any job, and not only the last one
+		HttpResponse<String> response = post("/api/v1/jobs/" + first + "/revert", "");
+		assertEquals(202, response.statusCode());
+		Map<?, ?> undo = awaitJob(getString(asMap(readJson(response.body())), "id"));
+		assertEquals("done", undo.get("status"));
+		assertEquals(first, undo.get("reverts"));
+		assertTrue(get("/api/v1/jobs/" + undo.get("id")).body().contains("\"action\":\"REVERT\""));
+		assertTrue(Files.exists(folder.resolve("in/Movie.mkv")));
+		assertFalse(Files.exists(folder.resolve("out/one")));
+		assertTrue(Files.exists(folder.resolve("out/two/new.mkv")));
+
+		// there is nothing to undo twice, and nothing to undo about an undo
+		Map<?, ?> again = awaitJob(getString(asMap(readJson(post("/api/v1/jobs/" + first + "/revert", "").body())), "id"));
+		assertEquals(1, ((Number) asMap(again.get("result")).get("exitCode")).intValue());
+		assertEquals(409, post("/api/v1/jobs/" + undo.get("id") + "/revert", "").statusCode());
+		assertEquals(404, post("/api/v1/jobs/999/revert", "").statusCode());
+		assertEquals(405, get("/api/v1/jobs/" + first + "/revert").statusCode());
+		assertEquals(400, post("/api/v1/jobs/" + first + "/revert?created=maybe", "").statusCode());
+	}
+
+	@Test
 	public void servicesOfTheServerAreForItsJobs() throws Exception {
 		List<String> requests = new CopyOnWriteArrayList<String>();
 		HttpServer service = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);

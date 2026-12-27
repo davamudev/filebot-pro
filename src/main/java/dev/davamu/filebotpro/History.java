@@ -263,7 +263,14 @@ public class History {
 			return singletonList(last);
 		}
 
-		return sequences.stream().filter(s -> last.session.equals(s.session)).collect(toList());
+		return getOperation(last.session);
+	}
+
+	/**
+	 * Sequences of the given operation, see {@link HistorySpooler#startSession()}
+	 */
+	public List<Sequence> getOperation(String session) {
+		return sequences.stream().filter(s -> session.equals(s.session)).collect(toList());
 	}
 
 	/**

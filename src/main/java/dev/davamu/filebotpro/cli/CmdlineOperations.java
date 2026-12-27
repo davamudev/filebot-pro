@@ -1910,6 +1910,24 @@ public class CmdlineOperations implements CmdlineInterface {
 		return revert(history, revertList, filter, action);
 	}
 
+	/**
+	 * Undo a single operation, e.g. a job of the REST API
+	 *
+	 * @param session
+	 *            id of the operation, see {@link HistorySpooler#startSession()}
+	 */
+	public List<File> revert(String session) throws Exception {
+		History history = HistorySpooler.getInstance().getCompleteHistory();
+		List<Entry<File, File>> revertList = History.getRevertList(history.getOperation(session));
+		if (revertList.isEmpty()) {
+			throw new CmdlineException("Nothing has been renamed");
+		}
+		for (Entry<File, File> it : revertList) {
+			allowedFolders.checkDestination(it.getValue(), it.getKey());
+		}
+		return revert(history, revertList, FILES, StandardRenameAction.MOVE);
+	}
+
 	private List<File> revert(History history, List<Entry<File, File>> revertList, FileFilter filter, RenameAction action) {
 		Map<File, File> revertMap = new LinkedHashMap<File, File>();
 

@@ -20,6 +20,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -72,6 +73,16 @@ public class ApiServer implements Closeable {
 		 * @return the result as a JSON document
 		 */
 		String run(List<String> arguments) throws Exception;
+
+		/**
+		 * @param operation
+		 *            what a job has renamed, see {@link HistorySpooler#startSession()}
+		 * @param keepCreatedFiles
+		 *            true to leave the artwork, NFO files and subtitles alone that have been made for the files
+		 */
+		default String revert(String operation, boolean keepCreatedFiles) throws Exception {
+			throw new UnsupportedOperationException();
+		}
 	}
 
 	public static class Job {
@@ -81,6 +92,9 @@ public class ApiServer implements Closeable {
 		public final List<String> arguments;
 
 		private final List<String> log = new ArrayList<String>();
+
+		private volatile String operation;
+		private volatile String reverts;
 
 		private volatile String status = "queued";
 		private volatile long finished;
@@ -109,6 +123,9 @@ public class ApiServer implements Closeable {
 			map.put("created", created);
 			if (finished > 0) {
 				map.put("finished", finished);
+			}
+			if (reverts != null) {
+				map.put("reverts", reverts);
 			}
 			if (error != null) {
 				map.put("error", error);
@@ -209,7 +226,16 @@ public class ApiServer implements Closeable {
 			} else if (path.equals("/api/v1/jobs") && method.equals("POST")) {
 				Job job = submit(getArguments(getRequest(readText(exchange), getQuery(exchange))));
 				respond(exchange, 202, job.toMap(false));
-			} else if (path.startsWith("/api/v1/jobs/") && method.equals("GET")) {
+			} else if (path.matches("/api/v1/jobs/[^/]+/revert") && method.equals("POST")) {
+				Job job = jobs.get(path.split("/")[4]);
+				if (job == null) {
+					respond(exchange, 404, error("No such job"));
+				} else if (job.reverts != null || job.status.equals("queued") || job.status.equals("running")) {
+					respond(exchange, 409, error(job.reverts != null ? "This job has undone another one" : "The job has not finished yet"));
+				} else {
+					respond(exchange, 202, revert(job, getQuery(exchange)).toMap(false));
+				}
+			} else if (path.matches("/api/v1/jobs/[^/]+") && method.equals("GET")) {
 				Job job = jobs.get(path.substring("/api/v1/jobs/".length()));
 				if (job == null) {
 					respond(exchange, 404, error("No such job"));
@@ -533,7 +559,24 @@ public class ApiServer implements Closeable {
 	}
 
 	Job submit(List<String> arguments) {
-		Job job = new Job(Long.toString(counter.incrementAndGet()), arguments);
+		return submit(new Job(Long.toString(counter.incrementAndGet()), arguments), () -> runner.run(arguments));
+	}
+
+	/**
+	 * Undo what the given job has renamed, as a job of its own
+	 */
+	private Job revert(Job job, Map<String, String> query) {
+		String created = query.getOrDefault("created", "remove");
+		if (!created.equals("keep") && !created.equals("remove")) {
+			throw new IllegalArgumentException("created: keep or remove expected");
+		}
+
+		Job undo = new Job(Long.toString(counter.incrementAndGet()), List.of("-revert"));
+		undo.reverts = job.id;
+		return submit(undo, () -> runner.revert(job.operation, created.equals("keep")));
+	}
+
+	private Job submit(Job job, Callable<String> task) {
 		jobs.put(job.id, job);
 		order.add(job.id);
 		while (order.size() > MAX_JOBS) {
@@ -543,9 +586,9 @@ public class ApiServer implements Closeable {
 		worker.submit(() -> {
 			job.status = "running";
 			JobLogHandler.CURRENT.set(job);
-			HistorySpooler.getInstance().startSession();
+			job.operation = HistorySpooler.getInstance().startSession();
 			try {
-				job.result = runner.run(arguments);
+				job.result = task.call();
 				job.status = "done";
 			} catch (Throwable e) {
 				job.error = e.getMessage() != null ? e.getMessage() : e.toString();
@@ -629,6 +672,24 @@ public class ApiServer implements Closeable {
 		}
 	}
 
+	static Runner createRunner(AllowedFolders folders, Map<String, String> services) {
+		return new Runner() {
+
+			@Override
+			public String run(List<String> arguments) throws Exception {
+				return runArguments(arguments, folders, services);
+			}
+
+			@Override
+			public String revert(String operation, boolean keepCreatedFiles) throws Exception {
+				CmdlineOperations cli = new CmdlineOperations();
+				cli.setAllowedFolders(folders);
+				cli.setKeepCreatedFiles(keepCreatedFiles);
+				return report(new ArgumentBean(new String[] { "-revert" }), cli, () -> cli.revert(operation).size() > 0 ? ExitCode.SUCCESS : ExitCode.ERROR);
+			}
+		};
+	}
+
 	/**
 	 * Run the arguments like the command line does, and report like -json
 	 *
@@ -644,16 +705,22 @@ public class ApiServer implements Closeable {
 		CmdlineOperations cli = new CmdlineOperations();
 		cli.setAllowedFolders(folders);
 
-		int code;
-		String error = null;
-		try {
+		return report(args, cli, () -> {
 			// most often a container that has the folder at another path
 			List<File> files = args.getFiles(false);
 			if (files.size() > 0 && files.stream().noneMatch(File::exists)) {
 				throw new CmdlineException("File not found: " + files.get(0));
 			}
 
-			code = new ArgumentProcessor().runCommand(cli, args);
+			return new ArgumentProcessor().runCommand(cli, args);
+		});
+	}
+
+	private static String report(ArgumentBean args, CmdlineOperations cli, Callable<Integer> command) throws Exception {
+		int code;
+		String error = null;
+		try {
+			code = command.call();
 		} catch (CmdlineException e) {
 			code = ExitCode.FAILURE;
 			error = e.getMessage();
@@ -758,7 +825,7 @@ public class ApiServer implements Closeable {
 
 		log.addHandler(new JobLogHandler());
 
-		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), folders, expressions, arguments -> runArguments(arguments, folders, services));
+		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), folders, expressions, createRunner(folders, services));
 		server.start();
 
 		log.info(String.format("Listening on http://%s:%d/api/v1 (every request needs the token)", bind.getHostAddress(), server.getPort()));

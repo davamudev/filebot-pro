@@ -342,6 +342,7 @@ red de confianza.
 | `POST /api/v1/jobs` | Lanza un trabajo de renombrado y responde con su `id` |
 | `GET /api/v1/jobs` | Los últimos 200 trabajos, del más reciente al más antiguo |
 | `GET /api/v1/jobs/<id>` | Estado (`queued`, `running`, `done`, `failed`), registro y resultado de un trabajo; el resultado es el [documento JSON](#salida-json) de `-json` |
+| `POST /api/v1/jobs/<id>/revert` | [Deshace](#deshacer) lo que ha renombrado un trabajo, como otro trabajo. Las carátulas y los NFO que se crearon para los archivos se quitan, o se quedan con `?created=keep` |
 | `POST /api/v1/webhook/sonarr`, `/radarr` | Para los webhooks de Sonarr y Radarr: renombra los archivos importados |
 
 Un trabajo es un objeto JSON con los campos de abajo, que significan lo mismo que las opciones de `-rename`. Los

@@ -42,6 +42,7 @@ All notable changes to FileBot Pro.
 - Unraid: a template sets up the Docker image by filling in fields.
 - Undo also removes the artwork, NFO files, subtitles and folders that were added for the files, also with `-revert`.
 - `-json` tells what `-revert` has done.
+- The REST API can undo any of its jobs.
 
 ### Changed
 
