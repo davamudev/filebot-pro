@@ -102,7 +102,7 @@ public class AllowedFoldersTest {
 
 	@Test
 	public void extrasInALinkedFolder() throws Exception {
-		File source = Files.writeString(Files.createDirectories(media.resolve("Download")).resolve("Movie.mkv"), "x").toFile();
+		File source = Files.writeString(Files.createDirectories(media.resolve("Download/Movie")).resolve("Movie.mkv"), "x").toFile();
 		Files.writeString(Files.createDirectories(source.getParentFile().toPath().resolve("Featurettes")).resolve("Making Of.mkv"), "x");
 		Files.writeString(outside.resolve("Private.mkv"), "x");
 		Files.createDirectories(outside.resolve("Empty"));
