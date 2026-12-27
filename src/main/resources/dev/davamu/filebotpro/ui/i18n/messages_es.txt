@@ -987,6 +987,12 @@ El archivo ya no existe
 Original path is taken by another file
 La ruta original la ocupa otro archivo
 
+There is another file at the original path, or one of them has changed since: %s
+En la ruta original hay otro archivo, o uno de los dos ha cambiado desde entonces: %s
+
+There is another folder at the original path, or one of them has changed since: %s
+En la ruta original hay otra carpeta, o una de las dos ha cambiado desde entonces: %s
+
 Select the rows without a match
 Selecciona las filas sin coincidencia
 
