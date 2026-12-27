@@ -2,7 +2,7 @@
 
 All notable changes to FileBot Pro.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-27
 
 ### Added
 
