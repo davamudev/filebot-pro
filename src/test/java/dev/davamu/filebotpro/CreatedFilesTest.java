@@ -181,17 +181,46 @@ public class CreatedFilesTest {
 
 	@Test
 	public void extrasComeBackTogetherWithTheMovie() throws Exception {
-		file("in/movie-trailer.mkv");
-		file("in/Featurettes/Making of.mkv");
-		Map<File, File> reverted = rename(StandardRenameAction.MOVE, Map.of("in/movie.mkv", "out/Avatar/Avatar.mkv"));
+		file("Avatar.2009.1080p/movie-trailer.mkv");
+		file("Avatar.2009.1080p/Featurettes/Making of.mkv");
+		Map<File, File> reverted = rename(StandardRenameAction.MOVE, Map.of("Avatar.2009.1080p/movie.mkv", "out/Avatar/Avatar.mkv"));
 
-		Map<File, File> renameLog = new LinkedHashMap<File, File>();
-		reverted.forEach((to, from) -> renameLog.put(from, to));
-		assertEquals(2, PostProcess.importExtras(renameLog, StandardRenameAction.MOVE).size());
-		assertEquals(List.of("in/", "out/", "out/Avatar/", "out/Avatar/Avatar-trailer.mkv", "out/Avatar/Avatar.mkv", "out/Avatar/Featurettes/", "out/Avatar/Featurettes/Making of.mkv"), tree());
+		assertEquals(2, importExtras(reverted, StandardRenameAction.MOVE));
+		assertEquals(List.of("Avatar.2009.1080p/", "out/", "out/Avatar/", "out/Avatar/Avatar-trailer.mkv", "out/Avatar/Avatar.mkv", "out/Avatar/Featurettes/", "out/Avatar/Featurettes/Making of.mkv"), tree());
 
 		run("-revert", folder.toString());
-		assertEquals(List.of("in/", "in/Featurettes/", "in/Featurettes/Making of.mkv", "in/movie-trailer.mkv", "in/movie.mkv"), tree());
+		assertEquals(List.of("Avatar.2009.1080p/", "Avatar.2009.1080p/Featurettes/", "Avatar.2009.1080p/Featurettes/Making of.mkv", "Avatar.2009.1080p/movie-trailer.mkv", "Avatar.2009.1080p/movie.mkv"), tree());
+	}
+
+	private static int importExtras(Map<File, File> reverted, StandardRenameAction action) {
+		Map<File, File> renameLog = new LinkedHashMap<File, File>();
+		reverted.forEach((to, from) -> renameLog.put(from, to));
+		return PostProcess.importExtras(renameLog, action).size();
+	}
+
+	@Test
+	public void foldersThatDoNotBelongToTheMovie() throws Exception {
+		// two movies in the same folder, which are not there anymore when the extras are looked for
+		file("Avatar and Dune/Other/holiday.mp4");
+		assertEquals(0, importExtras(rename(StandardRenameAction.MOVE, Map.of("Avatar and Dune/a.mkv", "out/Avatar (2009)/Avatar (2009).mkv", "Avatar and Dune/b.mkv", "out/Dune (2021)/Dune (2021).mkv")), StandardRenameAction.MOVE));
+
+		// a single movie in a folder of anything
+		file("Downloads/Other/tax-return.pdf");
+		file("Downloads/Trailers/another movie.mkv");
+		assertEquals(0, importExtras(rename(StandardRenameAction.MOVE, Map.of("Downloads/a.mkv", "out/Up (2009)/Up (2009).mkv")), StandardRenameAction.MOVE));
+
+		// an episode in the folder of its series
+		file("Firefly/Trailers/trailer.mkv");
+		assertEquals(0, importExtras(rename(StandardRenameAction.MOVE, Map.of("Firefly/ep.mkv", "Firefly/Season 01/Firefly - S01E01.mkv")), StandardRenameAction.MOVE));
+
+		// documents are no extras
+		file("Heat (1995)/Other/tax-return.pdf");
+		assertEquals(0, importExtras(rename(StandardRenameAction.MOVE, Map.of("Heat (1995)/a.mkv", "out/Heat (1995)/Heat (1995).mkv")), StandardRenameAction.MOVE));
+
+		// copies, where everything is still there
+		file("Alien.1979/a-trailer.mkv");
+		file("Alien.1979/Extras/Making of.mkv");
+		assertEquals(2, importExtras(rename(StandardRenameAction.COPY, Map.of("Alien.1979/a.mkv", "out/Alien (1979)/Alien (1979).mkv")), StandardRenameAction.COPY));
 	}
 
 	private String run(String... arguments) throws Exception {

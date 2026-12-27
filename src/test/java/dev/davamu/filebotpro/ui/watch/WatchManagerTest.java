@@ -319,6 +319,7 @@ public class WatchManagerTest {
 		m.setWatched("Movies", true);
 
 		Files.writeString(folder.resolve("movie-trailer.mkv"), "trailer");
+		Files.writeString(Files.createDirectories(folder.resolve("Other")).resolve("holiday-trailer.mkv"), "somebody else");
 		File file = Files.writeString(folder.resolve("movie.mkv"), "video").toFile();
 		XattrMetaInfo.xattr.setMetaInfo(file, new Movie("Avatar", new String[0], 2009, 499549, 19995, null), file.getName());
 		WatchJob job = awaitJob(1);
