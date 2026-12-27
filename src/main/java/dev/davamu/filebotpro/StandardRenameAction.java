@@ -10,9 +10,11 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import dev.davamu.filebotpro.util.CopyOnWrite;
 
@@ -38,11 +40,23 @@ public enum StandardRenameAction implements RenameAction {
 
 		@Override
 		public File rename(File from, File to) throws Exception {
+			checkSymlink(from);
+
 			// move file
 			File dest = MOVE.rename(from, to);
 
 			// symlink file back into the original location
-			SYMLINK.rename(dest, from);
+			try {
+				SYMLINK.rename(dest, from);
+			} catch (Exception e) {
+				// where it was, because there is no history of a rename that has failed
+				try {
+					moveRename(dest, from);
+				} catch (Exception again) {
+					e.addSuppressed(again);
+				}
+				throw e;
+			}
 
 			return dest;
 		}
@@ -156,6 +170,15 @@ public enum StandardRenameAction implements RenameAction {
 		}
 
 		throw new IllegalArgumentException(String.format("%s not in %s", name, names()));
+	}
+
+	/**
+	 * Fails before the file is moved if there cannot be a link in its place, e.g. because Windows only lets administrators and developers create them
+	 */
+	private static void checkSymlink(File file) throws IOException {
+		Path link = file.toPath().toAbsolutePath().resolveSibling(".filebot-" + UUID.randomUUID() + ".link");
+		Files.createSymbolicLink(link, Path.of(file.getName()));
+		Files.delete(link);
 	}
 
 	/**
