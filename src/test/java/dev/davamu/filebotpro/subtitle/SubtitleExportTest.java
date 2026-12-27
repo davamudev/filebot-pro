@@ -48,7 +48,7 @@ public class SubtitleExportTest {
 		String text = subtitles(lines);
 		assertEquals(text, export(text, null, UTF_8));
 		assertEquals(text, export(text, null, UTF_16LE));
-		assertTrue(export(text, SubtitleFormat.SubRip, UTF_8).contains(String.format("%d\r\n00:%02d:%02d,000", lines, lines / 60, lines % 60)));
+		assertTrue(export(text, SubtitleFormat.SubRip, UTF_8).contains(String.format("%d%n00:%02d:%02d,000", lines, lines / 60, lines % 60)));
 	}
 
 }
