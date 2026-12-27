@@ -258,10 +258,24 @@ Para arrancar el vigilante al encender el NAS, consulta [vigilante en segundo pl
 </TabItem>
 <TabItem label="Unraid">
 
-Añade un contenedor desde **Docker → Add Container** con el repositorio `ghcr.io/davamudev/filebot-pro`, asigna
-`/data` a `/mnt/user/appdata/filebot-pro`, `/input` y `/output` a tus shares, y pon `PUID=99` y `PGID=100` (el
-dueño `nobody:users` de los shares de Unraid). Añade [`FB_FORMAT` y las demás variables](#opciones-de-nombres-y-renombrado)
-de la misma forma.
+<Steps>
+
+1. Abre la terminal de Unraid y descarga la plantilla:
+
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-filebot-pro.xml https://raw.githubusercontent.com/davamudev/filebot-pro/master/packaging/unraid/templates/filebot-pro.xml
+   ```
+
+2. Abre **Docker → Add Container** y elige **filebot-pro** en **Template**.
+
+3. Indica la carpeta de las descargas terminadas y la de tu biblioteca, y después el esquema de nombres, la acción y el
+   idioma. Los archivos pertenecen a `nobody:users`, como todo lo demás en las carpetas compartidas de Unraid.
+
+</Steps>
+
+Puedes añadir [más variables](#opciones-de-nombres-y-renombrado) con **Add another Path, Port, Variable, Label or Device**.
+Para `hardlink`, asigna a `/media` una sola carpeta que tenga dentro las descargas y la biblioteca, p. ej.
+`/mnt/user/data`, y añade `FB_INPUT=/media/downloads` y `FB_OUTPUT=/media/library`.
 
 </TabItem>
 <TabItem label="TrueNAS / QNAP">

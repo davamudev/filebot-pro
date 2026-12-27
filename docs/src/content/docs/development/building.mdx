@@ -147,6 +147,12 @@ Every release has a `filebot-pro.json`: the manifest of `packaging/scoop` with t
 zips (`manifest.sh`). `scoop install` takes its address, and Scoop reads it again for each update, so no bucket is needed.
 The manifest also has what a bucket needs to update it on its own (`checkver` and `autoupdate`).
 
+### Unraid
+
+`packaging/unraid` has the template for Unraid, which is installed by hand from the `master` branch. To list it in Community
+Applications, put the contents of the folder and a copy of the license into a public repository of their own and submit it
+once at [ca.unraid.net/submit](https://ca.unraid.net/submit). Later changes have to be copied to that repository.
+
 ## Other tasks
 
 | Task | What it does |

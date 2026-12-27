@@ -151,6 +151,12 @@ Cada versión publicada tiene un `filebot-pro.json`: el manifiesto de `packaging
 portables (`manifest.sh`). `scoop install` recibe su dirección, y Scoop lo vuelve a leer en cada actualización, así que no hace
 falta ningún bucket. El manifiesto tiene también lo que un bucket necesita para actualizarlo solo (`checkver` y `autoupdate`).
 
+### Unraid
+
+`packaging/unraid` tiene la plantilla para Unraid, que se instala a mano desde la rama `master`. Para que aparezca en
+Community Applications, pon el contenido de la carpeta y una copia de la licencia en un repositorio público propio y envíalo
+una vez en [ca.unraid.net/submit](https://ca.unraid.net/submit). Los cambios posteriores hay que copiarlos a ese repositorio.
+
 ## Otras tareas
 
 | Tarea | Qué hace |

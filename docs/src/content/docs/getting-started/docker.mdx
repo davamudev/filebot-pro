@@ -253,10 +253,24 @@ see [background watcher](/reference/background-watcher/).
 </TabItem>
 <TabItem label="Unraid">
 
-Add a container from **Docker → Add Container** with the repository `ghcr.io/davamudev/filebot-pro`, map `/data` to
-`/mnt/user/appdata/filebot-pro`, `/input` and `/output` to your shares, and set `PUID=99` and `PGID=100` (the
-`nobody:users` owner of Unraid shares). Add [`FB_FORMAT` and the other variables](#naming-and-rename-options) the same
-way.
+<Steps>
+
+1. Open the terminal of Unraid and get the template:
+
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-filebot-pro.xml https://raw.githubusercontent.com/davamudev/filebot-pro/master/packaging/unraid/templates/filebot-pro.xml
+   ```
+
+2. Open **Docker → Add Container** and choose **filebot-pro** as **Template**.
+
+3. Set the folder of the finished downloads and the one of your library, then the naming scheme, the action and the
+   language. The files belong to `nobody:users`, like everything else in the shares of Unraid.
+
+</Steps>
+
+[More variables](#naming-and-rename-options) can be added with **Add another Path, Port, Variable, Label or Device**. For
+`hardlink`, map one folder that has the downloads and the library in it, e.g. `/mnt/user/data`, to `/media` and add
+`FB_INPUT=/media/downloads` and `FB_OUTPUT=/media/library`.
 
 </TabItem>
 <TabItem label="TrueNAS / QNAP">

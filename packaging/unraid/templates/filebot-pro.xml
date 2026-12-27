@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>filebot-pro</Name>
+  <Repository>ghcr.io/davamudev/filebot-pro:latest</Repository>
+  <Registry>https://github.com/davamudev/filebot-pro/pkgs/container/filebot-pro</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/davamudev/filebot-pro/issues</Support>
+  <Project>https://filebotpro.davamu.dev/getting-started/docker/</Project>
+  <Overview>Watches a folder and moves the movies, TV shows and anime that arrive in it into your library, with the names and folders that Plex, Jellyfin, Emby or Kodi expect. The names come from TheMovieDB, TheTVDB, TVmaze and AniDB. Free and open source, renaming included.</Overview>
+  <Category>MediaApp:Video MediaApp:Music Tools:Utilities</Category>
+  <Icon>https://raw.githubusercontent.com/davamudev/filebot-pro/master/packaging/icons/logo.png</Icon>
+  <Config Name="Downloads" Target="/input" Default="/mnt/user/downloads/complete" Mode="rw" Description="Folder that is watched. The files that are already in it are renamed as well." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Media library" Target="/output" Default="/mnt/user/media" Mode="rw" Description="The renamed files go here, into Movies and TV Shows." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/filebot-pro" Mode="rw" Description="Settings, history, caches and logs." Type="Path" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="Naming scheme" Target="FB_FORMAT" Default="{plex}" Mode="" Description="{plex}, {jellyfin}, {emby}, {kodi} or a format of your own." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Action" Target="FB_ACTION" Default="move|copy|hardlink|symlink|keeplink|test" Mode="" Description="What happens to the files. A test only writes the new names to the log. Hard links need one folder for downloads and library, see the project page." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Language" Target="FB_LANG" Default="en" Mode="" Description="Language of the titles, e.g. en, es, de or fr." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Existing files" Target="FB_CONFLICT" Default="skip|auto|override|index|fail" Mode="" Description="If there is such a file in the library: skip the new one, keep the better one (auto), override it, number the new one (index) or stop (fail)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="After renaming" Target="FB_APPLY" Default="" Mode="" Description="Separated by spaces, e.g. artwork nfo prune: pictures and NFO files for the media center, and download folders that are left empty are removed." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Scan interval" Target="FB_POLL" Default="" Mode="" Description="Seconds. Only if new files are not noticed, e.g. on a share of another computer." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User that the new files belong to. 99 is nobody." Type="Variable" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group that the new files belong to. 100 is users." Type="Variable" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="UMASK" Target="UMASK" Default="000" Mode="" Description="000 lets everyone who has access to the share change the new files, as Unraid does. 022 only lets their owner do so." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

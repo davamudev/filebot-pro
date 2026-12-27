@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>Docker template of FileBot Pro, which renames and organizes movies, TV shows and anime. Free and open source.</Profile>
+  <Icon>https://raw.githubusercontent.com/davamudev/filebot-pro/master/packaging/icons/logo.png</Icon>
+  <WebPage>https://filebotpro.davamu.dev</WebPage>
+</CommunityApplications>
