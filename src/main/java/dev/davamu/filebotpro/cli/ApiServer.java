@@ -216,7 +216,7 @@ public class ApiServer implements Closeable {
 					respond(exchange, 200, job.toMap(true));
 				}
 			} else if (path.matches("/api/v1/webhook/(sonarr|radarr)") && method.equals("POST")) {
-				respond(exchange, 200, webhook(asMap(readJson(readBody(exchange))), getQuery(exchange)));
+				respond(exchange, 200, webhook(parseJson(readBody(exchange)), getQuery(exchange)));
 			} else if (path.matches("/api/v1/(status|jobs(/.*)?|webhook/(sonarr|radarr))")) {
 				respond(exchange, 405, error("Method not allowed"));
 			} else {
@@ -404,11 +404,37 @@ public class ApiServer implements Closeable {
 	private static Map<String, Object> getRequest(String body, Map<String, String> query) {
 		Map<String, Object> request = getOptions(query);
 		if (body.startsWith("{")) {
-			asMap(readJson(body)).forEach((name, value) -> request.put(String.valueOf(name), value));
-		} else {
-			request.putAll(getOptions(parseQuery(body)));
+			parseJson(body).forEach((name, value) -> request.put(String.valueOf(name), value));
+			return request;
+		}
+
+		// one field for each file
+		List<String> files = new ArrayList<String>();
+		Map<String, String> fields = new LinkedHashMap<String, String>();
+		for (String field : body.split("&")) {
+			parseQuery(field).forEach((name, value) -> {
+				if (name.equals("path") || name.equals("files")) {
+					files.add(value);
+				} else if (fields.put(name, value) != null) {
+					throw new IllegalArgumentException(name + ": only one value expected");
+				}
+			});
+		}
+		request.putAll(getOptions(fields));
+		if (!files.isEmpty()) {
+			request.remove("path");
+			request.put("files", files.toArray());
 		}
 		return request;
+	}
+
+	private static Map<?, ?> parseJson(String body) {
+		try {
+			return asMap(readJson(body));
+		} catch (Exception e) {
+			debug.fine(e::toString);
+			throw new IllegalArgumentException("JSON object expected");
+		}
 	}
 
 	/**

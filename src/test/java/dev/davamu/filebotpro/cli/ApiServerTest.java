@@ -338,8 +338,17 @@ public class ApiServerTest {
 			assertEquals(List.of("-rename", video, "--action", "copy"), runs.get(runs.size() - 1));
 		}
 
+		// several files
+		String other = folder.resolve("in").resolve("Other.mkv").toString();
+		for (String name : List.of("path", "files")) {
+			response = post("/api/v1/jobs", name + "=" + URLEncoder.encode(video, UTF_8) + "&" + name + "=" + URLEncoder.encode(other, UTF_8) + "&action=copy");
+			assertEquals(202, response.statusCode(), response.body());
+			awaitJob(getString(readJson(response.body()), "id"));
+			assertEquals(List.of("-rename", video, other, "--action", "copy"), runs.get(runs.size() - 1));
+		}
+
 		int count = runs.size();
-		for (String body : List.of("", "nonsense", "action=copy", "path=relative.mkv", "path=" + URLEncoder.encode(video, UTF_8) + "&strict=perhaps", "path=" + URLEncoder.encode(video, UTF_8) + "&def=a", "path=%zz")) {
+		for (String body : List.of("", "nonsense", "{bad", "{\"path\": \"x\"", "path=" + URLEncoder.encode(video, UTF_8) + "&action=copy&action=move", "action=copy", "path=relative.mkv", "path=" + URLEncoder.encode(video, UTF_8) + "&strict=perhaps", "path=" + URLEncoder.encode(video, UTF_8) + "&def=a", "path=%zz")) {
 			assertEquals(400, post("/api/v1/jobs", body).statusCode(), body);
 		}
 		assertEquals(count, runs.size());
