@@ -100,7 +100,7 @@ All notable changes to FileBot Pro.
 - Remembered series are no longer lost after an update, after six months or when the cache is cleared.
 - Watched folders no longer take the files of a long job for new downloads.
 - Scripts such as `fn:watcher` use `--file-order` and a `--conflict` action of your own.
-- A backup from Windows with an OpenSubtitles login no longer keeps the application from starting on Linux and macOS.
+- A backup from Windows with an OpenSubtitles or Trakt login no longer keeps the application from starting on Linux and macOS.
 - `fn:amc` uses `excludeList`, `extractFolder`, `storeReport` and `ut_file` again, which it has ignored since 1.4.0.
 - The notice of a new version is in the language of the interface.
 - Watched folders rename the other files if one of them fails, e.g. because it is in use.
@@ -109,6 +109,7 @@ All notable changes to FileBot Pro.
 - Watched folders no longer miss files that arrive while their preset is saved.
 - **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
 - `--conflict auto` and `fn:duplicates` no longer prefer a PROPER or REPACK of a lower quality.
+- Lists in a format, e.g. the groups of a regular expression, are written with their values again.
 
 ## [Unreleased]
 
