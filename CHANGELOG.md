@@ -75,6 +75,7 @@ All notable changes to FileBot Pro.
 - `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
 - Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
 - Moving a folder to another drive never deletes files that were added or changed in the meantime.
+- `fn:watcher` no longer misses files that arrive right after their folder has been created.
 
 ### Security
 
