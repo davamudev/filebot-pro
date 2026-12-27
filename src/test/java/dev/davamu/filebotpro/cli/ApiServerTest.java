@@ -8,6 +8,7 @@ import java.io.File;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
@@ -250,7 +251,12 @@ public class ApiServerTest {
 		assertNotEquals(0, getInteger(refused, "exitCode"));
 		assertTrue(other.exists());
 
-		Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), "--db", "file", "--format", "Movies/{fn}"), folders, Map.of())));
+		// another container may have it at another path
+		String missing = new File(allowed, "Missing.mkv").getPath();
+		Map<?, ?> nothing = asMap(readJson(ApiServer.runArguments(List.of("-rename", missing, "--db", "file", "--format", "Movies/{fn}"), folders, Map.of())));
+		assertEquals("File not found: " + missing, getString(nothing, "error"));
+
+		Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), missing, "--db", "file", "--format", "Movies/{fn}"), folders, Map.of())));
 		assertEquals(0, getInteger(result, "exitCode"));
 		assertTrue(new File(allowed, "Movies/Movie.mkv").exists());
 	}
@@ -313,6 +319,30 @@ public class ApiServerTest {
 
 		assertEquals("-script", args.format);
 		assertNull(args.script);
+	}
+
+	@Test
+	public void jobsOfDownloadClients() throws Exception {
+		// curl --data-urlencode "path=..." -d "format={plex}" -d "strict=false": the braces are sent as they are
+		String download = folder.resolve("in").resolve("Película & más + 100% [1080p]").toString();
+		HttpResponse<String> response = post("/api/v1/jobs", "path=" + URLEncoder.encode(download, UTF_8) + "&format={plex}&action=hardlink&strict=false&recursive=true&apply=artwork,nfo");
+		assertEquals(202, response.statusCode(), response.body());
+		awaitJob(getString(readJson(response.body()), "id"));
+		assertEquals(List.of("-rename", download, "--format", "{plex}", "--action", "hardlink", "-non-strict", "-r", "--apply", "artwork", "nfo"), runs.get(0));
+
+		// the same options in the address
+		for (String body : List.of("path=" + URLEncoder.encode(video, UTF_8), "{\"path\":" + json(video) + "}")) {
+			response = post("/api/v1/jobs?action=copy&strict=true", body);
+			assertEquals(202, response.statusCode(), response.body());
+			awaitJob(getString(readJson(response.body()), "id"));
+			assertEquals(List.of("-rename", video, "--action", "copy"), runs.get(runs.size() - 1));
+		}
+
+		int count = runs.size();
+		for (String body : List.of("", "nonsense", "action=copy", "path=relative.mkv", "path=" + URLEncoder.encode(video, UTF_8) + "&strict=perhaps", "path=" + URLEncoder.encode(video, UTF_8) + "&def=a", "path=%zz")) {
+			assertEquals(400, post("/api/v1/jobs", body).statusCode(), body);
+		}
+		assertEquals(count, runs.size());
 	}
 
 	@Test

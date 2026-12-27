@@ -1,0 +1,192 @@
+---
+title: Download clients
+description: Rename what qBittorrent, Transmission or SABnzbd have downloaded as soon as it is finished, on the same computer or between containers.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components'
+
+Let your download client tell FileBot Pro that a download is finished, so that it goes into your library right away.
+
+| Where they run | How they work together |
+| --- | --- |
+| On the same computer | The client [runs `filebot-pro`](#on-the-same-computer) |
+| In separate containers, or on two machines | The client [sends a request](#in-containers) to the REST API |
+| Anywhere, without a change in the client | The [background watcher](/reference/background-watcher/) or the [Docker image](/getting-started/docker/) watch the folder of the finished downloads |
+
+:::tip[Keep seeding]
+`move` takes the files away from a torrent. `hardlink` gives them a second name in the library instead: the torrent
+keeps seeding, and the space is used only once. Both folders have to be on the same drive, otherwise use `copy`.
+:::
+
+## On the same computer
+
+The client runs [`fn:amc`](/reference/command-line/#automate-downloads-with-amc), which tells movies, series, anime and
+music apart, extracts archives and leaves samples alone. Replace the folder after `--output` with the one of your
+library. To see the new names in the log before anything is changed, begin with `--action test`.
+
+<Tabs syncKey="download-client">
+<TabItem label="qBittorrent">
+
+In **Tools › Options › Downloads**, tick **Run external program on torrent finished** and paste one of these lines. On
+Windows:
+
+```text
+filebot-pro -script fn:amc "%F" --output "D:\Media" --action hardlink -non-strict --log-file amc.log --def excludeList=amc.txt "ut_label=%L"
+```
+
+On Linux and macOS:
+
+```text
+filebot-pro -script fn:amc "%F" --output /media --action hardlink -non-strict --log-file amc.log --def excludeList=amc.txt "ut_label=%L"
+```
+
+qBittorrent replaces `%F` with the path of the download and `%L` with its category. A category with a name such as
+*Movies*, *TV*, *Anime* or *Music* says what the download is. Leave the quotes where they are.
+
+If nothing happens, write the full path of the program in quotes, e.g. `"C:\Program Files\FileBot Pro\filebot-pro.exe"`.
+
+</TabItem>
+<TabItem label="Transmission">
+
+Transmission runs a script without arguments. Save this one as `filebot.sh` and make it executable with
+`chmod +x filebot.sh`:
+
+```sh title="filebot.sh"
+#!/bin/sh
+filebot-pro -script fn:amc "$TR_TORRENT_DIR/$TR_TORRENT_NAME" --output /media --action hardlink -non-strict --log-file amc.log --def excludeList=amc.txt "ut_label=$TR_TORRENT_LABELS"
+```
+
+Close Transmission, because it writes its settings when it ends, and set these two in its `settings.json`:
+
+```json title="settings.json"
+"script-torrent-done-enabled": true,
+"script-torrent-done-filename": "/home/me/filebot.sh",
+```
+
+A label such as *Movies*, *TV*, *Anime* or *Music* says what the download is.
+
+</TabItem>
+<TabItem label="SABnzbd">
+
+Save one of these scripts in the folder of **Config › Folders › Scripts Folder**. On Linux and macOS, also make it
+executable with `chmod +x filebot.sh`:
+
+```sh title="filebot.sh"
+#!/bin/sh
+# only downloads that have been repaired and unpacked
+[ "$SAB_PP_STATUS" = 0 ] || exit 0
+filebot-pro -script fn:amc "$SAB_COMPLETE_DIR" --output /media --action move -non-strict --log-file amc.log --def clean=y "ut_label=$SAB_CAT"
+```
+
+On Windows:
+
+```bat title="filebot.cmd"
+@echo off
+rem only downloads that have been repaired and unpacked
+if not "%SAB_PP_STATUS%"=="0" exit /b 0
+filebot-pro -script fn:amc "%SAB_COMPLETE_DIR%" --output "D:\Media" --action move -non-strict --log-file amc.log --def clean=y "ut_label=%SAB_CAT%"
+```
+
+Then choose the script in **Config › Categories**, in the column **Script**. A category such as *movies*, *tv* or *audio*
+says what the download is. SABnzbd shows the output of the script in its history.
+
+</TabItem>
+</Tabs>
+
+## In containers
+
+The container of the client has no `filebot-pro`, so FileBot Pro runs as a [server](/reference/command-line/#rest-api)
+in its own one and takes requests. Both have to see the downloads under the same path. This example has the downloads
+and the library in one folder, `/volume1/data`, because hard links only work within one volume:
+
+```yaml title="compose.yaml"
+services:
+  filebot-pro:
+    image: ghcr.io/davamudev/filebot-pro:latest
+    container_name: filebot-pro
+    restart: unless-stopped
+    command: ["-serve", "--def", "bind=0.0.0.0", "allow=/media"]
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - FILEBOT_PRO_API_TOKEN=${FILEBOT_PRO_API_TOKEN:?set FILEBOT_PRO_API_TOKEN in .env}
+    volumes:
+      - ./filebot-pro:/data
+      - /volume1/data:/media
+
+  # the download client in the same file, with the same volume
+  qbittorrent:
+    # ...
+    volumes:
+      - ./qbittorrent:/config
+      - /volume1/data:/media
+```
+
+Put a token of at least 16 characters into the `.env` file next to it (`FILEBOT_PRO_API_TOKEN=...`), and replace `TOKEN`
+below with the same one. The client saves to `/media/downloads`, and the renamed files go to `/media/library`.
+
+The containers of linuxserver.io have the `curl` command that the requests need. For another one, check it with
+`docker exec <container> curl --version`.
+
+<Tabs syncKey="download-client">
+<TabItem label="qBittorrent">
+
+In **Tools › Options › Downloads**, tick **Run external program on torrent finished** and paste this line:
+
+```text
+curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=%F" -d "format={plex}" -d output=/media/library -d action=hardlink -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+```
+
+</TabItem>
+<TabItem label="Transmission">
+
+Save this script as `filebot.sh` in the `/config` folder of the container and make it executable with
+`chmod +x filebot.sh`:
+
+```sh title="filebot.sh"
+#!/bin/sh
+curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$TR_TORRENT_DIR/$TR_TORRENT_NAME" -d "format={plex}" -d output=/media/library -d action=hardlink -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+```
+
+Stop the container, because Transmission writes its settings when it ends, and set these two in its `settings.json`:
+
+```json title="settings.json"
+"script-torrent-done-enabled": true,
+"script-torrent-done-filename": "/config/filebot.sh",
+```
+
+</TabItem>
+<TabItem label="SABnzbd">
+
+Save this script as `filebot.sh` in `/config/scripts`, make it executable with `chmod +x filebot.sh`, and set
+**Config › Folders › Scripts Folder** to that folder:
+
+```sh title="filebot.sh"
+#!/bin/sh
+# only downloads that have been repaired and unpacked
+[ "$SAB_PP_STATUS" = 0 ] || exit 0
+curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$SAB_COMPLETE_DIR" -d "format={plex}" -d output=/media/library -d action=move -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+```
+
+Then choose the script in **Config › Categories**, in the column **Script**.
+
+</TabItem>
+</Tabs>
+
+The fields are the ones of a [job](/reference/command-line/#rest-api), e.g. `-d lang=es` for titles in Spanish or
+`-d apply=artwork,nfo`. Every download is a job, and the server keeps the log of the last ones:
+
+```bash
+docker exec qbittorrent curl -sS -H "X-Api-Key: TOKEN" http://filebot-pro:8642/api/v1/jobs/1
+```
+
+## If a download is not renamed
+
+- Nobody is there to answer a question when a client starts FileBot Pro. To [hear about files that are not
+  renamed](/reference/command-line/#files-that-are-not-renamed), add `ntfy=https://ntfy.sh/my-topic notifyOn=failure`
+  to the `--def` values of `fn:amc`. In containers, add them to the ones of the server, and `-d apply=notify` to the request.
+- On the same computer, look at `logs/amc.log` in the [user data folder](/reference/configuration/#user-data). A client that
+  runs as a service often has a user of its own: that user needs access to the library, and its data folder is another one.
+- `fn:amc` skips videos that are smaller than 50 MB or shorter than 10 minutes. `minFileSize=0 minLengthMS=0` takes
+  them as well.
+- A job with `File not found` means that the two containers do not see the download under the same path.

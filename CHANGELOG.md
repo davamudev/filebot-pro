@@ -39,6 +39,7 @@ All notable changes to FileBot Pro.
 - Watched folders write artwork and NFO files, download subtitles and number files or keep the better one, as their preset says.
 - Watched folders: **Review…** opens the files that have not been renamed in the Rename panel, with the same preset.
 - Portable version: with a `data` folder next to it, all settings, presets and data are kept there, e.g. on a USB stick.
+- The REST API also takes a job as a simple form, so that qBittorrent, Transmission and SABnzbd can start it with `curl`.
 
 ### Changed
 
@@ -52,6 +53,7 @@ All notable changes to FileBot Pro.
 - `fn:miss` leaves out episodes that have not been aired yet (`--def unaired=y` lists them).
 - `--conflict override` and `auto` move the replaced file to the trash if there is one, instead of deleting it.
 - A rename that fails for lack of permission or space says so in plain words, and how many files are done.
+- A job of the REST API says `File not found` if the server does not see the file.
 
 ### Fixed
 

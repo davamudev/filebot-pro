@@ -1,0 +1,195 @@
+---
+title: Clientes de descarga
+description: Renombra lo que descargan qBittorrent, Transmission o SABnzbd en cuanto termina, en el mismo equipo o entre contenedores.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components'
+
+Haz que tu cliente de descargas avise a FileBot Pro cuando termina una descarga, para que pase a tu biblioteca al momento.
+
+| Dónde están | Cómo trabajan juntos |
+| --- | --- |
+| En el mismo equipo | El cliente [ejecuta `filebot-pro`](#en-el-mismo-equipo) |
+| En contenedores distintos o en dos equipos | El cliente [envía una petición](#en-contenedores) a la API REST |
+| En cualquier sitio, sin cambiar nada en el cliente | El [vigilante en segundo plano](/es/reference/background-watcher/) o la [imagen de Docker](/es/getting-started/docker/) vigilan la carpeta de las descargas terminadas |
+
+:::tip[Seguir compartiendo]
+`move` le quita los archivos al torrent. `hardlink` les da en cambio un segundo nombre en la biblioteca: el torrent sigue
+compartiéndose y el espacio se ocupa una sola vez. Las dos carpetas tienen que estar en la misma unidad. Si no, usa `copy`.
+:::
+
+## En el mismo equipo
+
+El cliente ejecuta [`fn:amc`](/es/reference/command-line/#automatizar-las-descargas-con-amc), que distingue películas, series,
+anime y música, extrae los archivos comprimidos y deja las muestras en paz. Cambia la carpeta que va detrás de `--output`
+por la de tu biblioteca. Para ver los nombres nuevos en el registro antes de que cambie nada, empieza con `--action test`.
+
+<Tabs syncKey="download-client">
+<TabItem label="qBittorrent">
+
+En **Herramientas › Opciones › Descargas**, marca **Ejecutar programa externo al finalizar el torrent** y pega una de estas
+líneas. En Windows:
+
+```text
+filebot-pro -script fn:amc "%F" --output "D:\Media" --action hardlink -non-strict --lang es --log-file amc.log --def excludeList=amc.txt "ut_label=%L"
+```
+
+En Linux y macOS:
+
+```text
+filebot-pro -script fn:amc "%F" --output /media --action hardlink -non-strict --lang es --log-file amc.log --def excludeList=amc.txt "ut_label=%L"
+```
+
+qBittorrent cambia `%F` por la ruta de la descarga y `%L` por su categoría. Una categoría con un nombre como *Movies*, *TV*,
+*Anime* o *Music* indica qué es la descarga (en inglés). Deja las comillas donde están.
+
+Si no pasa nada, escribe la ruta completa del programa entre comillas, p. ej.
+`"C:\Program Files\FileBot Pro\filebot-pro.exe"`.
+
+</TabItem>
+<TabItem label="Transmission">
+
+Transmission ejecuta un script sin argumentos. Guarda este como `filebot.sh` y hazlo ejecutable con
+`chmod +x filebot.sh`:
+
+```sh title="filebot.sh"
+#!/bin/sh
+filebot-pro -script fn:amc "$TR_TORRENT_DIR/$TR_TORRENT_NAME" --output /media --action hardlink -non-strict --lang es --log-file amc.log --def excludeList=amc.txt "ut_label=$TR_TORRENT_LABELS"
+```
+
+Cierra Transmission, porque escribe sus ajustes al terminar, y pon estos dos en su `settings.json`:
+
+```json title="settings.json"
+"script-torrent-done-enabled": true,
+"script-torrent-done-filename": "/home/yo/filebot.sh",
+```
+
+Una etiqueta como *Movies*, *TV*, *Anime* o *Music* indica qué es la descarga (en inglés).
+
+</TabItem>
+<TabItem label="SABnzbd">
+
+Guarda uno de estos scripts en la carpeta de **Config › Folders › Scripts Folder**. En Linux y macOS, hazlo además
+ejecutable con `chmod +x filebot.sh`:
+
+```sh title="filebot.sh"
+#!/bin/sh
+# solo las descargas que se han reparado y descomprimido bien
+[ "$SAB_PP_STATUS" = 0 ] || exit 0
+filebot-pro -script fn:amc "$SAB_COMPLETE_DIR" --output /media --action move -non-strict --lang es --log-file amc.log --def clean=y "ut_label=$SAB_CAT"
+```
+
+En Windows:
+
+```bat title="filebot.cmd"
+@echo off
+rem solo las descargas que se han reparado y descomprimido bien
+if not "%SAB_PP_STATUS%"=="0" exit /b 0
+filebot-pro -script fn:amc "%SAB_COMPLETE_DIR%" --output "D:\Media" --action move -non-strict --lang es --log-file amc.log --def clean=y "ut_label=%SAB_CAT%"
+```
+
+Después elige el script en **Config › Categories**, en la columna **Script**. Una categoría como *movies*, *tv* o *audio*
+indica qué es la descarga (en inglés). SABnzbd muestra la salida del script en su historial.
+
+</TabItem>
+</Tabs>
+
+## En contenedores
+
+El contenedor del cliente no tiene `filebot-pro`, así que FileBot Pro funciona como
+[servidor](/es/reference/command-line/#api-rest) en el suyo y recibe peticiones. Los dos tienen que ver las descargas en la
+misma ruta. En este ejemplo las descargas y la biblioteca están en una sola carpeta, `/volume1/data`, porque los enlaces
+duros solo funcionan dentro de un mismo volumen:
+
+```yaml title="compose.yaml"
+services:
+  filebot-pro:
+    image: ghcr.io/davamudev/filebot-pro:latest
+    container_name: filebot-pro
+    restart: unless-stopped
+    command: ["-serve", "--def", "bind=0.0.0.0", "allow=/media"]
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - FILEBOT_PRO_API_TOKEN=${FILEBOT_PRO_API_TOKEN:?pon FILEBOT_PRO_API_TOKEN en .env}
+    volumes:
+      - ./filebot-pro:/data
+      - /volume1/data:/media
+
+  # el cliente de descargas en el mismo archivo, con el mismo volumen
+  qbittorrent:
+    # ...
+    volumes:
+      - ./qbittorrent:/config
+      - /volume1/data:/media
+```
+
+Pon un token de 16 caracteres como mínimo en el archivo `.env` que está a su lado (`FILEBOT_PRO_API_TOKEN=...`), y cambia
+`TOKEN` por el mismo en lo que sigue. El cliente guarda en `/media/downloads` y los archivos renombrados van a
+`/media/library`.
+
+Los contenedores de linuxserver.io tienen la orden `curl`, que hace falta para las peticiones. En otro, compruébalo con
+`docker exec <contenedor> curl --version`.
+
+<Tabs syncKey="download-client">
+<TabItem label="qBittorrent">
+
+En **Herramientas › Opciones › Descargas**, marca **Ejecutar programa externo al finalizar el torrent** y pega esta línea:
+
+```text
+curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=%F" -d "format={plex}" -d output=/media/library -d action=hardlink -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+```
+
+</TabItem>
+<TabItem label="Transmission">
+
+Guarda este script como `filebot.sh` en la carpeta `/config` del contenedor y hazlo ejecutable con `chmod +x filebot.sh`:
+
+```sh title="filebot.sh"
+#!/bin/sh
+curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$TR_TORRENT_DIR/$TR_TORRENT_NAME" -d "format={plex}" -d output=/media/library -d action=hardlink -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+```
+
+Detén el contenedor, porque Transmission escribe sus ajustes al terminar, y pon estos dos en su `settings.json`:
+
+```json title="settings.json"
+"script-torrent-done-enabled": true,
+"script-torrent-done-filename": "/config/filebot.sh",
+```
+
+</TabItem>
+<TabItem label="SABnzbd">
+
+Guarda este script como `filebot.sh` en `/config/scripts`, hazlo ejecutable con `chmod +x filebot.sh` y pon esa carpeta en
+**Config › Folders › Scripts Folder**:
+
+```sh title="filebot.sh"
+#!/bin/sh
+# solo las descargas que se han reparado y descomprimido bien
+[ "$SAB_PP_STATUS" = 0 ] || exit 0
+curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$SAB_COMPLETE_DIR" -d "format={plex}" -d output=/media/library -d action=move -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+```
+
+Después elige el script en **Config › Categories**, en la columna **Script**.
+
+</TabItem>
+</Tabs>
+
+Los campos son los de un [trabajo](/es/reference/command-line/#api-rest), p. ej. `-d apply=artwork,nfo`. Cada descarga es un
+trabajo, y el servidor guarda el registro de los últimos:
+
+```bash
+docker exec qbittorrent curl -sS -H "X-Api-Key: TOKEN" http://filebot-pro:8642/api/v1/jobs/1
+```
+
+## Si una descarga no se renombra
+
+- Cuando un cliente pone en marcha FileBot Pro, no hay nadie para responder a una pregunta. Para
+  [enterarte de los archivos que no se renombran](/es/reference/command-line/#archivos-que-no-se-renombran), añade
+  `ntfy=https://ntfy.sh/mi-tema notifyOn=failure` a los valores de `--def` de `fn:amc`. En contenedores, añádelos a los del
+  servidor, y `-d apply=notify` a la petición.
+- En el mismo equipo, mira `logs/amc.log` en la [carpeta de datos](/es/reference/configuration/#datos-de-usuario). Un cliente
+  que funciona como servicio suele tener un usuario propio: ese usuario necesita acceso a la biblioteca y su carpeta de
+  datos es otra.
+- `fn:amc` se salta los vídeos de menos de 50 MB o de menos de 10 minutos. `minFileSize=0 minLengthMS=0` los incluye.
+- Un trabajo con `File not found` significa que los dos contenedores no ven la descarga en la misma ruta.

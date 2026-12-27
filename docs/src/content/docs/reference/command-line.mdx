@@ -148,12 +148,8 @@ on its own, so a title with spaces stays one argument, but pipes, redirects and 
 that contains spaces, for example `exec="\"C:\Tools\notify.bat\" {n}"`.
 :::
 
-Torrent clients can call it when a download finishes. For qBittorrent, *Options › Downloads › Run external program
-on torrent finished*:
-
-```bash
-filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --lang en --log-file amc.log --def excludeList=amc.txt clean=y ut_label="%L"
-```
+A download client can call it as soon as a download is finished: see [download clients](/reference/download-clients/) for
+qBittorrent, Transmission and SABnzbd.
 
 ### Check a library
 
@@ -332,6 +328,13 @@ other. They cannot run scripts or commands: `action`, `conflict` and `apply` onl
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink", "apply": ["artwork", "nfo"]}' http://127.0.0.1:8642/api/v1/jobs
+```
+
+The same as a form, for programs that cannot write JSON, e.g. [download clients](/reference/download-clients/). Options may
+also be part of the address, `apply` is a list with commas, and `def` is only possible in JSON:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" --data-urlencode "path=/downloads/Movie.2020.mkv" -d "format={plex}" -d output=/media -d action=hardlink http://127.0.0.1:8642/api/v1/jobs
 ```
 
 | Field | Value |

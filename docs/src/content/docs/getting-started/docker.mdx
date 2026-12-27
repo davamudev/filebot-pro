@@ -183,7 +183,8 @@ connection is not encrypted: publish `"8642:8642"` only on a trusted network. Co
 such as Sonarr, reach it at `http://filebot-pro-api:8642` without a published port.
 
 Jobs and webhooks use the paths of this container, so mount the media folders at the same paths in Sonarr and Radarr,
-and use those paths in `allow`. The requests and the webhook settings are in [REST API](/reference/command-line/#rest-api).
+and use those paths in `allow`. The requests and the webhook settings are in [REST API](/reference/command-line/#rest-api), and
+ready-made ones for qBittorrent, Transmission and SABnzbd in [download clients](/reference/download-clients/#in-containers).
 
 ## Desktop app in the browser
 

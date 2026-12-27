@@ -150,12 +150,8 @@ redirecciones y `&&` no funcionan. Entrecomilla un argumento que contenga espaci
 `exec="\"C:\Tools\notify.bat\" {n}"`.
 :::
 
-Los clientes de torrent pueden llamarlo al terminar una descarga. En qBittorrent, *Opciones › Descargas › Ejecutar
-programa externo al finalizar el torrent*:
-
-```bash
-filebot-pro -script fn:amc "%F" --output "D:/Media" --action move -non-strict --lang es --log-file amc.log --def excludeList=amc.txt clean=y ut_label="%L"
-```
+Un cliente de descargas puede llamarlo en cuanto termina una descarga: consulta
+[clientes de descarga](/es/reference/download-clients/) para qBittorrent, Transmission y SABnzbd.
 
 ### Revisar una biblioteca
 
@@ -339,6 +335,14 @@ admiten los nombres que figuran en [opciones](#opciones).
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" -d '{"files": ["/downloads/Movie.2020.mkv"], "db": "TheMovieDB", "format": "{plex}", "output": "/media", "action": "hardlink", "apply": ["artwork", "nfo"]}' http://127.0.0.1:8642/api/v1/jobs
+```
+
+Lo mismo como formulario, para programas que no saben escribir JSON, p. ej. los
+[clientes de descarga](/es/reference/download-clients/). Las opciones también pueden ir en la dirección, `apply` es una
+lista con comas y `def` solo se puede usar en JSON:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" --data-urlencode "path=/downloads/Movie.2020.mkv" -d "format={plex}" -d output=/media -d action=hardlink http://127.0.0.1:8642/api/v1/jobs
 ```
 
 | Campo | Valor |

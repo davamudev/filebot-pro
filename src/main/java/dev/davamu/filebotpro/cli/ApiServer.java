@@ -206,7 +206,7 @@ public class ApiServer implements Closeable {
 				}
 				respond(exchange, 200, Map.of("jobs", list));
 			} else if (path.equals("/api/v1/jobs") && method.equals("POST")) {
-				Job job = submit(getArguments(asMap(readJson(readBody(exchange)))));
+				Job job = submit(getArguments(getRequest(readText(exchange), getQuery(exchange))));
 				respond(exchange, 202, job.toMap(false));
 			} else if (path.startsWith("/api/v1/jobs/") && method.equals("GET")) {
 				Job job = jobs.get(path.substring("/api/v1/jobs/".length()));
@@ -368,6 +368,9 @@ public class ApiServer implements Closeable {
 					arguments.addAll(features);
 				}
 			} else if (name.equals("def")) {
+				if (!(v instanceof Map)) {
+					throw new IllegalArgumentException(name + ": object expected");
+				}
 				List<String> defines = new ArrayList<String>();
 				asMap(v).forEach((key, value) -> {
 					if (!DEFINE.matcher(String.valueOf(key)).matches() || value == null) {
@@ -393,6 +396,36 @@ public class ApiServer implements Closeable {
 		});
 
 		return arguments;
+	}
+
+	/**
+	 * A job as a JSON object, or as the fields of a form, which any program can send that is able to run curl. Options in the address are for both of them.
+	 */
+	private static Map<String, Object> getRequest(String body, Map<String, String> query) {
+		Map<String, Object> request = getOptions(query);
+		if (body.startsWith("{")) {
+			asMap(readJson(body)).forEach((name, value) -> request.put(String.valueOf(name), value));
+		} else {
+			request.putAll(getOptions(parseQuery(body)));
+		}
+		return request;
+	}
+
+	/**
+	 * The fields of a request from values that are plain text, e.g. strict=false&amp;apply=artwork,nfo
+	 */
+	private static Map<String, Object> getOptions(Map<String, String> query) {
+		Map<String, Object> request = new LinkedHashMap<String, Object>(query);
+		for (String name : List.of("strict", "recursive")) {
+			request.computeIfPresent(name, (k, v) -> {
+				if (!v.equals("true") && !v.equals("false")) {
+					throw new IllegalArgumentException(k + ": true or false expected");
+				}
+				return Boolean.valueOf((String) v);
+			});
+		}
+		request.computeIfPresent("apply", (k, v) -> ((String) v).trim().split("[ ,]+"));
+		return request;
 	}
 
 	/**
@@ -462,17 +495,9 @@ public class ApiServer implements Closeable {
 			throw new IllegalArgumentException("No file in the " + event + " event");
 		}
 
-		Map<String, Object> request = new LinkedHashMap<String, Object>(query);
+		Map<String, Object> request = getOptions(query);
 		request.put("files", files.toArray());
 		request.remove("path");
-		if ("false".equals(query.get("strict"))) {
-			request.put("strict", Boolean.FALSE);
-		} else {
-			request.remove("strict");
-		}
-		if (query.containsKey("apply")) {
-			request.put("apply", query.get("apply").split("[ ,]+"));
-		}
 
 		Job job = submit(getArguments(request));
 		response.put("status", job.status);
@@ -510,31 +535,37 @@ public class ApiServer implements Closeable {
 	}
 
 	private static Map<String, String> getQuery(HttpExchange exchange) {
+		String query = exchange.getRequestURI().getRawQuery();
+		return parseQuery(query == null ? "" : query);
+	}
+
+	private static Map<String, String> parseQuery(String text) {
 		Map<String, String> query = new LinkedHashMap<String, String>();
-		String raw = exchange.getRequestURI().getRawQuery();
-		if (raw != null) {
-			for (String pair : raw.split("&")) {
-				int i = pair.indexOf('=');
-				if (i > 0) {
-					query.put(URLDecoder.decode(pair.substring(0, i), UTF_8), URLDecoder.decode(pair.substring(i + 1), UTF_8));
-				}
+		for (String pair : text.split("&")) {
+			int i = pair.indexOf('=');
+			if (i > 0) {
+				query.put(URLDecoder.decode(pair.substring(0, i), UTF_8), URLDecoder.decode(pair.substring(i + 1), UTF_8));
 			}
 		}
 		return query;
 	}
 
-	private static String readBody(HttpExchange exchange) throws IOException {
+	private static String readText(HttpExchange exchange) throws IOException {
 		try (InputStream in = exchange.getRequestBody()) {
 			byte[] bytes = in.readNBytes(MAX_REQUEST_BYTES + 1);
 			if (bytes.length > MAX_REQUEST_BYTES) {
 				throw new IllegalArgumentException("Request too large");
 			}
-			String body = new String(bytes, UTF_8).trim();
-			if (!body.startsWith("{")) {
-				throw new IllegalArgumentException("JSON object expected");
-			}
-			return body;
+			return new String(bytes, UTF_8).trim();
 		}
+	}
+
+	private static String readBody(HttpExchange exchange) throws IOException {
+		String body = readText(exchange);
+		if (!body.startsWith("{")) {
+			throw new IllegalArgumentException("JSON object expected");
+		}
+		return body;
 	}
 
 	private static Map<String, Object> error(String message) {
@@ -588,6 +619,12 @@ public class ApiServer implements Closeable {
 		int code;
 		String error = null;
 		try {
+			// most often a container that has the folder at another path
+			List<File> files = args.getFiles(false);
+			if (files.size() > 0 && files.stream().noneMatch(File::exists)) {
+				throw new CmdlineException("File not found: " + files.get(0));
+			}
+
 			code = new ArgumentProcessor().runCommand(cli, args);
 		} catch (CmdlineException e) {
 			code = ExitCode.FAILURE;
