@@ -69,4 +69,11 @@ public class ExpressionFormatTest {
 		assertThrows(ScriptException.class, () -> new ExpressionFormat("{n.}"));
 	}
 
+	@Test
+	public void listsHaveTheirValues() throws Exception {
+		assertEquals("[WEB-DL, WEB-DL]", format("{('Show.WEB-DL.x265' =~ /(?i)(web-dl|bluray)/)[0]}", "movie"));
+		assertEquals("[[WEB-DL, WEB-DL]]", format("{('Show.WEB-DL.x265' =~ /(?i)(web-dl|bluray)/).findAll()}", "movie"));
+		assertEquals("[Drama, Crime]", format("{['Drama', 'Crime']}", "movie"));
+	}
+
 }

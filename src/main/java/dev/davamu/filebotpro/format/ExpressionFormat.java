@@ -8,6 +8,7 @@ import java.text.FieldPosition;
 import java.text.Format;
 import java.text.ParsePosition;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import javax.script.SimpleScriptContext;
 import org.codehaus.groovy.control.CompilerConfiguration;
 import org.codehaus.groovy.control.MultipleCompilationErrorsException;
 import org.codehaus.groovy.jsr223.GroovyScriptEngineImpl;
+import org.codehaus.groovy.runtime.InvokerHelper;
 
 import dev.davamu.filebotpro.util.LegacyNamespace;
 
@@ -177,6 +179,9 @@ public class ExpressionFormat extends Format {
 	}
 
 	protected CharSequence normalizeExpressionValue(Object value) {
+		if (value instanceof Collection) {
+			return InvokerHelper.toString(value); // some lists of Groovy only have the name of their class otherwise, e.g. (fn =~ /(a)/)[0]
+		}
 		return value == null ? null : value.toString();
 	}
 
