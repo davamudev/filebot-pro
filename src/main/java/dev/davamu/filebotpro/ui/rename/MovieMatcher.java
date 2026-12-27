@@ -399,9 +399,9 @@ class MovieMatcher implements AutoCompleteMatcher {
 		}
 
 		RememberedChoices.Key key = RememberedChoices.Key.movie(movieFile);
-		if (recall && !hasMovieInfo(movieFile)) {
-			Choice choice = RememberedChoices.getInstance().get(service.getIdentifier(), key);
-			Movie movie = choice == null ? null : choice.select(options);
+		Choice choice = recall ? RememberedChoices.getInstance().get(service.getIdentifier(), key) : null;
+		if (choice != null && !hasMovieInfo(movieFile)) {
+			Movie movie = choice.select(options);
 			if (movie != null) {
 				remembered.put(movieFile, choice);
 				return movie;

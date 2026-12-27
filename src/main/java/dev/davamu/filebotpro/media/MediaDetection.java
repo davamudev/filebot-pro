@@ -640,20 +640,9 @@ public class MediaDetection {
 
 		// lookup by id from file path (e.g. tt1234567 or {tmdb-603}) and nfo files
 		if (service != null) {
-			Set<Integer> imdbIds = new LinkedHashSet<Integer>(grepImdbId(movieFile.getPath()));
-			Set<Integer> tmdbIds = new LinkedHashSet<Integer>(grepTmdbId(movieFile.getPath()));
-
-			try {
-				for (File nfo : getInfoFiles(movieFile)) {
-					String text = readTextFile(nfo);
-					if (isMovieInfo(text)) {
-						imdbIds.addAll(grepImdbId(text));
-						tmdbIds.addAll(grepTmdbId(text));
-					}
-				}
-			} catch (Exception e) {
-				debug.warning("Failed to read nfo files: " + e);
-			}
+			Set<Integer> imdbIds = new LinkedHashSet<Integer>();
+			Set<Integer> tmdbIds = new LinkedHashSet<Integer>();
+			grepMovieIds(movieFile, imdbIds, tmdbIds);
 
 			// the tags are only read if nothing else tells which movie it is, because every file has to be opened
 			if (options.isEmpty() && imdbIds.isEmpty() && tmdbIds.isEmpty()) {
@@ -1565,19 +1554,39 @@ public class MediaDetection {
 	}
 
 	/**
-	 * @return true if the file itself tells which movie it is: the match of an earlier rename, or an id in its path or its tags
+	 * @return true if something tells which movie it is: the match of an earlier rename, or an id in the path of the file, in its NFO file or in its tags
 	 */
 	public static boolean hasMovieInfo(File movieFile) {
 		if (movieFile.exists() && xattr.getMetaInfo(movieFile) instanceof Movie) {
 			return true;
 		}
 
-		List<Integer> ids = new ArrayList<Integer>(grepImdbId(movieFile.getPath()));
-		ids.addAll(grepTmdbId(movieFile.getPath()));
+		List<Integer> ids = new ArrayList<Integer>();
+		grepMovieIds(movieFile, ids, ids);
 		if (ids.isEmpty()) {
 			getMovieIds(movieFile, ids, ids);
 		}
 		return ids.size() > 0;
+	}
+
+	/**
+	 * Ids in the path (e.g. tt1234567 or {tmdb-603}) and in the NFO files of the movie
+	 */
+	private static void grepMovieIds(File movieFile, Collection<Integer> imdbIds, Collection<Integer> tmdbIds) {
+		imdbIds.addAll(grepImdbId(movieFile.getPath()));
+		tmdbIds.addAll(grepTmdbId(movieFile.getPath()));
+
+		try {
+			for (File nfo : getInfoFiles(movieFile)) {
+				String text = readTextFile(nfo);
+				if (isMovieInfo(text)) {
+					imdbIds.addAll(grepImdbId(text));
+					tmdbIds.addAll(grepTmdbId(text));
+				}
+			}
+		} catch (Exception e) {
+			debug.warning("Failed to read nfo files: " + e);
+		}
 	}
 
 	private static List<Movie> getMovieIds(Collection<Integer> imdbIds, Collection<Integer> tmdbIds) {

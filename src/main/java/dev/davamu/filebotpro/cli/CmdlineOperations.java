@@ -597,7 +597,8 @@ public class CmdlineOperations implements CmdlineInterface {
 				}
 
 				// what the user has picked for the same name, unless the file tells which movie it is
-				Movie choice = rememberedChoices && options.size() > 1 && !hasMovieInfo(file) ? recall(RememberedChoices.getInstance().get(service.getIdentifier(), RememberedChoices.Key.movie(file)), options) : null;
+				RememberedChoices.Choice remembered = rememberedChoices && options.size() > 1 ? RememberedChoices.getInstance().get(service.getIdentifier(), RememberedChoices.Key.movie(file)) : null;
+				Movie choice = remembered != null && !hasMovieInfo(file) ? recall(remembered, options) : null;
 				if (choice != null) {
 					options = singletonList(choice);
 				}

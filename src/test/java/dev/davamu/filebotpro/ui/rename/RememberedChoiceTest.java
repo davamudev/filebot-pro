@@ -186,6 +186,15 @@ public class RememberedChoiceTest {
 	}
 
 	@Test
+	public void nfoFilesTellTheMovie() throws Exception {
+		File file = file("Zorblax/Zorblax.mkv");
+		choices.put(DATABASE, Key.movie(file), SECOND);
+		assertSame(SECOND, select(movies(), file, true, true));
+		Files.writeString(folder.resolve("Zorblax/movie.nfo"), "https://www.imdb.com/title/tt0087182/");
+		assertNull(select(movies(), file, true, true));
+	}
+
+	@Test
 	public void eachFolderIsAMovieOfItsOwn() throws Exception {
 		Movie dune = new Movie("Zorblax", new String[0], 2021, 0, 1, Locale.ENGLISH), sequel = new Movie("Zorblax Part Two", new String[0], 2024, 0, 2, Locale.ENGLISH);
 		choices.put(DATABASE, Key.movie(file("Zorblax/movie.mkv")), dune);
