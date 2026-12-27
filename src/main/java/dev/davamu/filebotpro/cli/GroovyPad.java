@@ -39,6 +39,8 @@ import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import org.fife.ui.rtextarea.TextMode;
 
+import com.formdev.flatlaf.util.UIScale;
+
 import dev.davamu.filebotpro.ApplicationFolder;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.Settings;
@@ -108,9 +110,17 @@ public class GroovyPad extends JFrame {
 	protected TextEditorPane editor;
 	protected TextEditorPane output;
 
+	/**
+	 * The theme has a font of its own, which does not know the size of the interface
+	 */
+	private static void scaleFont(TextEditorPane pane) {
+		pane.setFont(pane.getFont().deriveFont(UIScale.scale(pane.getFont().getSize2D())));
+	}
+
 	protected RTextScrollPane createEditor(Theme theme) {
 		editor = new TextEditorPane(TextMode.INSERT, false);
 		theme.apply(editor);
+		scaleFont(editor);
 
 		editor.setSyntaxEditingStyle(SyntaxConstants.SYNTAX_STYLE_GROOVY);
 		editor.setAutoscrolls(false);
@@ -145,6 +155,7 @@ public class GroovyPad extends JFrame {
 	protected RTextScrollPane createOutputLog(Theme theme) throws IOException {
 		output = new TextEditorPane(TextMode.INSERT, false);
 		theme.apply(output);
+		scaleFont(output);
 
 		output.setEditable(false);
 		output.setReadOnly(true);
