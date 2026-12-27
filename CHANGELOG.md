@@ -73,6 +73,7 @@ All notable changes to FileBot Pro.
 - Extracting with `--conflict override` never changes other hard links to the file that it replaces.
 - A backup from Windows with an OpenSubtitles or Trakt login no longer keeps the application from starting on Linux and macOS.
 - `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
+- Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
 
 ### Security
 

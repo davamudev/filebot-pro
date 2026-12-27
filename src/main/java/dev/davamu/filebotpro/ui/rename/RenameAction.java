@@ -172,6 +172,8 @@ class RenameAction extends AbstractAction {
 			Map<File, File> renameLog = new LinkedHashMap<File, File>();
 			long startTime = System.currentTimeMillis();
 
+			boolean cancelled = false;
+
 			// Windows: ask the user to wait before logging off or shutting down until all files are renamed
 			boolean nativeShell = useNativeShell() && NativeRenameAction.isSupported(action);
 			try (SessionEndHandler.Block shutdownBlock = SessionEndHandler.block("Renaming files")) {
@@ -186,9 +188,15 @@ class RenameAction extends AbstractAction {
 					ProgressMonitor.runTask(action.getDisplayName(), message, worker).get();
 				}
 			} catch (CancellationException e) {
-				debug.finest(e::toString);
+				// the file that is being copied right now is given up, but any other operation is completed
+				ProgressMonitor.awaitRunningTasks(60_000);
+				cancelled = true;
 			} catch (Throwable e) {
 				log.log(Level.SEVERE, e, cause(getRootCause(e)));
+			}
+
+			if (cancelled) {
+				log.warning(String.format("Cancelled: %d of %d %s renamed. The others are still in the list.", renameLog.size(), renameMap.size(), renameMap.size() == 1 ? "file" : "files"));
 			}
 
 			// abort if nothing happened
@@ -196,7 +204,9 @@ class RenameAction extends AbstractAction {
 				return;
 			}
 
-			log.info(String.format("%d files renamed.", renameLog.size()));
+			if (!cancelled) {
+				log.info(String.format("%d files renamed.", renameLog.size()));
+			}
 
 			// remember the batch for undo
 			Map<File, File> batch = new LinkedHashMap<File, File>();
@@ -217,7 +227,7 @@ class RenameAction extends AbstractAction {
 
 			// history, xattr and folder cleanup may take a while (e.g. many files on a network share)
 			Map<File, File> mapping = renameMap;
-			ProgressWorker<Void> postProcess = (message, progress, cancelled) -> {
+			ProgressWorker<Void> postProcess = (message, progress, stop) -> {
 				message.accept("Saving rename history");
 				if (nativeShell) {
 					// the Windows shell renames all files in one call, the standard worker has added each file to the history already
@@ -229,10 +239,10 @@ class RenameAction extends AbstractAction {
 				renameLog.forEach((from, to) -> xattr.invalidate(from, resolve(from, to)));
 
 				// store xattr
-				storeMetaInfo(mapping, matches, message, progress, cancelled);
+				storeMetaInfo(mapping, matches, message, progress, stop);
 
 				// delete empty folders
-				if (action == StandardRenameAction.MOVE && !cancelled.get()) {
+				if (action == StandardRenameAction.MOVE && !stop.get()) {
 					message.accept("Deleting empty folders");
 					progress.accept(0L, 0L);
 					deleteEmptyFolders(renameLog);
@@ -242,6 +252,9 @@ class RenameAction extends AbstractAction {
 
 			try {
 				ProgressMonitor.runTask(action.getDisplayName(), "Saving history and metadata", postProcess).get();
+				if (cancelled) {
+					return;
+				}
 
 				// artwork, NFO files, ... (need the metadata that has just been stored)
 				applyPostProcessFeatures(renameLog);

@@ -43,6 +43,9 @@ El botón del engranaje de al lado guarda las **Opciones de renombrado**:
 - **Acción**: Renombrar (mover), Copiar, Mover y dejar enlace, Enlace simbólico, Enlace duro, Clonar (solo macOS y Linux) o
   Probar.
   - *Copiar* hace una copia completa de cada archivo.
+  - **Cancelar** para al momento, también a mitad de un archivo grande: ese archivo se queda donde estaba y no queda nada
+    a medias. Los que ya están hechos siguen renombrados y se pueden deshacer. Al mover a otra unidad, el original solo se
+    borra cuando la copia está completa.
   - *Clonar* usa copy-on-write cuando el sistema de archivos lo admite (APFS, Btrfs o XFS), así que es inmediato y no
     ocupa espacio extra. En los demás casos es una copia normal.
   - *Probar* no cambia nada: el botón lista cada archivo con la ruta completa que tendría, tras las mismas

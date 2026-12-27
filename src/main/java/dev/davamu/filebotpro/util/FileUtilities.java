@@ -22,6 +22,7 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileSystemException;
 import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
@@ -75,34 +76,24 @@ public final class FileUtilities {
 
 		if (source.isDirectory()) {
 			// move folder
-			FileUtils.moveDirectory(source, destination);
+			if (destination.exists()) {
+				throw new FileAlreadyExistsException(destination.getPath());
+			}
+			try {
+				Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				FileTransfer.moveFolder(source, destination); // different drive => copy and delete
+			}
 			return destination;
 		}
 
 		// on Windows, use ATOMIC_MOVE which allows us to rename files even if only lower/upper-case changes (without ATOMIC_MOVE the operation would be ignored)
-		// but ATOMIC_MOVE can only work for files on the same drive, if that is not the case there is no point trying move with ATOMIC_MOVE
-		if (source.equals(destination)) {
-			try {
-				return Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE).toFile();
-			} catch (AtomicMoveNotSupportedException e) {
-				debug.warning(e::toString);
-			}
+		try {
+			return Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE).toFile();
+		} catch (AtomicMoveNotSupportedException e) {
+			FileTransfer.move(source.toPath(), destination.toPath()); // different drive => copy and delete
+			return destination;
 		}
-
-		// e.g. different Btrfs subvolumes on the same file system: clone and delete instead of copy and delete
-		if (CopyOnWrite.isSupported() && !CopyOnWrite.isSameDevice(source.toPath(), destination.toPath().getParent())) {
-			try {
-				CopyOnWrite.cloneFile(source.toPath(), destination.toPath());
-				Files.setLastModifiedTime(destination.toPath(), Files.getLastModifiedTime(source.toPath())); // same as a regular move
-				Files.delete(source.toPath());
-				return destination;
-			} catch (FileSystemException e) {
-				debug.finest(e::toString); // different file systems => copy and delete
-			}
-		}
-
-		// Linux and Mac OS X
-		return Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING).toFile();
 	}
 
 	public static File copyAs(File source, File destination) throws IOException {
@@ -111,12 +102,13 @@ public final class FileUtilities {
 
 		if (source.isDirectory()) {
 			// copy folder
-			FileUtils.copyDirectory(source, destination);
+			FileTransfer.copyFolder(source, destination);
 			return destination;
 		}
 
 		// copy file
-		return Files.copy(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING).toFile();
+		FileTransfer.copy(source.toPath(), destination.toPath());
+		return destination;
 	}
 
 	public static File resolve(File source, File destination) {
@@ -157,7 +149,8 @@ public final class FileUtilities {
 
 	public static File createHardLinkStructure(File link, File target) throws IOException {
 		try {
-			return createHardLinks(link, target);
+			FileTransfer.createFolder(link, () -> createHardLinks(link, target));
+			return link;
 		} catch (FileSystemException e) {
 			// hardlinks only work within the same file system, so tell the user rather than showing a cryptic error code
 			if (!CopyOnWrite.isSameDevice(target.toPath(), link.toPath().getParent())) {
