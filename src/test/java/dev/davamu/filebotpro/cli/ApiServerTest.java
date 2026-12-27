@@ -26,6 +26,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.sun.net.httpserver.HttpServer;
+
 import dev.davamu.filebotpro.ui.rename.Preset;
 
 /**
@@ -235,7 +237,7 @@ public class ApiServerTest {
 
 		AllowedFolders folders = new AllowedFolders(List.of(allowed));
 		for (String format : List.of(new File(elsewhere, "{fn}").getPath(), "../elsewhere/{fn}", "New/../{fn}")) {
-			Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), "--db", "file", "--format", format), folders)));
+			Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), "--db", "file", "--format", format), folders, Map.of())));
 			assertNotEquals(0, getInteger(result, "exitCode"), format);
 			assertTrue(getString(result, "error").contains("is not in a folder that this server works in"), getString(result, "error"));
 		}
@@ -244,13 +246,47 @@ public class ApiServerTest {
 
 		// a file that is not in the folders
 		File other = Files.writeString(elsewhere.toPath().resolve("Other.mkv"), "x").toFile();
-		Map<?, ?> refused = asMap(readJson(ApiServer.runArguments(List.of("-rename", other.getPath(), "--db", "file", "--format", new File(allowed, "{fn}").getPath()), folders)));
+		Map<?, ?> refused = asMap(readJson(ApiServer.runArguments(List.of("-rename", other.getPath(), "--db", "file", "--format", new File(allowed, "{fn}").getPath()), folders, Map.of())));
 		assertNotEquals(0, getInteger(refused, "exitCode"));
 		assertTrue(other.exists());
 
-		Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), "--db", "file", "--format", "Movies/{fn}"), folders)));
+		Map<?, ?> result = asMap(readJson(ApiServer.runArguments(List.of("-rename", file.getPath(), "--db", "file", "--format", "Movies/{fn}"), folders, Map.of())));
 		assertEquals(0, getInteger(result, "exitCode"));
 		assertTrue(new File(allowed, "Movies/Movie.mkv").exists());
+	}
+
+	@Test
+	public void servicesOfTheServerAreForItsJobs() throws Exception {
+		List<String> requests = new CopyOnWriteArrayList<String>();
+		HttpServer service = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		service.createContext("/", exchange -> {
+			requests.add(exchange.getRequestURI() + " " + new String(exchange.getRequestBody().readAllBytes(), UTF_8));
+			exchange.sendResponseHeaders(200, -1);
+			exchange.close();
+		});
+		service.start();
+
+		try {
+			String address = "http://127.0.0.1:" + service.getAddress().getPort();
+			Files.createDirectories(folder.resolve("in"));
+			Files.writeString(folder.resolve("in/Movie.mkv"), "x");
+			Files.writeString(folder.resolve("in/taken.mkv"), "y");
+
+			stop();
+			server = new ApiServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), TOKEN, new AllowedFolders(List.of(folder.toFile())), false, arguments -> ApiServer.runArguments(arguments, new AllowedFolders(List.of(folder.toFile())), Map.of("ntfy", address + "/SECRET", "notifyOn", "failure")));
+			server.start();
+
+			// nobody can read the address of the service from the job
+			Map<?, ?> job = awaitJob(getString(asMap(readJson(post("/api/v1/jobs", "{\"path\":" + json(video) + ",\"db\":\"file\",\"format\":\"taken\",\"apply\":[\"notify\"]}").body())), "id"));
+			assertEquals(List.of("/SECRET 1 file not renamed\nMovie.mkv: destination already exists"), requests);
+			assertFalse(get("/api/v1/jobs/" + job.get("id")).body().contains("SECRET"));
+
+			// a job that names its own
+			awaitJob(getString(asMap(readJson(post("/api/v1/jobs", "{\"path\":" + json(video) + ",\"db\":\"file\",\"format\":\"new\",\"apply\":[\"notify\"],\"def\":{\"ntfy\":\"" + address + "/other\",\"notifyOn\":\"success\"}}").body())), "id"));
+			assertEquals("/other 1 file processed\nnew.mkv", requests.get(1));
+		} finally {
+			service.stop(0);
+		}
 	}
 
 	@Test

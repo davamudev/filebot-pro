@@ -308,6 +308,7 @@ filebot-pro -serve --def port=8642 allow=/downloads,/media
 | `port` | Port to listen on (default `8642`) |
 | `bind` | Address to listen on. The default `127.0.0.1` only takes requests from this computer; `0.0.0.0` takes them from the network (needed in a container) |
 | `allow` | Folders that jobs may work in, separated by commas. Paths outside of them are refused, also as the new path of a file or through a symbolic link: list the folders that your links lead to as well. Leave it out to allow any path |
+| `plex`, `ntfy`, `notifyOn`, … | The [servers and services](#media-servers-and-notifications) of the jobs that ask for `refresh` or `notify` and do not name their own. They are never part of an answer |
 | `expressions` | `y` lets jobs use any [expression](/formats/syntax/), see [below](#expressions-in-jobs) |
 | `token` | The token that every request must send, at least 16 characters. Without it, the `FILEBOT_PRO_API_TOKEN` environment variable is used, or else a token is created once and kept in `api-token.txt` in the [user data folder](/reference/configuration/#user-data) |
 

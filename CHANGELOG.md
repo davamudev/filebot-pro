@@ -31,6 +31,7 @@ All notable changes to FileBot Pro.
 - Matches of a remembered choice have a clock, and **Forget Remembered Choice** in their menu.
 - `--def rememberedChoices=y` uses your choices on the command line, and a setting does so in watch folders.
 - `--def notifyOn=failure` or `always` tells about the files that have not been renamed and why, also in `fn:amc`, `fn:watcher` and the REST API.
+- Jobs of the REST API use the media servers and notification services that the server is started with.
 
 ### Changed
 

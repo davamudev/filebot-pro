@@ -572,9 +572,16 @@ public class ApiServer implements Closeable {
 
 	/**
 	 * Run the arguments like the command line does, and report like -json
+	 *
+	 * @param services
+	 *            servers and services for --apply refresh and --apply notify that the server has been started with, for the jobs that do not name their own
 	 */
-	static String runArguments(List<String> arguments, AllowedFolders folders) throws Exception {
+	static String runArguments(List<String> arguments, AllowedFolders folders, Map<String, String> services) throws Exception {
 		ArgumentBean args = new ArgumentBean(arguments.toArray(new String[0]));
+
+		// not as arguments, because anyone who can ask for a job sees its arguments
+		services.forEach(args.defines::putIfAbsent);
+
 		CmdlineOperations cli = new CmdlineOperations();
 		cli.setAllowedFolders(folders);
 
@@ -676,9 +683,17 @@ public class ApiServer implements Closeable {
 			System.setProperty("useRememberedChoices", String.valueOf(defines.get("rememberedChoices").matches("(?i)y|yes|true|1")));
 		}
 
+		Map<String, String> services = new LinkedHashMap<String, String>(defines);
+		services.keySet().removeIf(it -> !LibraryRefresh.SERVERS.contains(it) && !Notifier.SERVICES.contains(it) && !it.equals(Notifier.NOTIFY_ON));
+		try {
+			Notifier.When.of(services);
+		} catch (IllegalArgumentException e) {
+			throw new CmdlineException("Invalid usage: " + e.getMessage());
+		}
+
 		log.addHandler(new JobLogHandler());
 
-		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), folders, expressions, arguments -> runArguments(arguments, folders));
+		ApiServer server = new ApiServer(new InetSocketAddress(bind, port), getToken(defines), folders, expressions, arguments -> runArguments(arguments, folders, services));
 		server.start();
 
 		log.info(String.format("Listening on http://%s:%d/api/v1 (every request needs the token)", bind.getHostAddress(), server.getPort()));
