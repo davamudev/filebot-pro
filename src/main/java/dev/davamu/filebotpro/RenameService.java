@@ -43,7 +43,7 @@ public final class RenameService {
 		try {
 			return action.rename(source, destination);
 		} catch (FileSystemException e) {
-			String reason = getReason(e, source, destination);
+			String reason = getReason(action, e, source, destination);
 			if (reason != null) {
 				throw new RenameFailure(reason, e);
 			}
@@ -61,16 +61,22 @@ public final class RenameService {
 		}
 	}
 
-	private static String getReason(FileSystemException error, File source, File destination) {
+	private static String getReason(RenameAction action, FileSystemException error, File source, File to) {
 		if (error instanceof AccessDeniedException) {
-			File folder = resolve(source, destination).getAbsoluteFile().getParentFile();
-			return CopyPlan.isWritable(folder) ? String.format("No permission to rename this file: %s", source) : String.format("No permission to write to this folder: %s", folder);
+			File destination = resolve(source, to).getAbsoluteFile();
+			if (destination.isDirectory() && !isSameEntry(source, destination)) {
+				return String.format("There is a folder with this name: %s", destination);
+			}
+			if (!CopyPlan.isWritable(destination.getParentFile())) {
+				return String.format("No permission to write to this folder: %s", destination.getParentFile());
+			}
+			// Windows does not tell one from the other
+			return String.format(source.isDirectory() ? "No permission to rename this folder, or one of its files is in use: %s" : "No permission to rename this file: %s", source);
 		}
 
-		// the system says so in its own language, but the free space speaks for itself
+		// the system says so in its own language, but the free space speaks for itself if the file had to be copied
 		if (error.getClass() == FileSystemException.class) {
-			CopyPlan.Shortage shortage = CopyPlan.getShortage(source, destination);
-			return shortage == null ? null : shortage.toString();
+			return new CopyPlan(action, singletonMap(source, to)).getShortages().stream().findFirst().map(CopyPlan.Shortage::toString).orElse(null);
 		}
 		return null;
 	}

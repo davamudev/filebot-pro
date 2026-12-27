@@ -99,11 +99,19 @@ public class CopyPlan {
 		case MOVE:
 		case KEEPLINK:
 		case CLONE:
+			return !CopyOnWrite.isSameDevice(source.toPath(), folder.toPath()) && !isShared(getStore(source), getStore(folder));
 		case DUPLICATE:
 			return !CopyOnWrite.isSameDevice(source.toPath(), folder.toPath());
 		default:
 			return false;
 		}
+	}
+
+	/**
+	 * Btrfs subvolumes, e.g. the shared folders of a Synology NAS, are devices of their own. A file that is moved from one to another keeps its data where it is.
+	 */
+	static boolean isShared(FileStore a, FileStore b) {
+		return a != null && b != null && a.type().equals("btrfs") && b.type().equals("btrfs") && a.name().equals(b.name());
 	}
 
 	/**
@@ -143,22 +151,6 @@ public class CopyPlan {
 		// all drives have the same root elsewhere
 		File root = folder.toPath().getRoot() == null ? null : folder.toPath().getRoot().toFile();
 		return Platform.isWindows() && root != null ? root : folder;
-	}
-
-	/**
-	 * @return what keeps the file from being copied if its drive is full, or null
-	 */
-	static Shortage getShortage(File source, File destination) {
-		File folder = getExistingFolder(resolve(source, destination).getAbsoluteFile().getParentFile());
-		FileStore store = folder == null || !source.isFile() ? null : getStore(folder);
-		try {
-			if (store != null && store.getUsableSpace() < source.length()) {
-				return new Shortage(getRoot(folder), source.length(), store.getUsableSpace());
-			}
-		} catch (IOException e) {
-			debug.fine(e::toString);
-		}
-		return null;
 	}
 
 	/**

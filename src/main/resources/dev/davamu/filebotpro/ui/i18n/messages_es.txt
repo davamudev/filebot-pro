@@ -957,6 +957,12 @@ Continuar de todos modos
 No permission to rename this file: %s
 No tienes permiso para renombrar este archivo: %s
 
+No permission to rename this folder, or one of its files is in use: %s
+No tienes permiso para renombrar esta carpeta, o uno de sus archivos está en uso: %s
+
+There is a folder with this name: %s
+Hay una carpeta con ese nombre: %s
+
 No permission to write to this folder: %s
 No tienes permiso para escribir en esta carpeta: %s
 

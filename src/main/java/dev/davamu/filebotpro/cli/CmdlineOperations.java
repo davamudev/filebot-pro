@@ -1047,10 +1047,10 @@ public class CmdlineOperations implements CmdlineInterface {
 		// Windows: ask the user to wait before logging off or shutting down until all files are renamed
 		SessionEndHandler.Block shutdownBlock = SessionEndHandler.block("Renaming files");
 
-		// files that are skipped because they are there already take no space
+		// files that are there already are skipped, unless they are replaced or get a number for sure
 		if (renameAction != StandardRenameAction.TEST) {
 			Map<File, File> copies = new LinkedHashMap<File, File>(renameMap);
-			copies.entrySet().removeIf(it -> conflictAction == ConflictAction.SKIP && resolve(it.getKey(), it.getValue()).exists());
+			copies.entrySet().removeIf(it -> conflictAction != ConflictAction.OVERRIDE && conflictAction != ConflictAction.INDEX && resolve(it.getKey(), it.getValue()).exists());
 			new CopyPlan(renameAction, copies).getShortages().forEach(it -> log.warning(it.toString()));
 		}
 

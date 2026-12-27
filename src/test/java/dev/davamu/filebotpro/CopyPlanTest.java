@@ -1,13 +1,20 @@
 package dev.davamu.filebotpro;
 
+import static java.nio.file.StandardOpenOption.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.*;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.FileStore;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileAttributeView;
+import java.nio.file.attribute.FileStoreAttributeView;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +87,95 @@ public class CopyPlanTest {
 	public void noPermission() throws Exception {
 		File file = Files.writeString(folder.resolve("a.mkv"), "x").toFile();
 		assertEquals("No permission to rename this file: " + file, rename(new AccessDeniedException(file.getPath())).getMessage());
+	}
+
+	@Test
+	public void foldersWithFilesInUse() throws Exception {
+		File disc = Files.createDirectory(folder.resolve("a.mkv")).toFile();
+		assertEquals("No permission to rename this folder, or one of its files is in use: " + disc, rename(new AccessDeniedException(disc.getPath())).getMessage());
+
+		File taken = Files.createDirectories(folder.resolve("Movies/A.mkv")).toFile();
+		assertEquals("There is a folder with this name: " + taken, rename(new AccessDeniedException(taken.getPath())).getMessage());
+	}
+
+	@Test
+	public void fullDrivesAreNoReasonIfNothingIsCopied() throws Exception {
+		// 8 TB on paper
+		File file = folder.resolve("a.mkv").toFile();
+		try (SeekableByteChannel out = Files.newByteChannel(file.toPath(), CREATE_NEW, WRITE, SPARSE)) {
+			out.position((1L << 43) - 1);
+			out.write(ByteBuffer.wrap(new byte[1]));
+		} catch (IOException e) {
+			assumeTrue(false, "no sparse files: " + e);
+		}
+		assumeFalse(Platform.isMac(), "copies share their data");
+		assertEquals(1, new CopyPlan(StandardRenameAction.COPY, Map.of(file, new File("A.mkv"))).getShortages().size());
+		for (StandardRenameAction action : List.of(StandardRenameAction.MOVE, StandardRenameAction.SYMLINK, StandardRenameAction.HARDLINK)) {
+			assertEquals(List.of(), new CopyPlan(action, Map.of(file, new File("A.mkv"))).getShortages(), action.toString());
+		}
+	}
+
+	private static FileStore store(String name, String type) {
+		return new FileStore() {
+
+			@Override
+			public String name() {
+				return name;
+			}
+
+			@Override
+			public String type() {
+				return type;
+			}
+
+			@Override
+			public boolean isReadOnly() {
+				return false;
+			}
+
+			@Override
+			public long getTotalSpace() {
+				return 0;
+			}
+
+			@Override
+			public long getUsableSpace() {
+				return 0;
+			}
+
+			@Override
+			public long getUnallocatedSpace() {
+				return 0;
+			}
+
+			@Override
+			public boolean supportsFileAttributeView(Class<? extends FileAttributeView> type) {
+				return false;
+			}
+
+			@Override
+			public boolean supportsFileAttributeView(String name) {
+				return false;
+			}
+
+			@Override
+			public <V extends FileStoreAttributeView> V getFileStoreAttributeView(Class<V> type) {
+				return null;
+			}
+
+			@Override
+			public Object getAttribute(String attribute) {
+				return null;
+			}
+		};
+	}
+
+	@Test
+	public void subvolumesOfTheSameDrive() {
+		assertTrue(CopyPlan.isShared(store("/dev/vg1/volume_1", "btrfs"), store("/dev/vg1/volume_1", "btrfs")));
+		assertFalse(CopyPlan.isShared(store("/dev/vg1/volume_1", "btrfs"), store("/dev/vg2/volume_2", "btrfs")));
+		assertFalse(CopyPlan.isShared(store("/dev/sda1", "ext4"), store("/dev/sda1", "ext4")));
+		assertFalse(CopyPlan.isShared(null, null));
 	}
 
 	@Test

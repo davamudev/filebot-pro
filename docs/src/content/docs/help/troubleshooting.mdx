@@ -57,6 +57,7 @@ omdb = your-key
 | --- | --- |
 | *… API key is missing* | The source needs your own key: add it to `api-keys.properties` as the message says. See [API keys](/reference/configuration/#api-keys). |
 | *… rejected the request (HTTP 401)* | The key is wrong or expired. Check it on the website of the service. |
+| *No permission to rename this folder, or one of its files is in use* | Another program has a file of the folder open, e.g. a player with a Blu-ray folder: close it and try again. If there is none, see the next row. |
 | *No permission to rename this file*, *No permission to write to this folder* | Your user is not allowed to change the file or its folder. This is common on drives that come from another computer: give your user the **Modify** permission (Windows: **Properties** › **Security**), or become the owner (`chown` on Linux, `PUID` and `PGID` in Docker). If the permissions are right, look for a block of **Controlled folder access** in Windows Security. |
 | *Not enough space on …* | The drive has no room for the files that are copied to it. Free some space, or choose *Hardlink* if both folders are on the same drive. |
 | *Unable to load … native library mediainfo* | MediaInfo is not installed. See [native tools](/reference/configuration/#native-tools). |
