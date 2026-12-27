@@ -2753,3 +2753,138 @@ Client ID de una aplicación en trakt.tv › Settings › Your API apps
 
 Add the movies and episodes to your collection at Trakt (sign in under Preferences first)
 Añade las películas y los episodios a tu colección de Trakt (inicia antes sesión en Preferencias)
+
+After Renaming
+Después de renombrar
+
+For the actions under Rename Options › After renaming. Presets and watched folders use them as well, and so does --apply on the command line. They apply at once.
+Para las acciones de Opciones de renombrado › Después de renombrar. También los usan los presets, las carpetas vigiladas y --apply en la línea de comandos. Se aplican al momento.
+
+As in the file
+Como en el archivo
+
+Media servers
+Servidores multimedia
+
+Media Servers
+Servidores multimedia
+
+The Media Servers action tells them to look for the new files.
+La acción Servidores multimedia les dice que busquen los archivos nuevos.
+
+Address, e.g. 192.168.1.2
+Dirección, p. ej. 192.168.1.2
+
+API key
+Clave de API
+
+user:password, if it asks
+usuario:contraseña, si la pide
+
+User name and password
+Usuario y contraseña
+
+%s: User name and password
+%s: usuario y contraseña
+
+%s: API key
+%s: clave de API
+
+Test %s
+Probar %s
+
+Connected
+Conectado
+
+Sent
+Enviado
+
+Please wait…
+Espera un momento…
+
+Enter the address first
+Escribe primero la dirección
+
+it cannot be reached
+no responde
+
+%s: it cannot be reached
+%s: no responde
+
+this is not an address
+no es una dirección
+
+%s: this is not an address
+%s: no es una dirección
+
+the token or password is not accepted
+no acepta el token o la contraseña
+
+%s: the token or password is not accepted
+%s: no acepta el token o la contraseña
+
+%s: a value like %s is needed
+%s: hace falta un valor como %s
+
+%s is not a language
+%s no es un idioma
+
+Messages
+Mensajes
+
+Message
+Mensaje
+
+The Message action sends the new names to every service that is filled in.
+La acción Mensaje envía los nombres nuevos a todos los servicios que rellenes.
+
+Send a message:
+Enviar un mensaje:
+
+Send Test Message
+Enviar mensaje de prueba
+
+Fill in a service first
+Rellena primero algún servicio
+
+Default tracks of mkv files
+Pistas por defecto de los mkv
+
+The Tracks action sets what plays at first. The languages in order of preference, e.g. spa, eng. For no subtitles at all, enter none.
+La acción Pistas elige lo que se oye y se lee al abrir el archivo. Escribe los idiomas por orden de preferencia, p. ej. spa, eng. Para no mostrar subtítulos, escribe none.
+
+Tracks
+Pistas
+
+Set the default audio and subtitle track of mkv files by language (Preferences › After Renaming)
+Elige por idioma el audio y los subtítulos por defecto de los mkv (Preferencias › Después de renombrar)
+
+Take the trailers and other extras of a movie along to its new folder
+Lleva los tráilers y demás extras de una película a su carpeta nueva
+
+Tell Plex, Jellyfin, Emby or Kodi to look for the new files (Preferences › After Renaming)
+Avisa a Plex, Jellyfin, Emby o Kodi para que busquen los archivos nuevos (Preferencias › Después de renombrar)
+
+Send the new names to ntfy, Discord, Telegram and others (Preferences › After Renaming)
+Envía los nombres nuevos a ntfy, Discord, Telegram y otros (Preferencias › Después de renombrar)
+
+Moving extras
+Moviendo los extras
+
+Preferences saved.
+Preferencias guardadas.
+
+[refresh] Failed to refresh %s: %s
+[refresh] No se ha podido avisar a %s: %s
+
+[refresh] No media server: add it in the preferences of the application, or use --def plex=host:token, kodi=host, emby=host:apikey or jellyfin=host:apikey
+[refresh] No hay ningún servidor multimedia: añádelo en las preferencias de la aplicación, o usa --def plex=host:token, kodi=host, emby=host:apikey o jellyfin=host:apikey
+
+[notify] Failed to send to %s: %s
+[notify] No se ha podido enviar a %s: %s
+
+[notify] No service: add it in the preferences of the application, or use --def ntfy=URL, gotify=URL, discord=URL, telegram=BOT_TOKEN:CHAT_ID, pushover=USER_KEY:API_TOKEN or webhook=URL
+[notify] No hay ningún servicio: añádelo en las preferencias de la aplicación, o usa --def ntfy=URL, gotify=URL, discord=URL, telegram=BOT_TOKEN:CHAT_ID, pushover=USER_KEY:API_TOKEN o webhook=URL
+
+Please add your media servers and notification services again, because they were saved on another computer
+Añade otra vez tus servidores multimedia y tus servicios de mensajes, porque se guardaron en otro equipo

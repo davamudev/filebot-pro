@@ -10,9 +10,9 @@ the feature that needs it.
 ## What stays on your computer
 
 Settings, the rename history, the movies and series you have picked for a name, logs and caches are stored in the
-[user data folder](/reference/configuration/#user-data). Presets, choices such as the theme, and the passwords and
-sessions of OpenSubtitles and Trakt are stored in the preferences of your user account. On Windows, the passwords and
-sessions are encrypted with your Windows account. **Preferences › Advanced › Save
+[user data folder](/reference/configuration/#user-data). Presets, choices such as the theme, the passwords and
+sessions of OpenSubtitles and Trakt, and your media servers and notification services are stored in the preferences of your
+user account. On Windows, all of these passwords, sessions and addresses are encrypted with your Windows account. **Preferences › Advanced › Save
 diagnostic report…** writes a zip file on your computer and sends nothing. You decide whether to share it.
 
 ## What is sent, and to whom
@@ -26,7 +26,7 @@ diagnostic report…** writes a zip file on your computer and sends nothing. You
 | Photo locations | Google Geocoding, only with your own key | The GPS position stored in the photo |
 | [File name assistant](/reference/configuration/#file-name-assistant), off by default | The provider you choose (Anthropic, an OpenAI compatible service, or a server on your computer), only with your own account | The names of files that are not recognized and of their folder |
 | Trakt collection | Trakt | The ids, titles, seasons and episode numbers of what you rename, only when you sign in and ask for it |
-| `--apply refresh` and `--apply notify` | The servers and services you configure | The names of the renamed files, and with `notifyOn` those of the files that are not renamed and why |
+| Media servers and messages (`--apply refresh` and `--apply notify`), only if you ask for them | The servers and services you configure | The names of the renamed files, and with `notifyOn` those of the files that are not renamed and why |
 | Update check | GitHub | A request for the latest version number |
 | Detection data updates | GitHub | A request for the latest indexes, about once a week |
 

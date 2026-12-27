@@ -391,7 +391,7 @@ public final class WebServices {
 	private static final String PASSWORD_PREFIX = "b64:";
 	private static final String PASSWORD_PREFIX_DPAPI = "dpapi:";
 
-	private static String encodePassword(String password) {
+	static String encodePassword(String password) {
 		byte[] bytes = password.getBytes(UTF_8);
 		if (com.sun.jna.Platform.isWindows()) {
 			try {
@@ -403,7 +403,7 @@ public final class WebServices {
 		return PASSWORD_PREFIX + Base64.getEncoder().encodeToString(bytes);
 	}
 
-	private static String decodePassword(String value) {
+	static String decodePassword(String value) {
 		if (value.startsWith(PASSWORD_PREFIX_DPAPI)) {
 			byte[] data = Base64.getDecoder().decode(value.substring(PASSWORD_PREFIX_DPAPI.length()));
 			return new String(com.sun.jna.platform.win32.Crypt32Util.cryptUnprotectData(data), UTF_8);

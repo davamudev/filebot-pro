@@ -40,6 +40,9 @@ All notable changes to FileBot Pro.
 - The REST API also takes a job as a simple form, so that qBittorrent, Transmission and SABnzbd can start it with `curl`.
 - Windows: `scoop install` and `scoop update` with the manifest of each release.
 - Unraid: a template sets up the Docker image by filling in fields.
+- **After renaming** tells Plex, Jellyfin, Emby or Kodi about the new files, and sends the names to ntfy, Discord, Telegram and others.
+- **After renaming** also sets the default tracks of mkv files, and takes trailers and other extras along.
+- **Preferences** › **After Renaming** holds the servers, services and languages, also for `--apply` without `--def`.
 - Undo also removes the artwork, NFO files, subtitles and folders that were added for the files, also with `-revert`.
 - `-json` tells what `-revert` has done.
 - The REST API can undo any of its jobs.

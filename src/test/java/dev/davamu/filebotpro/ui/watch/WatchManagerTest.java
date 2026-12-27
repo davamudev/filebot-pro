@@ -312,6 +312,25 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void extrasGoAlongWithTheirMovie() throws Exception {
+		Preset preset = new Preset("Movies", folder.toFile(), new ExpressionFilter("!fn.endsWith('-trailer')"), new ExpressionFormat("Library/{n}/{n}"), LocalDatasource.XATTR, null, null, null, StandardRenameAction.MOVE).withAutomation(ConflictAction.SKIP, Set.of(Feature.extras), List.of());
+		presets.put("Movies", preset);
+		WatchManager m = manager(WatchManager::rename);
+		m.setWatched("Movies", true);
+
+		Files.writeString(folder.resolve("movie-trailer.mkv"), "trailer");
+		File file = Files.writeString(folder.resolve("movie.mkv"), "video").toFile();
+		XattrMetaInfo.xattr.setMetaInfo(file, new Movie("Avatar", new String[0], 2009, 499549, 19995, null), file.getName());
+		WatchJob job = awaitJob(1);
+		assertEquals("1 file done", job.getResult(), job.getLog());
+		assertEquals(Set.of("Avatar.mkv", "Avatar-trailer.mkv"), Set.of(folder.resolve("Library/Avatar").toFile().list()));
+
+		// the trailer is a new file in a folder that is watched
+		Thread.sleep(1200);
+		assertEquals(1, m.getJobs().size());
+	}
+
+	@Test
 	public void filesOfAJobThatIsStillRunningAreNotProcessedAgain() throws Exception {
 		preset("Videos", folder.toFile(), null, "{fn}");
 		WatchManager m = manager((p, files, strict) -> {

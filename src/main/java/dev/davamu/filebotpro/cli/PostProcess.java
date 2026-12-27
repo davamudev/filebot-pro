@@ -57,6 +57,7 @@ import dev.davamu.filebotpro.CreatedFiles;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RenameAction;
 import dev.davamu.filebotpro.RenameService;
+import dev.davamu.filebotpro.StoredServices;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.EmbeddedTags;
@@ -335,6 +336,8 @@ public class PostProcess {
 			selections.put(feature, feature == Feature.srt ? getSubtitleFiles(existing) : feature.needsMetadata() ? withMetadata : existing);
 		}
 
+		Map<String, String> trackLanguages = steps.contains(Feature.tracks) ? StoredServices.complete(options.getDefines(), MatroskaTracks.LANGUAGES) : Map.of();
+
 		long total = selections.values().stream().mapToLong(List::size).sum() + (long) existing.size() * options.getActions().size();
 		long done = 0;
 
@@ -429,7 +432,7 @@ public class PostProcess {
 					convertSubtitles(file);
 					break;
 				case tracks:
-					setDefaultTracks(file, options.getDefines());
+					setDefaultTracks(file, trackLanguages);
 					break;
 				case finder:
 					writeFinderTags(file);
@@ -470,13 +473,13 @@ public class PostProcess {
 		progress.accept(total, total);
 	}
 
-	private static void setDefaultTracks(File file, Map<String, String> defines) {
+	private static void setDefaultTracks(File file, Map<String, String> languages) {
 		if (!EmbeddedTags.isMatroska(file)) {
 			return;
 		}
 
-		List<String> audio = LibraryRefresh.values(defines, MatroskaTracks.AUDIO_LANGUAGE);
-		List<String> subtitles = LibraryRefresh.values(defines, MatroskaTracks.SUBTITLE_LANGUAGE);
+		List<String> audio = LibraryRefresh.values(languages, MatroskaTracks.AUDIO_LANGUAGE);
+		List<String> subtitles = LibraryRefresh.values(languages, MatroskaTracks.SUBTITLE_LANGUAGE);
 
 		try {
 			if (MatroskaTracks.apply(file, audio, subtitles)) {

@@ -23,6 +23,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import dev.davamu.filebotpro.StoredServices;
 import dev.davamu.filebotpro.web.WebRequest;
 import groovy.json.JsonOutput;
 
@@ -74,8 +75,8 @@ public final class LibraryRefresh {
 			String port = m.group(4);
 			String key = m.group(5) == null || m.group(5).isEmpty() ? null : m.group(5);
 
-			// host:token is a token and not a port, unless the server needs no token
-			if (token && key == null && port != null) {
+			// host:token is a token and not a port, unless the server needs no token (host:port: with nothing after it)
+			if (token && m.group(5) == null && port != null) {
 				key = port;
 				port = null;
 			}
@@ -107,18 +108,20 @@ public final class LibraryRefresh {
 	public static int refresh(Map<String, String> defines, Collection<File> files, String title, String message) {
 		int count = 0;
 
+		Map<String, String> servers = StoredServices.complete(defines, SERVERS);
 		for (String name : SERVERS) {
-			for (String value : values(defines, name)) {
+			for (String value : values(servers, name)) {
 				try {
+					Server server = parse(name, value);
 					switch (name) {
 					case "plex":
-						refreshPlex(Server.parse(value, true, 32400, 32400), files);
+						refreshPlex(server, files);
 						break;
 					case "kodi":
-						refreshKodi(Server.parse(value, false, 8080, 0), title, message);
+						refreshKodi(server, title, message);
 						break;
 					default:
-						refreshEmby(Server.parse(value, true, 8096, 8920));
+						refreshEmby(server);
 						break;
 					}
 					count++;
@@ -128,10 +131,89 @@ public final class LibraryRefresh {
 			}
 		}
 
-		if (count == 0 && SERVERS.stream().allMatch(name -> values(defines, name).isEmpty())) {
-			log.warning("[refresh] No media server: use --def plex=host:token, kodi=host, emby=host:apikey or jellyfin=host:apikey");
+		if (count == 0 && SERVERS.stream().allMatch(name -> values(servers, name).isEmpty())) {
+			log.warning("[refresh] No media server: add it in the preferences of the application, or use --def plex=host:token, kodi=host, emby=host:apikey or jellyfin=host:apikey");
 		}
 		return count;
+	}
+
+	/**
+	 * @throws IllegalArgumentException
+	 *             if it is not the address of a server
+	 */
+	static Server parse(String name, String value) {
+		switch (name) {
+		case "plex":
+			return Server.parse(value, true, 32400, 32400);
+		case "kodi":
+			return Server.parse(value, false, 8080, 0);
+		default:
+			return Server.parse(value, true, 8096, 8920);
+		}
+	}
+
+	/**
+	 * @return address and token of a server, or for Kodi user name and password
+	 */
+	public static String[] split(String name, String value) {
+		Matcher m = SERVER.matcher(value.trim());
+		if (!m.matches()) {
+			return new String[] { value.trim(), "" };
+		}
+		if (name.equals("kodi")) {
+			String login = m.group(2);
+			return new String[] { login == null ? value.trim() : value.trim().replace(login + "@", ""), login == null ? "" : login };
+		}
+		String token = m.group(5) != null ? m.group(5) : m.group(4);
+		return new String[] { token == null ? value.trim() : value.trim().substring(0, value.trim().length() - token.length() - 1), token == null ? "" : token };
+	}
+
+	/**
+	 * @param address
+	 *            may be copied from a browser, e.g. http://192.168.1.2:32400/web/index.html
+	 * @return the server as --def takes it, or an empty string if there is no address
+	 */
+	public static String join(String name, String address, String token) {
+		address = address.trim().replaceFirst("(?i)^((?:https?://)?+[^/]+)/.*$", "$1");
+		token = token.trim();
+		if (address.isEmpty()) {
+			return "";
+		}
+		if (name.equals("kodi")) {
+			String[] parts = address.split("(?<=://)", 2);
+			return token.isEmpty() ? address : parts.length == 2 ? parts[0] + token + "@" + parts[1] : token + "@" + address;
+		}
+		return token.isEmpty() && !address.matches(".*:\\d+") ? address : address + ":" + token;
+	}
+
+	public static boolean isValid(String name, String value) {
+		try {
+			parse(name, value);
+			return true;
+		} catch (IllegalArgumentException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Ask a server for something that needs the token, but changes nothing
+	 *
+	 * @throws Exception
+	 *             if it cannot be reached or does not take the token, see {@link Notifier#describe(Exception)}
+	 */
+	public static void check(String name, String value) throws Exception {
+		Server server = parse(name, value);
+		switch (name) {
+		case "plex":
+			getPlexLibraries(server, getPlexToken(server));
+			break;
+		case "kodi":
+			postKodi(server, "JSONRPC.Ping", null);
+			break;
+		default:
+			WebRequest.fetch(server.url("/System/Info"), 0, null, getEmbyToken(server), null);
+			break;
+		}
 	}
 
 	/**
@@ -176,19 +258,26 @@ public final class LibraryRefresh {
 
 	private static void refreshEmby(Server server) throws Exception {
 		log.fine(String.format("[refresh] Emby / Jellyfin %s", server));
+		WebRequest.post(server.url("/Library/Refresh"), new byte[0], "application/json", getEmbyToken(server));
+	}
 
+	private static Map<String, String> getEmbyToken(Server server) {
 		// Emby reads the first header and Jellyfin the second one
 		Map<String, String> headers = new LinkedHashMap<String, String>();
 		if (server.token != null) {
 			headers.put("X-Emby-Token", server.token);
 			headers.put("Authorization", "MediaBrowser Token=\"" + server.token + "\"");
 		}
-		WebRequest.post(server.url("/Library/Refresh"), new byte[0], "application/json", headers);
+		return headers;
+	}
+
+	private static String getPlexToken(Server plex) {
+		return plex.token == null ? "" : "X-Plex-Token=" + encode(plex.token);
 	}
 
 	private static void refreshPlex(Server plex, Collection<File> files) throws Exception {
 		log.fine(String.format("[refresh] Plex %s", plex));
-		String auth = plex.token == null ? "" : "X-Plex-Token=" + encode(plex.token);
+		String auth = getPlexToken(plex);
 
 		// scan only the folders of the renamed files, in the libraries they belong to
 		Set<String> requests = new TreeSet<String>();

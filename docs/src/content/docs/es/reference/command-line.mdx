@@ -463,7 +463,8 @@ tienen, como el anime en orden absoluto o las canciones, se dejan fuera y se cue
 
 `--apply refresh` pide a tus servidores multimedia que revisen su biblioteca cuando los archivos ya están renombrados,
 y `--apply notify` envía un mensaje con el número de archivos y los primeros nombres nuevos. Los dos toman sus ajustes
-de `--def`, igual que `fn:amc`:
+de `--def`, igual que `fn:amc`, o si no de las [preferencias](/es/reference/configuration/#después-de-renombrar) de la
+aplicación:
 
 ```bash
 filebot-pro -rename "D:/Descargas" --db TheMovieDB --output "D:/Media" --apply refresh notify --def plex=192.168.1.2:TOKEN ntfy=https://ntfy.sh/mi-tema

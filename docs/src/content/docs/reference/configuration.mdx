@@ -95,18 +95,34 @@ shows what was found.
 
 **Preferences** (the gear button at the bottom of the navigation, `Ctrl`+`,`) holds the usual settings by section:
 new version notice and detection data, rename history and notifications, theme, accent color and language, what is
-stored on renamed files, the [remembered choices](#remembered-choices), the [file name assistant](#file-name-assistant), the OpenSubtitles and Trakt logins, your own
-[API keys](#api-keys), the proxy, the paths of the [native tools](#native-tools) and the logs. It also holds what used
+stored on renamed files, the [remembered choices](#remembered-choices), the [file name assistant](#file-name-assistant), the OpenSubtitles and Trakt logins, the
+[media servers and messages](#after-renaming) for after a rename, your own [API keys](#api-keys), the proxy, the paths of the [native tools](#native-tools) and the logs. It also holds what used
 to be in the Help menu: the documentation, the command palette, watch folders and **About FileBot Pro**.
 
 The interface is in English by default, and also in Spanish: change it with **Appearance** › **Language**. The names of formats, bindings and media properties, and the messages of the command line,
 stay in English.
 
-Theme, accent color and the login apply at once. Everything else is a [start option](#start-options): **Save** writes
+Theme, accent color, the login and **After Renaming** apply at once. Everything else is a [start option](#start-options): **Save** writes
 it to `system.properties` (and the keys to `api-keys.properties`) in the [user data folder](#user-data), and it takes
 effect the next time the application starts. A setting in its default position is not written, and lines that you
 added to those files by hand are kept. **Advanced** › **Edit system.properties…** opens `system.properties` for the options that the window does not
 list.
+
+### After Renaming
+
+What some of the actions under **Rename Options** › [**After renaming**](/tools/rename/#new-names) have to know:
+
+- **Media servers**: the address of Plex, Jellyfin, Emby or Kodi, and the token or API key. An address is a name or a
+  number, with its port if it is not the usual one, e.g. `192.168.1.2` or `https://media.example.org`. **Test** tells
+  whether the server answers and takes the key. The **Media Servers** action then tells them to look for the new files.
+- **Messages**: ntfy, Gotify, Discord, Telegram, Pushover or any webhook, with the values of the
+  [command line](/reference/command-line/#media-servers-and-notifications). The **Message** action sends the new names to
+  all of them. **Send a message** also lets watched folders tell about the files that are not renamed.
+- **Default tracks of mkv files**: the languages of the **Tracks** action, in order of preference.
+
+Presets and watched folders use the same servers and services, and so do `--apply refresh`, `notify` and `tracks` on the
+command line if `--def` names none. They are stored like the password of OpenSubtitles: encrypted with your Windows account
+on Windows, and only base64 encoded on macOS and Linux.
 
 ### Remembered choices
 
@@ -153,8 +169,8 @@ folder, and bring them back with **Restore user data…** when it is there. For 
 - On macOS, move `FileBot Pro.app` with the Finder once, e.g. to another folder, before you create the `data` folder.
   Until then, macOS runs a downloaded application from a temporary place that has no such folder next to it.
 - The folder has to be writable, otherwise the settings of the computer are used.
-- Keep it to yourself: your API keys are in it. The password of OpenSubtitles and the session of Trakt are encrypted with
-  your Windows account, so you have to sign in again on another computer. On macOS and Linux they are only base64 encoded.
+- Keep it to yourself: your API keys are in it. The password of OpenSubtitles, the session of Trakt and
+  your media servers are encrypted with your Windows account, so you have to enter them again on another computer. On macOS and Linux they are only base64 encoded.
 
 ### Backup and restore
 
@@ -172,7 +188,7 @@ filebot-pro -import-data "FileBot-Pro-backup.zip"
 
 :::caution
 The backup contains your API keys (`api-keys.properties`), `system.properties`, and the OpenSubtitles login from the
-settings. The login password is encrypted with your Windows account (DPAPI) on Windows and only base64 encoded on
+settings, and your media servers and notification services. They are encrypted with your Windows account (DPAPI) on Windows and only base64 encoded on
 macOS and Linux, so keep the file private and do not share it. Only restore backups you made yourself: a backup
 from someone else can change `system.properties` and your API keys.
 :::

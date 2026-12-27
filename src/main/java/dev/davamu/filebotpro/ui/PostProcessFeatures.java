@@ -1,16 +1,25 @@
 package dev.davamu.filebotpro.ui;
 
+import java.awt.Component;
 import java.nio.file.FileSystems;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
 import com.sun.jna.Platform;
 
+import dev.davamu.filebotpro.StoredServices;
+import dev.davamu.filebotpro.cli.LibraryRefresh;
+import dev.davamu.filebotpro.cli.Notifier;
 import dev.davamu.filebotpro.cli.PostProcess;
 import dev.davamu.filebotpro.cli.PostProcess.Feature;
+import dev.davamu.filebotpro.media.MatroskaTracks;
+import dev.davamu.filebotpro.ui.prefs.PreferencesDialog;
+import dev.davamu.filebotpro.util.ui.SwingUI;
+import javax.swing.SwingUtilities;
 
 /**
  * Post-processing features that can be picked in the user interface (Attributes tool and Rename Options)
@@ -21,17 +30,22 @@ public final class PostProcessFeatures {
 	}
 
 	/**
-	 * @return features that work on this platform and need no further options
+	 * @return features for files that have been renamed before
+	 */
+	public static List<Feature> getAttributeFeatures() {
+		List<Feature> features = getFeatures();
+		features.remove(Feature.extras);
+		return features;
+	}
+
+	/**
+	 * @return features that work on this platform
 	 */
 	public static List<Feature> getFeatures() {
 		List<Feature> features = new ArrayList<Feature>();
 		for (Feature feature : Feature.values()) {
-			// extras and prune need the source files
-			if (feature == Feature.extras || feature == Feature.prune) {
-				continue;
-			}
-			// media servers, notification services and track languages are set up with --def on the command line
-			if (feature.isRemote() || feature == Feature.tracks) {
+			// empty folders are always deleted
+			if (feature == Feature.prune) {
 				continue;
 			}
 			// Finder tags only exist on macOS
@@ -45,6 +59,17 @@ public final class PostProcessFeatures {
 			features.add(feature);
 		}
 		return features;
+	}
+
+	/**
+	 * Some features do nothing until it is known what they are for, e.g. which media servers there are
+	 */
+	public static void setUp(Component parent, Feature feature) {
+		List<String> names = feature == Feature.refresh ? LibraryRefresh.SERVERS : feature == Feature.notify ? Notifier.SERVICES : feature == Feature.tracks ? MatroskaTracks.LANGUAGES : List.of();
+		if (names.size() > 0 && Collections.disjoint(StoredServices.load().keySet(), names)) {
+			// after the menu has been closed
+			SwingUtilities.invokeLater(() -> PreferencesDialog.showServices(SwingUI.getWindow(parent)));
+		}
 	}
 
 	/**
@@ -90,6 +115,14 @@ public final class PostProcessFeatures {
 			return "Touch";
 		case chmod:
 			return "Chmod";
+		case tracks:
+			return "Tracks";
+		case extras:
+			return "Extras";
+		case refresh:
+			return "Media Servers";
+		case notify:
+			return "Message";
 		default:
 			return "Date";
 		}
@@ -121,6 +154,14 @@ public final class PostProcessFeatures {
 			return "Set the last modified date to now";
 		case chmod:
 			return "Set file permissions to " + PostProcess.Options.DEFAULT_PERMISSIONS;
+		case tracks:
+			return "Set the default audio and subtitle track of mkv files by language (Preferences › After Renaming)";
+		case extras:
+			return "Take the trailers and other extras of a movie along to its new folder";
+		case refresh:
+			return "Tell Plex, Jellyfin, Emby or Kodi to look for the new files (Preferences › After Renaming)";
+		case notify:
+			return "Send the new names to ntfy, Discord, Telegram and others (Preferences › After Renaming)";
 		default:
 			return "Set the last modified date to the release or air date";
 		}

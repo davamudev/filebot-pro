@@ -24,7 +24,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.AbstractList;
-import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -86,6 +85,7 @@ import dev.davamu.filebotpro.platform.windows.SessionEndHandler;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
+import dev.davamu.filebotpro.ui.NotificationHandler;
 import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.util.CopyProgress;
@@ -101,8 +101,17 @@ class RenameAction extends AbstractAction {
 
 	private final RenameModel model;
 
-	// batches renamed in this window (original file and its new path), most recent first
-	private final Deque<Entry<StandardRenameAction, Map<File, File>>> undoStack = new ArrayDeque<Entry<StandardRenameAction, Map<File, File>>>();
+	/**
+	 * @param files
+	 *            original file and its new path
+	 * @param extras
+	 *            trailers and other extras that have gone along with them, which have never been in the list
+	 */
+	private record Batch(StandardRenameAction action, Map<File, File> files, Map<File, File> extras) {
+	}
+
+	// batches renamed in this window, most recent first
+	private final Deque<Batch> undoStack = new ArrayDeque<Batch>();
 
 	private Set<Feature> postProcessFeatures = EnumSet.noneOf(Feature.class);
 
@@ -237,15 +246,15 @@ class RenameAction extends AbstractAction {
 			}
 
 			// remember the batch for undo
-			Map<File, File> batch = new LinkedHashMap<File, File>();
+			Batch batch = new Batch(action, new LinkedHashMap<File, File>(), new LinkedHashMap<File, File>());
 			renameLog.forEach((from, to) -> {
 				File destination = resolve(from, to);
 				if (!equalsCaseSensitive(from, destination)) {
-					batch.put(from, destination);
+					batch.files().put(from, destination);
 				}
 			});
-			if (batch.size() > 0 && action.canRevert()) {
-				undoStack.push(new SimpleImmutableEntry<StandardRenameAction, Map<File, File>>(action, batch));
+			if (batch.files().size() > 0 && action.canRevert()) {
+				undoStack.push(batch);
 			}
 
 			// remove renamed matches
@@ -271,6 +280,16 @@ class RenameAction extends AbstractAction {
 
 				// store xattr
 				storeMetaInfo(mapping, matches, message, progress, stop);
+
+				// before the folders are deleted that they leave empty
+				if (postProcessFeatures.contains(Feature.extras) && !stop.get()) {
+					message.accept("Moving extras");
+					progress.accept(0L, 0L);
+					Map<File, File> videos = new LinkedHashMap<File, File>();
+					renameLog.forEach((from, to) -> videos.put(from, resolve(from, to)));
+					batch.extras().putAll(NotificationHandler.quiet(() -> PostProcess.importExtras(videos, action)));
+					HistorySpooler.getInstance().commit();
+				}
 
 				// delete empty folders
 				if (action == StandardRenameAction.MOVE && !stop.get()) {
@@ -331,6 +350,7 @@ class RenameAction extends AbstractAction {
 
 	private void applyPostProcessFeatures(Map<File, File> renameLog) throws Exception {
 		Set<Feature> features = EnumSet.copyOf(postProcessFeatures);
+		features.remove(Feature.extras);
 		if (features.isEmpty()) {
 			return;
 		}
@@ -460,15 +480,18 @@ class RenameAction extends AbstractAction {
 	 * Revert the most recent batch that has been renamed with this action (e.g. via Ctrl+Z) and put the files back into the list
 	 */
 	public void undo(Window window) {
-		Entry<StandardRenameAction, Map<File, File>> batch = undoStack.peek();
+		Batch batch = undoStack.peek();
 		if (batch == null) {
 			log.info("Nothing to undo.");
 			return;
 		}
 
-		int size = batch.getValue().size();
+		Map<File, File> renamed = new LinkedHashMap<File, File>(batch.files());
+		renamed.putAll(batch.extras());
+
+		int size = renamed.size();
 		String message = String.format("Revert the last rename of %d %s?", size, size == 1 ? "file" : "files");
-		JCheckBox removeCreated = createRemoveOption(window, batch.getValue().entrySet().stream().collect(toMap(Entry::getValue, Entry::getKey, (a, b) -> a)));
+		JCheckBox removeCreated = createRemoveOption(window, renamed.entrySet().stream().collect(toMap(Entry::getValue, Entry::getKey, (a, b) -> a)));
 		if (JOptionPane.showConfirmDialog(window, removeCreated == null ? message : new Object[] { message, removeCreated }, "Undo", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
 			return;
 		}
@@ -477,9 +500,9 @@ class RenameAction extends AbstractAction {
 		List<File> reverted = new ArrayList<File>();
 		withWaitCursor(window, () -> {
 			Map<File, File> revertMap = new LinkedHashMap<File, File>();
-			batch.getValue().forEach((original, current) -> {
+			renamed.forEach((original, current) -> {
 				try {
-					reverted.add(revert(batch.getKey(), current, original));
+					reverted.add(revert(batch.action(), current, original));
 					revertMap.put(current, original);
 				} catch (Exception e) {
 					log.log(Level.WARNING, String.format("Failed to revert %s: %s", current.getName(), e.getMessage()), e);
@@ -490,6 +513,7 @@ class RenameAction extends AbstractAction {
 
 		// the original files are back, ready to be matched again
 		List<File> files = new ArrayList<File>(reverted);
+		files.removeAll(batch.extras().keySet());
 		files.removeAll(model.files());
 		model.files().addAll(files);
 

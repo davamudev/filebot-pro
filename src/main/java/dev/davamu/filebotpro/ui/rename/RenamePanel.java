@@ -1477,6 +1477,7 @@ public class RenamePanel extends JComponent {
 			option.addActionListener(evt -> {
 				if (option.isSelected()) {
 					selection.add(feature);
+					PostProcessFeatures.setUp(this, feature);
 				} else {
 					selection.remove(feature);
 				}

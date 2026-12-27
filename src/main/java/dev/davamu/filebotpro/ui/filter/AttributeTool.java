@@ -75,9 +75,14 @@ class AttributeTool extends Tool<TableModel> {
 		// in as many rows as the window needs
 		JPanel options = WrapLayout.createPanel(12, 6);
 		options.setOpaque(false);
-		for (Feature feature : getFeatures()) {
+		for (Feature feature : getAttributeFeatures()) {
 			JCheckBox checkbox = new JCheckBox(getFeatureLabel(feature), feature == Feature.artwork || feature == Feature.nfo);
 			checkbox.setToolTipText(getFeatureDescription(feature));
+			checkbox.addActionListener(evt -> {
+				if (checkbox.isSelected()) {
+					setUp(this, feature);
+				}
+			});
 			features.put(feature, checkbox);
 			options.add(checkbox);
 		}

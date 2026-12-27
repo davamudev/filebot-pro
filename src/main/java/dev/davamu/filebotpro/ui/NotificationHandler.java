@@ -36,13 +36,24 @@ public class NotificationHandler extends Handler {
 		setLevel(Level.INFO);
 	}
 
-	private static final ThreadLocal<Boolean> MUTED = new ThreadLocal<Boolean>();
+	private static final ThreadLocal<Level> MUTED = new ThreadLocal<Level>();
 
 	/**
 	 * Run a task that works in the background: what it logs on this thread opens no message windows
 	 */
 	public static <T> T muted(Callable<T> task) throws Exception {
-		MUTED.set(Boolean.TRUE);
+		return muted(Level.OFF, task);
+	}
+
+	/**
+	 * Run a task that logs each file: only what goes wrong opens a message window
+	 */
+	public static <T> T quiet(Callable<T> task) throws Exception {
+		return muted(Level.WARNING, task);
+	}
+
+	private static <T> T muted(Level level, Callable<T> task) throws Exception {
+		MUTED.set(level);
 		try {
 			return task.call();
 		} finally {
@@ -53,7 +64,7 @@ public class NotificationHandler extends Handler {
 	@Override
 	public void publish(LogRecord record) {
 		// fail gracefully on an headless machine
-		if (GraphicsEnvironment.isHeadless() || MUTED.get() != null)
+		if (GraphicsEnvironment.isHeadless() || MUTED.get() != null && record.getLevel().intValue() < MUTED.get().intValue())
 			return;
 
 		String message = dev.davamu.filebotpro.ui.i18n.Messages.tr(getFormatter().format(record));

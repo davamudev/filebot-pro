@@ -10,9 +10,9 @@ de cómo lo usas. Esta página enumera todo lo que envía por la red, y solo cua
 
 Los ajustes, el historial de renombrados, las películas y series que has elegido para un nombre, los registros y las
 cachés se guardan en la
-[carpeta de datos de usuario](/es/reference/configuration/#datos-de-usuario). Los presets, preferencias como el tema y
-las contraseñas y sesiones de OpenSubtitles y Trakt se guardan en las preferencias de tu cuenta de usuario. En Windows,
-las contraseñas y sesiones se cifran con tu cuenta de Windows. **Preferencias › Avanzado › Guardar informe de diagnóstico…** crea un archivo zip en tu equipo y no envía nada. Tú decides si lo
+[carpeta de datos de usuario](/es/reference/configuration/#datos-de-usuario). Los presets, preferencias como el tema,
+las contraseñas y sesiones de OpenSubtitles y Trakt, y tus servidores multimedia y servicios de mensajes se guardan en las
+preferencias de tu cuenta de usuario. En Windows, todas esas contraseñas, sesiones y direcciones se cifran con tu cuenta de Windows. **Preferencias › Avanzado › Guardar informe de diagnóstico…** crea un archivo zip en tu equipo y no envía nada. Tú decides si lo
 compartes.
 
 ## Qué se envía y a quién
@@ -26,7 +26,7 @@ compartes.
 | Lugares de las fotos | Google Geocoding, solo con tu propia clave | La posición GPS guardada en la foto |
 | [Asistente de nombres](/es/reference/configuration/#asistente-de-nombres), desactivado por defecto | El proveedor que elijas (Anthropic, un servicio compatible con OpenAI o un servidor en tu equipo), solo con tu propia cuenta | Los nombres de los archivos que no se reconocen y de su carpeta |
 | Colección de Trakt | Trakt | Los identificadores, títulos, temporadas y números de episodio de lo que renombras, solo si inicias sesión y lo pides |
-| `--apply refresh` y `--apply notify` | Los servidores y servicios que configures | Los nombres de los archivos renombrados y, con `notifyOn`, los de los que no se renombran y por qué |
+| Servidores multimedia y mensajes (`--apply refresh` y `--apply notify`), solo si los pides | Los servidores y servicios que configures | Los nombres de los archivos renombrados y, con `notifyOn`, los de los que no se renombran y por qué |
 | Buscar actualizaciones | GitHub | Una petición del número de la última versión |
 | Actualizar los datos de detección | GitHub | Una petición de los índices más recientes, más o menos una vez por semana |
 

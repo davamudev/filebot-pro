@@ -449,7 +449,8 @@ left out and counted in the result.
 ## Media servers and notifications
 
 `--apply refresh` tells your media servers to scan their library once the files are renamed, and `--apply notify` sends
-a message with the number of files and the first new names. Both take their settings from `--def`, like `fn:amc`:
+a message with the number of files and the first new names. Both take their settings from `--def`, like `fn:amc`, or
+else from the [preferences](/reference/configuration/#after-renaming) of the application:
 
 ```bash
 filebot-pro -rename "D:/Downloads" --db TheMovieDB --output "D:/Media" --apply refresh notify --def plex=192.168.1.2:TOKEN ntfy=https://ntfy.sh/my-topic

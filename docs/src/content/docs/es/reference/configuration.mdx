@@ -101,9 +101,8 @@ Las herramientas se buscan en la carpeta `native` de la aplicación, en la carpe
 
 **Preferencias** (el botón del engranaje de la parte inferior de la navegación, `Ctrl`+`,`) reúne los ajustes
 habituales por secciones: aviso de versiones nuevas y datos de detección, historial de renombrados y notificaciones,
-tema, color de acento e idioma, lo que se guarda en los archivos renombrados, el
-las [elecciones recordadas](#elecciones-recordadas), el [asistente de nombres](#asistente-de-nombres), el inicio de sesión de OpenSubtitles y de Trakt, tus propias
-[claves API](#claves-api), el proxy, las rutas de las [herramientas nativas](#herramientas-nativas) y los registros.
+tema, color de acento e idioma, lo que se guarda en los archivos renombrados, las [elecciones recordadas](#elecciones-recordadas), el [asistente de nombres](#asistente-de-nombres), el inicio de sesión de OpenSubtitles y de Trakt, los
+[servidores multimedia y mensajes](#después-de-renombrar) para después de renombrar, tus propias [claves API](#claves-api), el proxy, las rutas de las [herramientas nativas](#herramientas-nativas) y los registros.
 También reúne lo que estaba en el menú Ayuda: la documentación, la paleta de comandos, las carpetas vigiladas y
 **Acerca de FileBot Pro**.
 
@@ -111,11 +110,30 @@ La interfaz está en inglés por defecto, y también en español: cámbiala con 
 en inglés. Esta documentación usa los nombres de la interfaz en español. En inglés, **Preferencias** es **Preferences**,
 **Avanzado** es **Advanced** y **Ayuda** es **Help**.
 
-El tema, el color de acento y el inicio de sesión se aplican al momento. Todo lo demás es una
+El tema, el color de acento, el inicio de sesión y **Después de renombrar** se aplican al momento. Todo lo demás es una
 [opción de arranque](#opciones-de-arranque): **Guardar** la escribe en `system.properties` (y las claves en
 `api-keys.properties`) en la [carpeta de datos de usuario](#datos-de-usuario), y tiene efecto la próxima vez que se
 abre la aplicación. Un ajuste en su posición por defecto no se escribe, y las líneas que hayas añadido a mano a esos
 archivos se conservan. **Avanzado** › **Editar system.properties…** abre `system.properties` para las opciones que la ventana no muestra.
+
+### Después de renombrar
+
+Lo que necesitan saber algunas acciones de **Opciones de renombrado** ›
+[**Después de renombrar**](/es/tools/rename/#nombres-nuevos):
+
+- **Servidores multimedia**: la dirección de Plex, Jellyfin, Emby o Kodi, y el token o la clave de API. La dirección es un
+  nombre o un número, con el puerto si no es el habitual, p. ej. `192.168.1.2` o `https://media.example.org`. **Probar**
+  dice si el servidor responde y acepta la clave. Después, la acción **Servidores multimedia** les dice que busquen los
+  archivos nuevos.
+- **Mensajes**: ntfy, Gotify, Discord, Telegram, Pushover o cualquier webhook, con los valores de la
+  [línea de comandos](/es/reference/command-line/#servidores-multimedia-y-notificaciones). La acción **Mensaje** envía los
+  nombres nuevos a todos ellos. Con **Enviar un mensaje**, las carpetas vigiladas también avisan de los archivos que no se
+  renombran.
+- **Pistas por defecto de los mkv**: los idiomas de la acción **Pistas**, por orden de preferencia.
+
+Los presets y las carpetas vigiladas usan los mismos servidores y servicios, y también `--apply refresh`, `notify` y
+`tracks` en la línea de comandos si `--def` no indica ninguno. Se guardan como la contraseña de OpenSubtitles: cifrados con
+tu cuenta de Windows en Windows, y solo codificados en base64 en macOS y Linux.
 
 ### Elecciones recordadas
 
@@ -162,8 +180,8 @@ versión nueva y mueve a ella la carpeta `data`.
 - En macOS, mueve una vez `FileBot Pro.app` con el Finder, p. ej. a otra carpeta, antes de crear la carpeta `data`. Hasta
   entonces, macOS ejecuta una aplicación descargada desde un sitio temporal que no tiene esa carpeta al lado.
 - La carpeta tiene que permitir escritura. Si no, se usan los ajustes del equipo.
-- No la compartas, porque contiene tus claves de API. La contraseña de OpenSubtitles y la sesión de Trakt van cifradas con
-  tu cuenta de Windows, así que tendrás que iniciar sesión otra vez en otro equipo. En macOS y Linux solo van en base64.
+- No la compartas, porque contiene tus claves de API. La contraseña de OpenSubtitles, la sesión de Trakt y tus
+  servidores multimedia van cifrados con tu cuenta de Windows, así que tendrás que ponerlos otra vez en otro equipo. En macOS y Linux solo van en base64.
 
 ### Copia de seguridad y restauración
 
@@ -181,7 +199,7 @@ filebot-pro -import-data "FileBot-Pro-copia.zip"
 
 :::caution
 La copia incluye tus claves de API (`api-keys.properties`), `system.properties` y el usuario y la contraseña de
-OpenSubtitles guardados en los ajustes. La contraseña va cifrada con tu cuenta de Windows (DPAPI) en Windows, y solo
+OpenSubtitles guardados en los ajustes, y tus servidores multimedia y servicios de mensajes. Van cifrados con tu cuenta de Windows (DPAPI) en Windows, y solo
 en base64 en macOS y Linux, así que guarda el archivo en un sitio privado y no lo compartas. Restaura solo copias hechas por ti: una copia de otra
 persona puede cambiar `system.properties` y tus claves de API.
 :::

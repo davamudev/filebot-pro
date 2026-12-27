@@ -83,7 +83,13 @@ public class PreferencesDialog extends JDialog {
 	private final JComboBox<Integer> size = new JComboBox<Integer>();
 	private final JComboBox<String> language = new JComboBox<String>();
 
-	public PreferencesDialog(Window owner, PreferencesModel model) {
+	private final ServicesPage services = new ServicesPage();
+
+	/**
+	 * @param section
+	 *            section to start with, or null for the first one
+	 */
+	public PreferencesDialog(Window owner, PreferencesModel model, String section) {
 		super(owner, "Preferences", ModalityType.DOCUMENT_MODAL);
 		this.model = model;
 
@@ -95,6 +101,11 @@ public class PreferencesDialog extends JDialog {
 		model.getSections().forEach((name, options) -> {
 			// the login belongs between the lookups and the keys
 			if (name.equals("API keys")) {
+				JPanel services = createPage();
+				this.services.addTo(services);
+				names.add(ServicesPage.NAME);
+				pages.add(scroll(services), ServicesPage.NAME);
+
 				names.add(TRAKT);
 				pages.add(scroll(createTraktPage()), TRAKT);
 			}
@@ -130,7 +141,7 @@ public class PreferencesDialog extends JDialog {
 
 		SectionList sections = new SectionList(names);
 		sections.addSelectionListener(name -> cards.show(pages, name));
-		sections.setSelectedIndex(0);
+		sections.setSelectedIndex(Math.max(0, names.indexOf(section)));
 
 		JScrollPane sectionPane = new JScrollPane(sections);
 		sectionPane.setBorder(BorderFactory.createEmptyBorder());
@@ -228,7 +239,7 @@ public class PreferencesDialog extends JDialog {
 		return label;
 	}
 
-	private static void addNote(JPanel page, String text) {
+	static void addNote(JPanel page, String text) {
 		page.add(help(text, 400), "span 3, gapbottom 8");
 	}
 
@@ -566,7 +577,7 @@ public class PreferencesDialog extends JDialog {
 		return page;
 	}
 
-	private static void addHeading(JPanel page, String text) {
+	static void addHeading(JPanel page, String text) {
 		JLabel heading = new JLabel(text);
 		heading.putClientProperty(FlatClientProperties.STYLE_CLASS, "h4");
 		page.add(heading, "span 3, gaptop 14, gapbottom 4");
@@ -597,6 +608,9 @@ public class PreferencesDialog extends JDialog {
 		controls.forEach((option, value) -> model.set(option, value.get()));
 
 		String error = model.validate();
+		if (error == null) {
+			error = services.validate();
+		}
 		if (error != null) {
 			showError(error);
 			return;
@@ -635,10 +649,18 @@ public class PreferencesDialog extends JDialog {
 				WebServices.setLogin(WebServices.LOGIN_OPENSUBTITLES, user, password);
 			}
 
+			// for the next rename
+			boolean servicesChanged = services.isChanged();
+			if (servicesChanged) {
+				services.save();
+			}
+
 			if (changed) {
 				log.info("Preferences saved. Restart the application to apply them.");
 			} else if (loginChanged) {
 				log.info(user.isEmpty() ? "Logged out of OpenSubtitles." : "OpenSubtitles login saved.");
+			} else if (servicesChanged) {
+				log.info("Preferences saved.");
 			}
 			dispose();
 		} catch (Exception e) {
@@ -661,8 +683,19 @@ public class PreferencesDialog extends JDialog {
 	}
 
 	public static void showDialog(Window owner) {
+		showDialog(owner, null);
+	}
+
+	/**
+	 * The media servers, notification services and track languages, which the actions after renaming need
+	 */
+	public static void showServices(Window owner) {
+		showDialog(owner, ServicesPage.NAME);
+	}
+
+	private static void showDialog(Window owner, String section) {
 		try {
-			new PreferencesDialog(owner, new PreferencesModel(ApplicationFolder.AppData.resolve(SystemPropertiesDialog.FILE_NAME), getUserApiKeysFile())).setVisible(true);
+			new PreferencesDialog(owner, new PreferencesModel(ApplicationFolder.AppData.resolve(SystemPropertiesDialog.FILE_NAME), getUserApiKeysFile()), section).setVisible(true);
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, () -> "Failed to open the preferences: " + e.getMessage());
 		}
@@ -670,7 +703,7 @@ public class PreferencesDialog extends JDialog {
 
 	public List<String> getSectionNames() {
 		List<String> names = new ArrayList<String>(model.getSections().keySet());
-		names.add(names.indexOf("API keys"), TRAKT);
+		names.addAll(names.indexOf("API keys"), List.of(ServicesPage.NAME, TRAKT));
 		names.add(ADVANCED);
 		names.add(HELP);
 		return names;

@@ -247,6 +247,7 @@ public class PresetEditor extends JDialog {
 			item.addActionListener(evt -> {
 				if (item.isSelected()) {
 					features.add(feature);
+					PostProcessFeatures.setUp(this, feature);
 				} else {
 					features.remove(feature);
 				}

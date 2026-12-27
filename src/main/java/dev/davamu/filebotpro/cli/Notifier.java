@@ -17,6 +17,7 @@ import java.util.logging.Level;
 
 import dev.davamu.filebotpro.Cache;
 import dev.davamu.filebotpro.CacheType;
+import dev.davamu.filebotpro.StoredServices;
 import dev.davamu.filebotpro.web.WebRequest;
 import groovy.json.JsonOutput;
 
@@ -58,6 +59,7 @@ public final class Notifier {
 	 * @return number of services that have received the message
 	 */
 	public static int send(Map<String, String> defines, Collection<File> files) {
+		defines = getServices(defines);
 		if (When.of(defines) == When.failure) {
 			return 0;
 		}
@@ -77,6 +79,7 @@ public final class Notifier {
 	 * @return number of services that have received the message
 	 */
 	public static int sendFailures(Map<String, String> defines, Map<File, String> failures) {
+		defines = getServices(defines);
 		if (When.of(defines) == When.success || failures.isEmpty()) {
 			return 0;
 		}
@@ -125,6 +128,30 @@ public final class Notifier {
 		return String.join("|", file.getPath(), String.valueOf(file.length()), String.valueOf(file.lastModified()), reason);
 	}
 
+	private static Map<String, String> getServices(Map<String, String> defines) {
+		return StoredServices.complete(defines, SERVICES, NOTIFY_ON);
+	}
+
+	/**
+	 * Send a message that says nothing, to see if it arrives
+	 *
+	 * @throws Exception
+	 *             see {@link #describe(Exception)}
+	 */
+	public static void check(String service, String value) throws Exception {
+		send(service, value, getApplicationName(), "This is a test", Map.of("files", List.of(), "event", "test"));
+	}
+
+	public static boolean isValid(String service, String value) {
+		switch (service) {
+		case "telegram":
+		case "pushover":
+			return value.matches("[^:\\s]+:\\S+");
+		default:
+			return value.matches("(?i)https?://\\S+");
+		}
+	}
+
 	private static int send(Map<String, String> defines, String message, Map<String, ?> details) {
 		String title = getApplicationName();
 		int count = 0;
@@ -142,7 +169,7 @@ public final class Notifier {
 		}
 
 		if (count == 0 && SERVICES.stream().allMatch(service -> LibraryRefresh.values(defines, service).isEmpty())) {
-			log.warning("[notify] No service: use --def ntfy=URL, gotify=URL, discord=URL, telegram=BOT_TOKEN:CHAT_ID, pushover=USER_KEY:API_TOKEN or webhook=URL");
+			log.warning("[notify] No service: add it in the preferences of the application, or use --def ntfy=URL, gotify=URL, discord=URL, telegram=BOT_TOKEN:CHAT_ID, pushover=USER_KEY:API_TOKEN or webhook=URL");
 		}
 		return count;
 	}
@@ -151,6 +178,10 @@ public final class Notifier {
 	 * The address of a service is a secret (it contains the token), so only the name of the server is left in an error message
 	 */
 	public static String describe(Exception e) {
+		if (String.valueOf(e.getMessage()).matches("(?s).*HTTP response code: (401|403)\\b.*")) {
+			return "the token or password is not accepted";
+		}
+
 		// the message has the whole address
 		if (e instanceof MalformedURLException || String.valueOf(e.getMessage()).startsWith("Unsupported URL scheme")) {
 			return "http(s) address expected";

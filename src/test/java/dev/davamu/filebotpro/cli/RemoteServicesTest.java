@@ -31,6 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.sun.net.httpserver.HttpServer;
 
+import dev.davamu.filebotpro.StoredServices;
 import dev.davamu.filebotpro.cli.LibraryRefresh.Server;
 import dev.davamu.filebotpro.web.WebRequest;
 
@@ -124,6 +125,86 @@ public class RemoteServicesTest {
 
 		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Server.parse("host:abc:SECRET", true, 8096, 8920));
 		assertFalse(e.getMessage().contains("SECRET"), e.getMessage());
+	}
+
+	/**
+	 * The preferences have a field for the address and another one for the token
+	 */
+	@Test
+	public void addressAndToken() {
+		for (String value : List.of("192.168.1.2:TOKEN", "plex.example.org:32401:TOKEN", "http://nas:32400:TOKEN", "https://plex.example.org", "[::1]:32400:TOKEN", "192.168.1.2:1234", "192.168.1.2:32400:")) {
+			String[] parts = LibraryRefresh.split("plex", value);
+			assertEquals(value, LibraryRefresh.join("plex", parts[0], parts[1]));
+		}
+		assertEquals(List.of("plex.example.org:32401", "TOKEN"), List.of(LibraryRefresh.split("plex", "plex.example.org:32401:TOKEN")));
+
+		// a port without a token is not taken for the token
+		Server local = LibraryRefresh.parse("plex", LibraryRefresh.join("plex", "192.168.1.2:32401", ""));
+		assertEquals("192.168.1.2:32401 null", local + " " + local.token);
+
+		// as it is in the browser
+		assertEquals("http://192.168.1.2:32400:TOKEN", LibraryRefresh.join("plex", " http://192.168.1.2:32400/web/index.html#!/ ", "TOKEN "));
+		assertEquals("", LibraryRefresh.join("plex", " ", "TOKEN"));
+
+		for (String value : List.of("htpc", "htpc:8081", "kodi:1234@htpc:8081", "http://kodi:p@ss@htpc:8081")) {
+			String[] parts = LibraryRefresh.split("kodi", value);
+			assertEquals(value, LibraryRefresh.join("kodi", parts[0], parts[1]));
+		}
+		assertEquals(List.of("http://htpc:8081", "kodi:p@ss"), List.of(LibraryRefresh.split("kodi", "http://kodi:p@ss@htpc:8081")));
+
+		assertTrue(LibraryRefresh.isValid("jellyfin", "nas:8096:KEY"));
+		assertFalse(LibraryRefresh.isValid("jellyfin", "my nas:KEY"));
+		assertTrue(Notifier.isValid("ntfy", "https://ntfy.sh/topic"));
+		assertFalse(Notifier.isValid("ntfy", "my topic"));
+		assertTrue(Notifier.isValid("telegram", "123:ABC:-100"));
+		assertFalse(Notifier.isValid("telegram", "123"));
+	}
+
+	@Test
+	public void serversAreAskedWhetherTheyAreThere() throws Exception {
+		LibraryRefresh.check("plex", address + ":TOKEN");
+		LibraryRefresh.check("jellyfin", address + ":KEY");
+		LibraryRefresh.check("kodi", address);
+		assertEquals(List.of("GET /library/sections?X-Plex-Token=TOKEN", "GET /System/Info [KEY]", "POST /jsonrpc {\"jsonrpc\":\"2.0\",\"method\":\"JSONRPC.Ping\",\"id\":1}"), requests);
+
+		Exception e = assertThrows(IOException.class, () -> LibraryRefresh.check("plex", address + ":SECRET"));
+		assertEquals("the token or password is not accepted", Notifier.describe(e));
+
+		reset();
+		Notifier.check("ntfy", "http://" + address + "/topic");
+		assertEquals(List.of("POST /topic [FileBot Pro] This is a test"), requests);
+	}
+
+	/**
+	 * Services of the preferences are for --apply refresh and notify without --def
+	 */
+	@Test
+	public void servicesOfThePreferences() {
+		try {
+			assertEquals(Map.of(), StoredServices.load());
+			assertEquals(0, LibraryRefresh.refresh(Map.of(), FILES));
+			assertEquals(List.of(), requests);
+
+			StoredServices.save(Map.of("jellyfin", address + ":STORED", "ntfy", "http://" + address + "/stored", "notifyOn", "failure", "kodi", " "));
+			assertEquals(Map.of("jellyfin", address + ":STORED", "ntfy", "http://" + address + "/stored", "notifyOn", "failure"), StoredServices.load());
+
+			assertEquals(1, LibraryRefresh.refresh(Map.of("db", "TheMovieDB"), FILES));
+			assertEquals(List.of("POST /Library/Refresh [STORED]"), requests);
+
+			// only about files that are not renamed
+			assertEquals(0, Notifier.send(Map.of(), FILES));
+			assertEquals(1, Notifier.send(Map.of("notifyOn", "always"), FILES));
+
+			// none of them is used if the command line has its own
+			reset();
+			assertEquals(1, LibraryRefresh.refresh(Map.of("emby", address + ":GIVEN"), FILES));
+			assertEquals(1, Notifier.send(Map.of("ntfy", "http://" + address + "/given"), FILES));
+			assertTrue(requests.stream().allMatch(it -> it.contains("[GIVEN]") || it.contains("/given")), requests.toString());
+			assertEquals(2, requests.size());
+		} finally {
+			StoredServices.save(Map.of());
+		}
+		assertEquals(Map.of(), StoredServices.load());
 	}
 
 	@Test

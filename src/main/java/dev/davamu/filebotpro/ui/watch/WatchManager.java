@@ -440,23 +440,34 @@ public class WatchManager {
 		}
 		fireChanged();
 
-		String message = getMessage(job, System.getProperty(NOTIFY, "failure"));
+		// both tell about a file only once
+		Map<File, String> news = Notifier.getNews(job.getNotRenamed());
+		if (news.size() > 0 && preset.getPostProcessFeatures().contains(Feature.notify)) {
+			try {
+				NotificationHandler.muted(() -> Notifier.sendFailures(Map.of(), job.getNotRenamed()));
+			} catch (Exception e) {
+				debug.log(Level.WARNING, e, e::toString);
+			}
+		}
+
+		String message = getMessage(job, news, System.getProperty(NOTIFY, "failure"));
 		if (message != null) {
 			notification.accept(preset.getName() + ": " + message);
 		}
 	}
 
 	/**
+	 * @param failures
+	 *            files that have not been renamed, and that the user does not know about yet
 	 * @return what the user is told about the job, or null for nothing
 	 */
-	private static String getMessage(WatchJob job, String notify) {
+	private static String getMessage(WatchJob job, Map<File, String> failures, String notify) {
 		List<String> messages = new ArrayList<String>(2);
 		if (job.getProcessed() > 0 && (notify.equals("success") || notify.equals("always"))) {
 			messages.add(Messages.tr(job.getProcessed() == 1 ? "1 file renamed" : job.getProcessed() + " files renamed"));
 		}
 		if (notify.equals("failure") || notify.equals("always")) {
 			// once for each file, which may be tried again
-			Map<File, String> failures = Notifier.getNews(job.getNotRenamed());
 			Notifier.setTold(job.getNotRenamed());
 
 			if (failures.size() == 1) {
@@ -568,7 +579,18 @@ public class WatchManager {
 
 		// what is written into a watched folder must not be taken for a download
 		Set<File> before = listCompanionFiles(files);
+		Set<File> extras = new HashSet<File>();
 		try {
+			if (features.contains(Feature.extras)) {
+				Map<File, File> videos = new LinkedHashMap<File, File>();
+				for (Map<String, Object> it : operations.getReport()) {
+					if (CmdlineOperations.PROCESSED.equals(it.get("status"))) {
+						videos.put(new File(String.valueOf(it.get("from"))), new File(String.valueOf(it.get("to"))));
+					}
+				}
+				extras.addAll(PostProcess.importExtras(videos, preset.getRenameAction()).values());
+			}
+
 			PostProcess.apply(files, features);
 
 			// after subtitles inside mkv files have been saved, so that only missing ones are downloaded
@@ -585,6 +607,7 @@ public class WatchManager {
 				Set<File> created = listCompanionFiles(files);
 				created.removeAll(before);
 				created.removeIf(f -> !isCompanionFile(f, files));
+				created.addAll(extras);
 				job.setCreatedFiles(created);
 			}
 		}

@@ -25,6 +25,7 @@ public final class MatroskaTracks {
 
 	public static final String AUDIO_LANGUAGE = "audioLanguage";
 	public static final String SUBTITLE_LANGUAGE = "subtitleLanguage";
+	public static final List<String> LANGUAGES = List.of(AUDIO_LANGUAGE, SUBTITLE_LANGUAGE);
 
 	// no default subtitle track (forced subtitles are left alone)
 	public static final String NONE = "none";
