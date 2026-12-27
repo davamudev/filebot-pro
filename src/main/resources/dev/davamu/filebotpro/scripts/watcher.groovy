@@ -182,7 +182,7 @@ def getCopy(File video) {
 
 def isInput(File f) {
 	// hidden files, incomplete downloads and what the user does not want
-	if (!f.isFile() || f.isHidden() || [f, f.parentFile].any{ it.name =~ /(?i)[.](part|partial|filepart|crdownload|download|aria2|tmp|!qb|!ut|bc!)$/ } || (ignore && f.path.findMatch(ignore))) {
+	if (!f.isFile() || Downloads.isTemporary(f) || (ignore && f.path.findMatch(ignore))) {
 		return false
 	}
 
@@ -201,8 +201,7 @@ def isInput(File f) {
 		return false
 	}
 
-	// some programs give the file its name before it is complete (e.g. Firefox and aria2)
-	if (['.part', '.aria2'].any{ new File(f.path + it).exists() }) {
+	if (Downloads.isIncomplete(f)) {
 		waiting << f
 		return false
 	}

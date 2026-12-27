@@ -104,6 +104,7 @@ All notable changes to FileBot Pro.
 - `fn:amc` uses `excludeList`, `extractFolder`, `storeReport` and `ut_file` again, which it has ignored since 1.4.0.
 - The notice of a new version is in the language of the interface.
 - Watched folders rename the other files if one of them fails, e.g. because it is in use.
+- Watched folders wait for downloads that are not complete, and leave hidden files alone.
 
 ## [Unreleased]
 

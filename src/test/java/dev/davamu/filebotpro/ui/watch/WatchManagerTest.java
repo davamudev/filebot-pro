@@ -468,6 +468,30 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void downloadsAreCompletedFirst() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}");
+		WatchManager m = manager((p, files, strict) -> {
+			batches.add(new ArrayList<File>(files));
+			return files;
+		});
+
+		Path control = Files.writeString(folder.resolve("Movie.mkv.aria2"), "x");
+		Files.writeString(folder.resolve("Other.mkv.part"), "x");
+		Files.writeString(folder.resolve("._Movie.mkv"), "x");
+		Files.writeString(Files.createDirectory(folder.resolve("Show.crdownload")).resolve("Show.mkv"), "x");
+		m.setWatched("Videos", true);
+		Files.writeString(folder.resolve("Movie.mkv"), "x");
+		assertNull(m.runNow("Videos"));
+		Thread.sleep(1500);
+		assertEquals(0, m.getJobs().size());
+
+		// nothing happens to the file itself
+		Files.delete(control);
+		assertEquals(Status.DONE, awaitJob(1).getStatus());
+		assertEquals(List.of(List.of(folder.resolve("Movie.mkv").toFile())), batches);
+	}
+
+	@Test
 	public void presetsRenameLikeTheCommandLine() throws Exception {
 		Preset preset = preset("Sorted", folder.toFile(), null, "Sorted/{fn.upper()}");
 		File file = Files.writeString(folder.resolve("movie.mkv"), "x").toFile();

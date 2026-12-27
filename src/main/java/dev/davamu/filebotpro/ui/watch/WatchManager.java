@@ -18,6 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Handler;
@@ -36,6 +38,7 @@ import dev.davamu.filebotpro.cli.PostProcess;
 import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFileFilter;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
+import dev.davamu.filebotpro.media.Downloads;
 import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.platform.SystemNotification;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
@@ -97,6 +100,9 @@ public class WatchManager {
 	private final long settleDelay;
 
 	private final Map<String, FolderWatchService> services = new ConcurrentHashMap<String, FolderWatchService>();
+
+	// files that another program is still working on, by preset
+	private final Map<String, Set<File>> incomplete = new ConcurrentHashMap<String, Set<File>>();
 	private final List<WatchJob> jobs = new CopyOnWriteArrayList<WatchJob>();
 	private final List<Runnable> listeners = new CopyOnWriteArrayList<Runnable>();
 
@@ -108,6 +114,12 @@ public class WatchManager {
 
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread thread = new Thread(r, "WatchManager");
+		thread.setDaemon(true);
+		return thread;
+	});
+
+	private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(r -> {
+		Thread thread = new Thread(r, "WatchManager-timer");
 		thread.setDaemon(true);
 		return thread;
 	});
@@ -279,6 +291,7 @@ public class WatchManager {
 	}
 
 	private void stopWatching(String name) {
+		incomplete.remove(name);
 		FolderWatchService service = services.remove(name);
 		if (service != null) {
 			try {
@@ -301,6 +314,7 @@ public class WatchManager {
 
 		List<File> files = new ArrayList<File>(preset.selectFiles());
 		files.removeAll(written.keySet());
+		files.removeIf(f -> Downloads.isTemporary(f) || Downloads.isIncomplete(f));
 		files.removeAll(renamed.get());
 		return submit(preset, files);
 	}
@@ -322,11 +336,29 @@ public class WatchManager {
 
 		List<File> selection = new ArrayList<File>();
 		for (File file : files) {
-			if (file.isFile() && !isWritten(file) && !RecycleBin.isRecycled(file) && (filter == null || filter.accept(file))) {
-				selection.add(file);
+			if (file.isFile() && !Downloads.isTemporary(file) && !isWritten(file) && !RecycleBin.isRecycled(file) && (filter == null || filter.accept(file))) {
+				if (Downloads.isIncomplete(file)) {
+					await(preset.getName(), file);
+				} else {
+					selection.add(file);
+				}
 			}
 		}
 		return preset.sortFiles(selection);
+	}
+
+	/**
+	 * Nothing happens to the file itself when the other program is done with it, so it is looked at from time to time
+	 */
+	private void await(String name, File file) {
+		incomplete.computeIfAbsent(name, k -> ConcurrentHashMap.newKeySet()).add(file);
+		timer.schedule(() -> {
+			FolderWatchService service = services.get(name);
+			Set<File> files = incomplete.getOrDefault(name, Set.of());
+			if (service != null && files.remove(file) && file.isFile()) {
+				service.addPendingFiles(List.of(file));
+			}
+		}, Math.max(settleDelay, 1000), TimeUnit.MILLISECONDS);
 	}
 
 	private boolean isWritten(File file) {
