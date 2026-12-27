@@ -284,11 +284,18 @@ Before renaming, FileBot Pro checks the new names:
 - **Illegal characters** for your file system are reported and can be replaced with **Validate**.
 - **Conflicts** (an existing file, two files with the same new name, a missing extension) are listed with the
   reason and the files involved: the source, the new name and folder, the file that would be overwritten, or which
-  duplicate is renamed (the highest quality one) and which is skipped. **Override** replaces the existing files, and
-  moves them to the trash (or deletes them if there is no trash), or to the **Folder for replaced files** in
-  **Preferences** › **General**, when the new ones are in their place. **Continue** keeps the current names of the
-  conflicting files and renames all others; when files are skipped the button reads **Skip** with their number.
-  The dialog shows how many files will be skipped and renamed.
+  duplicate is renamed (the highest quality one) and which is skipped. The dialog shows how many files will be
+  replaced, skipped and renamed.
+  - **Tick** the existing files that you want to replace (click the box or press `Space`). **Quality** compares both files:
+    resolution, codec and HDR, and which one is better. It is read in the background, which takes a while on a network
+    drive.
+  - **Replace If Better** ticks the files that are better than the existing ones: a repack, or else more pixels and
+    bits, or else a larger file.
+  - **Override** replaces all of the existing files at once.
+  - **Continue** keeps the current names of the files that are not ticked and renames all others. If no file is ticked,
+    the button reads **Skip** with the number of files.
+  - Replaced files are moved to the trash (or deleted if there is no trash), or to the **Folder for replaced files** in
+    **Preferences** › **General**, when the new ones are in their place.
 
 ## History
 

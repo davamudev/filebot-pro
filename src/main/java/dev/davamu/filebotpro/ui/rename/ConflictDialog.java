@@ -2,12 +2,15 @@ package dev.davamu.filebotpro.ui.rename;
 
 import static java.util.Collections.*;
 import static java.util.stream.Collectors.*;
+import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.MediaTypes.*;
 import static dev.davamu.filebotpro.ui.ThemeSupport.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ComponentAdapter;
@@ -23,10 +26,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.logging.Level;
 import java.util.stream.Stream;
 
 import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -37,6 +45,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.border.CompoundBorder;
 
 import ca.odell.glazedlists.BasicEventList;
@@ -46,6 +55,7 @@ import com.formdev.flatlaf.util.UIScale;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.UserFiles;
+import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.VideoQuality;
 import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
@@ -55,6 +65,9 @@ import net.miginfocom.swing.MigLayout;
 
 class ConflictDialog extends JDialog {
 
+	// a click there ticks the row
+	private static final int BOX_WIDTH = 32;
+
 	private EventList<Conflict> model = new BasicEventList<Conflict>();
 	private boolean cancel = true;
 
@@ -62,16 +75,28 @@ class ConflictDialog extends JDialog {
 	private final Set<File> replaced = new LinkedHashSet<File>();
 
 	private final int fileCount;
+	private final JLabel replaceLabel = new JLabel();
 	private final JLabel summaryLabel = new JLabel();
 	private final JButton continueButton;
 	private final JButton overrideButton;
+	private final JButton betterButton;
+
+	private final JList<Conflict> list;
+
+	// the quality of the files takes a while to read, e.g. on a network drive
+	private final ExecutorService comparison = Executors.newSingleThreadExecutor(r -> {
+		Thread thread = new Thread(r, "ConflictDialog-comparison");
+		thread.setDaemon(true);
+		return thread;
+	});
+	private int remaining = 0;
 
 	public ConflictDialog(Window owner, List<Conflict> conflicts, int fileCount) {
 		super(owner, "Conflicts", ModalityType.DOCUMENT_MODAL);
 		this.fileCount = fileCount;
 		model.addAll(conflicts);
 
-		JList<Conflict> list = new JList<Conflict>(new DefaultEventListModel<Conflict>(model)) {
+		list = new JList<Conflict>(new DefaultEventListModel<Conflict>(model)) {
 
 			@Override
 			public boolean getScrollableTracksViewportWidth() {
@@ -105,12 +130,20 @@ class ConflictDialog extends JDialog {
 		c.setLayout(new MigLayout("insets dialog, nogrid, fill", "", "[fill][pref!][pref!]"));
 
 		c.add(new JScrollPane(list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER), "grow, wrap");
+		replaceLabel.setVisible(false);
 		summaryLabel.setForeground(getSecondaryForeground());
+		c.add(replaceLabel, "hidemode 3");
 		c.add(summaryLabel, "growx, wrap");
 		c.add(newButton("Cancel", ResourceManager.getIcon("dialog.cancel"), this::cancel), "tag left");
 		continueButton = accent(newButton("Continue", ResourceManager.getIcon("dialog.continue"), this::ok));
 		continueButton.setToolTipText("Keep the current names of the conflicting files and rename all other files");
 		c.add(continueButton, "tag ok");
+
+		betterButton = newButton("Replace If Better", ResourceManager.getIcon("action.better"), evt -> replaceIfBetter());
+		betterButton.setToolTipText("Tick the files that are better than the existing ones: a repack, or else more pixels and bits, or else a larger file");
+		betterButton.setVisible(conflicts.stream().anyMatch(it -> it.override));
+		betterButton.setEnabled(false);
+		c.add(betterButton, "tag back, hidemode 3");
 
 		overrideButton = newButton("Override", ResourceManager.getIcon("dialog.continue.invalid"), this::override);
 		overrideButton.setToolTipText(getOverrideDescription());
@@ -121,7 +154,13 @@ class ConflictDialog extends JDialog {
 
 		installAction(c, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), newAction("Cancel", this::cancel));
 
+		installAction(list, KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), newAction("Replace", evt -> toggle(list.getSelectedValue())));
 		list.addMouseListener(mouseClicked(evt -> {
+			int row = list.locationToIndex(evt.getPoint());
+			if (row >= 0 && list.getCellBounds(row, row).contains(evt.getPoint()) && evt.getX() < UIScale.scale(BOX_WIDTH)) {
+				toggle(model.get(row));
+				return;
+			}
 			if (evt.getClickCount() == 2) {
 				Conflict selection = list.getSelectedValue();
 				if (selection != null) {
@@ -137,6 +176,48 @@ class ConflictDialog extends JDialog {
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 		setMinimumSize(WindowFit.scale(340, 280));
 		pack();
+
+		conflicts.stream().filter(it -> it.override).forEach(this::compare);
+	}
+
+	@Override
+	public void dispose() {
+		comparison.shutdownNow();
+		super.dispose();
+	}
+
+	private void compare(Conflict conflict) {
+		remaining++;
+		comparison.submit(() -> {
+			Comparison result = null;
+			try {
+				result = Comparison.of(conflict.source, conflict.destination);
+			} catch (Throwable e) {
+				debug.log(Level.WARNING, e, e::toString);
+			}
+			Comparison comparison = result;
+			SwingUtilities.invokeLater(() -> {
+				conflict.comparison = comparison;
+				remaining--;
+				betterButton.setEnabled(remaining == 0 && model.stream().anyMatch(Conflict::isBetter));
+				list.repaint();
+			});
+		});
+	}
+
+	private void toggle(Conflict conflict) {
+		if (conflict != null && conflict.override) {
+			conflict.replace = !conflict.replace;
+			list.repaint();
+			updateSummary();
+		}
+	}
+
+	private void replaceIfBetter() {
+		model.forEach(it -> it.replace = it.isBetter());
+		list.repaint();
+		updateSummary();
+		continueButton.requestFocusInWindow();
 	}
 
 	public boolean cancel() {
@@ -175,11 +256,14 @@ class ConflictDialog extends JDialog {
 	}
 
 	private void updateSummary() {
-		// Continue skips every file that is still listed as a conflict, all other files are renamed
-		int skipped = model.size();
+		// Continue skips every file that is still listed as a conflict and is not ticked, all other files are renamed
+		int ticked = (int) model.stream().filter(it -> it.replace).count();
+		int skipped = model.size() - ticked;
 		int renamed = Math.max(0, fileCount - skipped);
+		replaceLabel.setText(ticked == 1 ? "1 existing file will be replaced." : ticked + " existing files will be replaced.");
+		replaceLabel.setVisible(ticked > 0);
 		summaryLabel.setText(String.format("%s will be skipped, %s will be renamed", pluralize(skipped), pluralize(renamed)));
-		continueButton.setText(skipped > 0 ? "Skip " + pluralize(skipped) : "Continue");
+		continueButton.setText(skipped > 0 && ticked == 0 ? "Skip " + pluralize(skipped) : "Continue");
 	}
 
 	private static String pluralize(int count) {
@@ -200,6 +284,8 @@ class ConflictDialog extends JDialog {
 
 		private static final int DEFAULT_WIDTH = 640;
 
+		private final JCheckBox box = new JCheckBox();
+
 		public ConflictCellRenderer() {
 			setHighlightingEnabled(false);
 			setBorder(new CompoundBorder(new DashedSeparator(2, 4, getColor(0xEEEEEE), getPanelBackground()), getBorder()));
@@ -208,7 +294,7 @@ class ConflictDialog extends JDialog {
 		@Override
 		protected void configureListCellRendererComponent(JList list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
 			Conflict conflict = (Conflict) value;
-			Icon icon = ResourceManager.getIcon("status.warning");
+			Icon icon = conflict.override ? getBoxIcon(conflict.replace) : ResourceManager.getIcon("status.warning");
 			Color labelColor = isSelected ? list.getSelectionForeground() : getSecondaryForeground();
 
 			super.configureListCellRendererComponent(list, formatDetails(conflict, getTextWidth(list, icon), labelColor), index, isSelected, cellHasFocus);
@@ -216,11 +302,36 @@ class ConflictDialog extends JDialog {
 			setVerticalTextPosition(SwingConstants.TOP);
 			setToolTipText(formatToolTip(conflict));
 
+			// what the row is about and whether it is ticked, instead of all of its details
+			getAccessibleContext().setAccessibleName(conflict.source.getName() + ": " + conflict.issues.keySet().stream().map(kind -> Messages.tr(kind.toString())).collect(joining(", ")) + (conflict.replace ? ". " + Messages.tr("Replace") : ""));
+
 			// don't paint border on last element
 			setBorderPainted(index < list.getModel().getSize() - 1);
 
 			// the label never invalidates its parent, but the cell height depends on the text
 			invalidate();
+		}
+
+		private Icon getBoxIcon(boolean selected) {
+			Icon icon = UIManager.getIcon("CheckBox.icon");
+			return new Icon() {
+
+				@Override
+				public void paintIcon(Component c, Graphics g, int x, int y) {
+					box.setSelected(selected);
+					icon.paintIcon(box, g, x, y);
+				}
+
+				@Override
+				public int getIconWidth() {
+					return icon.getIconWidth();
+				}
+
+				@Override
+				public int getIconHeight() {
+					return icon.getIconHeight();
+				}
+			};
 		}
 
 		private int getTextWidth(JList list, Icon icon) {
@@ -247,6 +358,11 @@ class ConflictDialog extends JDialog {
 					html.append("<tr><td valign='top' style='padding:1px 12px 1px 0; color:").append(toHex(labelColor)).append("'><nobr>").append(escapeHTML(Messages.tr("Conflict", detail.label()))).append("</nobr></td>");
 					html.append("<td valign='top' width='100%' style='padding:1px 0'>").append(escapeHTML(detail.value())).append("</td></tr>");
 				}
+				if (kind == Conflict.Kind.FILE_EXISTS && conflict.override) {
+					// the row is there from the start, so that the list does not jump when the quality is known
+					html.append("<tr><td valign='top' style='padding:1px 12px 1px 0; color:").append(toHex(labelColor)).append("'><nobr>").append(escapeHTML(Messages.tr("Quality"))).append("</nobr></td>");
+					html.append("<td valign='top' width='100%' style='padding:1px 0'>").append(conflict.comparison == null ? "…" : escapeHTML(conflict.comparison.toString())).append("</td></tr>");
+				}
 				html.append("</table>");
 			});
 			return html.append("</body></html>").toString();
@@ -268,6 +384,39 @@ class ConflictDialog extends JDialog {
 	record Detail(String label, String value) {
 	}
 
+	/**
+	 * @param source
+	 *            quality of the new file, e.g. 2160p HEVC HDR10, or an empty text if it is not a video
+	 * @param result
+	 *            greater than 0 if the new file is better, and less than 0 if the existing one is
+	 */
+	record Comparison(String source, String destination, int result) {
+
+		static Comparison of(File source, File destination) {
+			return new Comparison(describe(source), describe(destination), VideoQuality.DESCENDING_ORDER.compare(destination, source));
+		}
+
+		private static String describe(File file) {
+			if (!VIDEO_FILES.accept(file) || !file.isFile()) {
+				return "";
+			}
+			MediaBindingBean media = new MediaBindingBean(file, file);
+			return Stream.<Callable<String>> of(media::getVideoFormat, media::getVideoCompressionFormat, media::getHighDynamicRange).map(it -> {
+				try {
+					return it.call();
+				} catch (Exception e) {
+					return null; // e.g. most videos have no HDR
+				}
+			}).filter(Objects::nonNull).filter(it -> !it.isBlank()).collect(joining(" "));
+		}
+
+		@Override
+		public String toString() {
+			String message = Messages.tr(result > 0 ? "The new file is better" : result < 0 ? "The existing file is better" : "Both are the same");
+			return source.isEmpty() || destination.isEmpty() ? message : message + ": " + source + " ➔ " + destination;
+		}
+	}
+
 	record Issue(String message, List<Detail> details) {
 
 		Issue(String message, Detail... details) {
@@ -284,6 +433,16 @@ class ConflictDialog extends JDialog {
 
 		public final Map<Kind, Issue> issues;
 		public final boolean override;
+
+		// the user wants to replace the existing file
+		boolean replace = false;
+
+		// null until both files have been read
+		Comparison comparison;
+
+		boolean isBetter() {
+			return override && comparison != null && comparison.result > 0;
+		}
 
 		public Conflict(File source, File destination, Map<Kind, Issue> issues, boolean override) {
 			this.source = source;
@@ -361,22 +520,36 @@ class ConflictDialog extends JDialog {
 			return null;
 		}
 
-		// exclude conflicts from rename map
-		for (Conflict it : dialog.getConflicts()) {
-			renameMap.remove(it.source);
-		}
+		dialog.replaced.addAll(getReplacedFiles(dialog.getConflicts(), renameMap));
 		return dialog.replaced;
+	}
+
+	/**
+	 * @param renameMap
+	 *            files that keep their name are removed
+	 * @return the existing files that the user has ticked
+	 */
+	static Set<File> getReplacedFiles(List<Conflict> conflicts, Map<File, File> renameMap) {
+		Set<File> replaced = new LinkedHashSet<File>();
+		for (Conflict it : conflicts) {
+			if (it.replace) {
+				replaced.add(it.destination);
+			} else {
+				renameMap.remove(it.source);
+			}
+		}
+		return replaced;
 	}
 
 	private static String getFileExistsMessage() {
 		RecycleBin recycleBin = RecycleBin.getDefault();
 		if (recycleBin.getFolder() != null) {
-			return "A file with the new name already exists. Override replaces it and moves it to your folder for replaced files, Continue skips this file.";
+			return "A file with the new name already exists. Tick this row to replace it: it is moved to your folder for replaced files.";
 		}
 		if (recycleBin.isDelete()) {
-			return "A file with the new name already exists. Override replaces it and deletes it permanently, Continue skips this file.";
+			return "A file with the new name already exists. Tick this row to replace it: it is deleted permanently.";
 		}
-		return "A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.";
+		return "A file with the new name already exists. Tick this row to replace it: it is moved to the trash, or deleted if there is no trash.";
 	}
 
 	static List<Conflict> getConflicts(Map<File, File> renameMap) {

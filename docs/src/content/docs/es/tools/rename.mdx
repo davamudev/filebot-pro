@@ -293,11 +293,18 @@ Antes de renombrar, FileBot Pro revisa los nombres nuevos:
 - Los **caracteres no válidos** para tu sistema de archivos se señalan y se pueden sustituir con **Validar**.
 - Los **conflictos** (un archivo que ya existe, dos archivos con el mismo nombre nuevo, una extensión que
   falta) se listan con su motivo y los archivos implicados: el origen, el nombre y la carpeta nuevos, el archivo
-  que se sobrescribiría, o qué duplicado se renombra (el de mayor calidad) y cuál se omite. **Sobrescribir**
-  sustituye los archivos existentes, y cuando los nuevos están en su sitio los mueve a la papelera (o los borra si no
-  hay papelera), o a la **Carpeta de archivos sustituidos** de **Preferencias** › **General**. **Continuar** mantiene el
-  nombre actual de los archivos en conflicto y renombra todos los demás; cuando se van a omitir archivos, el botón
-  dice **Omitir** con su número. El diálogo indica cuántos archivos se saltarán y cuántos se renombrarán.
+  que se sobrescribiría, o qué duplicado se renombra (el de mayor calidad) y cuál se omite. El diálogo indica cuántos
+  archivos se sustituirán, cuántos se omitirán y cuántos se renombrarán.
+  - **Marca** los archivos existentes que quieras sustituir (haz clic en la casilla o pulsa `Espacio`). **Calidad** compara
+    los dos archivos: resolución, códec y HDR, y cuál es mejor. Se lee en segundo plano, y en una unidad de red tarda un
+    poco.
+  - **Sustituir si mejora** marca los archivos que son mejores que los que ya existen: un repack, o si no más píxeles y
+    bits, o si no un archivo más grande.
+  - **Sobrescribir** sustituye de una vez todos los archivos existentes.
+  - **Continuar** mantiene el nombre actual de los archivos sin marcar y renombra todos los demás. Si no hay ninguno
+    marcado, el botón dice **Omitir** con el número de archivos.
+  - Los archivos sustituidos se mueven a la papelera (o se borran si no hay papelera), o a la **Carpeta de archivos
+    sustituidos** de **Preferencias** › **General**, cuando los nuevos están en su sitio.
 
 ## Historial
 

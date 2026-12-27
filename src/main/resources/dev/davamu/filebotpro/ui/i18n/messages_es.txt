@@ -1079,14 +1079,38 @@ Otro archivo de esta tanda tiene ahora este nombre y también se renombra, así 
 The new name leads to the same file, so there is nothing to rename. Continue skips this file.
 El nombre nuevo lleva al mismo archivo, así que no hay nada que renombrar. Continuar omite este archivo.
 
-A file with the new name already exists. Override replaces it and moves it to your folder for replaced files, Continue skips this file.
-Ya existe un archivo con el nombre nuevo. Sobrescribir lo reemplaza y lo mueve a tu carpeta de archivos sustituidos. Continuar omite este archivo.
+A file with the new name already exists. Tick this row to replace it: it is moved to your folder for replaced files.
+Ya existe un archivo con el nombre nuevo. Marca esta fila para sustituirlo: se mueve a tu carpeta de archivos sustituidos.
 
-A file with the new name already exists. Override replaces it and deletes it permanently, Continue skips this file.
-Ya existe un archivo con el nombre nuevo. Sobrescribir lo reemplaza y lo borra para siempre. Continuar omite este archivo.
+A file with the new name already exists. Tick this row to replace it: it is deleted permanently.
+Ya existe un archivo con el nombre nuevo. Marca esta fila para sustituirlo: se borra para siempre.
 
-A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.
-Ya existe un archivo con el nombre nuevo. Sobrescribir mueve el archivo existente a la papelera (o lo borra si no hay papelera) y lo reemplaza. Continuar omite este archivo.
+A file with the new name already exists. Tick this row to replace it: it is moved to the trash, or deleted if there is no trash.
+Ya existe un archivo con el nombre nuevo. Marca esta fila para sustituirlo: se mueve a la papelera, o se borra si no hay papelera.
+
+Quality
+Calidad
+
+The new file is better
+El archivo nuevo es mejor
+
+The existing file is better
+El que ya existe es mejor
+
+Both are the same
+Los dos son iguales
+
+Replace If Better
+Sustituir si mejora
+
+Tick the files that are better than the existing ones: a repack, or else more pixels and bits, or else a larger file
+Marca los archivos que son mejores que los que ya existen: un repack, o si no más píxeles y bits, o si no un archivo más grande
+
+%d existing files will be replaced.
+Se sustituirán %d archivos que ya existen.
+
+1 existing file will be replaced.
+Se sustituirá 1 archivo que ya existe.
 
 %d files would get the same new name. Only the highest-quality file is renamed, this one is skipped.
 %d archivos tendrían el mismo nombre nuevo. Solo se renombra el de más calidad, y este se omite.

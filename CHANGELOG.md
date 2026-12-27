@@ -35,6 +35,7 @@ All notable changes to FileBot Pro.
 - A system notification tells when a watched folder has a file that is not renamed (**Preferences** › **General**).
 - You are told before anything is copied if a drive has no room for the files.
 - The progress bar counts bytes when files are copied or moved to another drive, so it also moves within a large file.
+- Conflicts: tick the files to replace one by one, compare their quality, or replace only those that get better.
 
 ### Changed
 
