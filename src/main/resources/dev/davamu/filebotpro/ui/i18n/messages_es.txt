@@ -2374,6 +2374,27 @@ sin año en el nombre del archivo ni de la carpeta
 destination already exists
 el destino ya existe
 
+Failed to identify or process any files
+no se ha identificado
+
+Failed to match files to episode data
+ningún episodio encaja
+
+Failed to fetch episode data for [%s]: %s
+no se han podido descargar los episodios de [%s]: %s
+
+No media files: %s
+no hay archivos multimedia: %s
+
+The preset has no format
+el preset no tiene formato
+
+Multiple queries: Processing multiple shows at once requires -non-strict matching: %s
+hay varias series posibles: %s
+
+Multiple options: Advanced auto-selection requires -non-strict matching: %s
+hay varias series posibles: %s
+
 another edition has this name
 otra edición tiene ese nombre
 

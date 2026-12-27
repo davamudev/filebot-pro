@@ -58,13 +58,13 @@ public final class SystemNotification {
 	}
 
 	/**
-	 * Tell the user about something that has happened in the background
+	 * Tell the user about something that has happened in the background, whether or not they want to know about long tasks
 	 *
 	 * @param message
 	 *            in the language of the interface
 	 */
 	public static void tell(String message) {
-		if (isEnabled()) {
+		if (!GraphicsEnvironment.isHeadless()) {
 			javax.swing.SwingUtilities.invokeLater(() -> show(getApplicationName(), message));
 		}
 	}

@@ -320,6 +320,22 @@ public class WatchManagerTest {
 		assertEquals(2, batches.size());
 	}
 
+	@Test
+	public void driveThatIsNotConnected() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}").withOutputFolder(folder.resolve("missing").toString());
+		File file = Files.writeString(folder.resolve("a.mkv"), "a").toFile();
+		List<String> messages = new CopyOnWriteArrayList<String>();
+		WatchManager m = manager(WatchManager::rename);
+		m.notification = messages::add;
+
+		WatchJob job = m.runNow("Videos");
+		await(job);
+		awaitMessages(messages, 1);
+		assertEquals(Status.FAILED, job.getStatus());
+		assertEquals(Set.of(file), job.getNotRenamed().keySet());
+		assertEquals(List.of("Videos: a.mkv has not been renamed (Folder not found: " + folder.resolve("missing") + ")"), messages);
+	}
+
 	private static void awaitMessages(List<String> messages, int count) throws Exception {
 		for (int i = 0; i < 100 && messages.size() < count; i++) {
 			Thread.sleep(50);

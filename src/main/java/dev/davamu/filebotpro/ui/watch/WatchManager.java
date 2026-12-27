@@ -8,6 +8,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -366,7 +367,14 @@ public class WatchManager {
 			results.forEach(f -> written.put(f, f.lastModified()));
 			job.done(results.size());
 		} catch (Throwable e) {
-			job.failed(e.getMessage() != null ? e.getMessage() : e.toString());
+			String error = e.getMessage() != null ? e.getMessage() : e.toString();
+			job.failed(error);
+			if (job.getNotRenamed().isEmpty()) {
+				// e.g. the drive of the output folder is not connected
+				Map<File, String> failures = new LinkedHashMap<File, String>();
+				job.getFiles().forEach(f -> failures.put(f, error));
+				job.setNotRenamed(failures);
+			}
 			debug.log(Level.WARNING, e, e::toString);
 		} finally {
 			JobLogHandler.CURRENT.remove();
