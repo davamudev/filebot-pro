@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.*;
 import static java.util.stream.Collectors.*;
 import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.MediaTypes.*;
+import static dev.davamu.filebotpro.similarity.Normalization.*;
 import static dev.davamu.filebotpro.subtitle.SubtitleUtilities.*;
 import static dev.davamu.filebotpro.media.XattrMetaInfo.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
@@ -58,6 +59,7 @@ import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.EmbeddedTags;
 import dev.davamu.filebotpro.media.MatroskaSubtitles;
 import dev.davamu.filebotpro.media.MatroskaTracks;
+import dev.davamu.filebotpro.media.MediaDetection;
 import dev.davamu.filebotpro.media.VideoFrame;
 import dev.davamu.filebotpro.platform.mac.FinderTags;
 import dev.davamu.filebotpro.subtitle.SubtitleFormat;
@@ -516,7 +518,7 @@ public class PostProcess {
 	/**
 	 * Move (or copy, link, ...) the extras of renamed videos to their new folder: extras files with the same name and an
 	 * extras suffix (e.g. Movie-trailer.mkv is renamed to New Name-trailer.mkv), and Plex extras folders (e.g. Trailers) if
-	 * the source folder holds only one video.
+	 * the movie has a folder of its own.
 	 */
 	public static void importExtras(Map<File, File> renameLog, RenameAction action) {
 		importExtras(renameLog, action, new AllowedFolders(List.of()));
@@ -524,6 +526,9 @@ public class PostProcess {
 
 	public static void importExtras(Map<File, File> renameLog, RenameAction action, AllowedFolders folders) {
 		Set<File> imported = new HashSet<File>();
+
+		// also the videos that are not there anymore, because they have been moved
+		Set<File> videos = renameLog.keySet().stream().map(File::getAbsoluteFile).filter(VIDEO_FILES::accept).collect(toCollection(HashSet::new));
 
 		for (Map.Entry<File, File> it : renameLog.entrySet()) {
 			File source = it.getKey().getAbsoluteFile();
@@ -547,13 +552,14 @@ public class PostProcess {
 				}
 			}
 
-			// extras folders only belong to the video if it is the only video in the folder (i.e. a movie folder)
-			if (getChildren(sourceFolder, VIDEO_FILES).size() > 1) {
+			List<File> extrasFolders = getChildren(sourceFolder, f -> f.isDirectory() && EXTRAS_FOLDER.matcher(f.getName()).matches() && listFiles(f, VIDEO_FILES).size() > 0);
+			if (extrasFolders.size() > 0 && !isMovieFolder(sourceFolder, source, destination, videos)) {
+				log.fine(String.format("[extras] Leave %s alone, because [%s] is not the folder of this movie alone", extrasFolders, sourceFolder));
 				continue;
 			}
 
-			for (File folder : getChildren(sourceFolder, FOLDERS)) {
-				if (!EXTRAS_FOLDER.matcher(folder.getName()).matches() || !imported.add(folder)) {
+			for (File folder : extrasFolders) {
+				if (!imported.add(folder)) {
 					continue;
 				}
 
@@ -573,6 +579,35 @@ public class PostProcess {
 				deleteEmptyFolders(folder);
 			}
 		}
+	}
+
+	/**
+	 * Extras folders only belong to a movie that has a folder of its own, e.g. The.Matrix.1999.1080p/Featurettes. Any other folder may have a folder with such a name as well, e.g.
+	 * Downloads/Other.
+	 *
+	 * @param videos
+	 *            all of the videos that have been renamed, by their original path
+	 */
+	private static boolean isMovieFolder(File folder, File source, File destination, Set<File> videos) {
+		if (videos.stream().anyMatch(f -> !f.equals(source) && folder.equals(f.getParentFile()))) {
+			return false;
+		}
+		String sourceName = getNameWithoutExtension(source.getName());
+		if (getChildren(folder, f -> VIDEO_FILES.accept(f) && !f.equals(source) && !EXTRAS_SUFFIX.matcher(getNameWithoutExtension(f.getName())).replaceFirst("").equalsIgnoreCase(sourceName)).size() > 0) {
+			return false;
+		}
+
+		// the extras of a series do not belong to one of its episodes
+		Object match = xattr.getMetaInfo(destination);
+		if (match instanceof Episode || !(match instanceof Movie) && MediaDetection.isEpisode(destination.getName(), true)) {
+			return false;
+		}
+
+		// the folder is named after the movie, or like the file
+		String name = " " + normalizePunctuation(folder.getName()).toLowerCase() + " ";
+		List<String> names = new ArrayList<String>(match instanceof Movie ? ((Movie) match).getEffectiveNamesWithoutYear() : List.of(getNameWithoutExtension(destination.getName()).replaceAll("[(\\[{][^)\\]}]*[)\\]}]", " ")));
+		names.add(sourceName);
+		return names.stream().map(it -> normalizePunctuation(it).toLowerCase()).anyMatch(it -> it.length() > 0 && name.contains(" " + it + " "));
 	}
 
 	private static void transferExtra(File from, File to, RenameAction action, AllowedFolders folders) {
