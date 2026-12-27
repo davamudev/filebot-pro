@@ -114,6 +114,33 @@ public class ExistingFoldersTest {
 	}
 
 	@Test
+	public void newEpisodesThatAreInTheFolderAlready() throws Exception {
+		for (int i = 1; i <= 3; i++) {
+			episode("TV/Firefly/Season 1/" + i + ".mkv", FIREFLY);
+		}
+		assertEquals("TV/Firefly/Season 1/new.mkv", find(FIREFLY, "TV/Firefly (2002)/Season 01/new.mkv", file("TV/Firefly/new.mkv")));
+	}
+
+	/**
+	 * All of the episodes go to the same folder, whatever their titles are
+	 */
+	@Test
+	public void charactersThatAreNotAllowed() throws Exception {
+		episode("TV/Firefly/Season 1/a.mkv", FIREFLY);
+		File source = file("in/new.mkv"), folder = this.folder.resolve("TV").toFile();
+		for (String title : List.of("The Train Job", "Who Are You?", "Part 1: Shindig")) {
+			File result = ExistingFolders.find(FIREFLY, source, new File(folder, "Firefly (2002)/Season 01/" + title + ".mkv"), List.of(source));
+			assertEquals(new File(folder, "Firefly/Season 1/" + title + ".mkv"), result);
+			assertEquals(new File("Firefly/Season 1/" + title), ExistingFolders.find(FIREFLY, new File(folder, "b.mkv"), new File("Firefly (2002)/Season 01/" + title), List.of()));
+		}
+
+		// the name of the series as well
+		Episode csi = episode("TheTVDB", 72546, "CSI: Miami", 2002, 1);
+		episode("TV/CSI Miami/Season 1/a.mkv", csi);
+		assertEquals(new File(folder, "CSI Miami/Season 1/What?.mkv"), ExistingFolders.find(csi, source, new File(folder, "CSI: Miami (2002)/Season 01/What?.mkv"), List.of(source)));
+	}
+
+	@Test
 	public void pathsThatStartAtTheFolderOfTheFile() throws Exception {
 		episode("TV/Firefly/a.mkv", FIREFLY);
 		File source = file("TV/new.mkv");

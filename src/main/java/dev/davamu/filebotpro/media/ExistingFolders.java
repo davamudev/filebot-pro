@@ -6,12 +6,14 @@ import static dev.davamu.filebotpro.media.XattrMetaInfo.*;
 import static dev.davamu.filebotpro.util.FileUtilities.*;
 
 import java.io.File;
-import java.nio.file.Path;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.SeriesInfo;
@@ -37,10 +39,19 @@ public final class ExistingFolders {
 	// the files of a batch belong to the same few series, but the folder may be a new one the next time
 	private static final long TIME_TO_LIVE = 10_000;
 
-	private record Folder(File file, long time) {
+	private record Cached(Object value, long time) {
 	}
 
-	private static final Map<List<Object>, Folder> cache = new ConcurrentHashMap<List<Object>, Folder>();
+	private static final Map<List<Object>, Cached> cache = new ConcurrentHashMap<List<Object>, Cached>();
+
+	private static Object getCached(List<Object> key, Supplier<Object> supplier) {
+		Cached cached = cache.get(key);
+		if (cached == null || System.currentTimeMillis() - cached.time > TIME_TO_LIVE) {
+			cached = new Cached(supplier.get(), System.currentTimeMillis());
+			cache.put(key, cached);
+		}
+		return cached.value;
+	}
 
 	// enough to find a file that has been renamed before
 	private static final int MAX_FILES = 20;
@@ -51,17 +62,19 @@ public final class ExistingFolders {
 	 * @param destination
 	 *            its new path, which may start at the folder of the file
 	 * @param sources
-	 *            all of the files that are going to be renamed: a series that is being moved to another folder does not keep the old one
+	 *            all of the files that are going to be renamed: a series that gets new names itself does not keep its folder
 	 * @return the path in the folder that the series already has, or else the given path
 	 */
 	public static File find(Object match, File source, File destination, Collection<File> sources) {
-		if (!(match instanceof Episode) || isInvalidFilePath(destination)) {
+		if (!(match instanceof Episode)) {
 			return destination;
 		}
 
+		// characters that are not allowed are replaced before the file is renamed, e.g. in Who Are You?
 		Episode episode = (Episode) match;
 		File path = resolve(source, destination);
-		File folder = SeriesFolder.findNamed(episode, path);
+		File valid = isInvalidFilePath(path) ? validateFilePath(path) : path;
+		File folder = SeriesFolder.findNamed(episode, valid);
 		if (folder == null) {
 			return destination;
 		}
@@ -75,32 +88,45 @@ public final class ExistingFolders {
 		}
 
 		// Season 1 is the folder of Season 01
-		Path tail = folder.toPath().relativize(path.toPath());
 		File parent = target;
-		if (tail.getNameCount() > 1) {
-			parent = new File(target, tail.getName(0).toString());
+		int count = folder.toPath().relativize(valid.toPath()).getNameCount();
+		if (count > 1) {
+			parent = new File(target, listPathTail(valid, count, false).get(0).getName());
 			if (!parent.exists()) {
 				File season = getSeasonFolder(parent);
 				if (season != null && !isMoved(season, sources)) {
 					parent = season;
 				}
 			}
-			tail = tail.subpath(1, tail.getNameCount());
+			count--;
 		}
 
-		File result = new File(parent, tail.toString());
-		if (result.equals(path)) {
+		File result = parent;
+		for (File it : listPathTail(valid, count, false)) {
+			result = new File(result, it.getName());
+		}
+		if (result.equals(valid)) {
 			return destination;
 		}
-		if (destination.isAbsolute() || source.getParentFile() == null || !result.toPath().startsWith(source.getParentFile().toPath())) {
-			return result;
+
+		// the name of the file as it is, so that the user can still choose what to replace in it
+		result = parent;
+		for (File it : listPathTail(path, count, false)) {
+			result = new File(result, it.getName());
 		}
-		return source.getParentFile().toPath().relativize(result.toPath()).toFile();
+
+		String base = source.getParentFile() == null ? null : source.getParentFile().getPath() + File.separator;
+		return destination.isAbsolute() || base == null || !result.getPath().startsWith(base) ? result : new File(result.getPath().substring(base.length()));
 	}
 
+	/**
+	 * @return true if most of the videos in the folder get new names, so that the few others are left behind and not the other way around
+	 */
 	private static boolean isMoved(File folder, Collection<File> sources) {
-		String path = folder.getPath() + File.separator;
-		return sources.stream().anyMatch(f -> f.getPath().regionMatches(true, 0, path, 0, path.length()));
+		return (Boolean) getCached(List.of("moved", folder, sources.size()), () -> {
+			Set<File> videos = new HashSet<File>(listFiles(folder, VIDEO_FILES));
+			return sources.stream().filter(videos::contains).count() * 2 > videos.size();
+		});
 	}
 
 	private static File getFolder(Episode episode, File folder) {
@@ -109,16 +135,12 @@ public final class ExistingFolders {
 			return null;
 		}
 
-		List<Object> key = List.of(folder.getParentFile(), series.getDatabase(), series.getId());
-		Folder cached = cache.get(key);
-		if (cached == null || System.currentTimeMillis() - cached.time > TIME_TO_LIVE) {
+		return (File) getCached(List.of(folder.getParentFile(), series.getDatabase(), series.getId()), () -> {
 			List<File> folders = getChildren(folder.getParentFile(), f -> f.isDirectory() && SeriesFolder.isSimilar(episode, f)).stream().filter(f -> isSameSeries(series, f)).toList();
 
 			// it is in two folders already
-			cached = new Folder(folders.size() == 1 ? folders.get(0) : null, System.currentTimeMillis());
-			cache.put(key, cached);
-		}
-		return cached.file;
+			return folders.size() == 1 ? folders.get(0) : null;
+		});
 	}
 
 	private static File getSeasonFolder(File folder) {
