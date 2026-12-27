@@ -57,6 +57,12 @@ public class WindowFitTest {
 	}
 
 	@Test
+	public void contentThatScrollsIsMeasuredAsAWhole() {
+		JPanel content = content();
+		assertEquals(WindowFit.measure(content), WindowFit.measure(WindowFit.scroll(content)));
+	}
+
+	@Test
 	public void sizeOfTheWindowDoesNotMatter() {
 		JPanel content = content();
 		content.setSize(content.getPreferredSize());

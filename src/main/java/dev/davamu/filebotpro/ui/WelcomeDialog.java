@@ -68,7 +68,7 @@ public class WelcomeDialog extends JDialog {
 
 		content.registerKeyboardAction(evt -> dispose(), KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
-		setContentPane(content);
+		setContentPane(WindowFit.scroll(content));
 		getRootPane().setDefaultButton(guide);
 		addWindowListener(new java.awt.event.WindowAdapter() {
 

@@ -11,8 +11,11 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.WindowEvent;
 
+import javax.swing.BorderFactory;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JScrollPane;
 import javax.swing.RootPaneContainer;
 import javax.swing.SwingUtilities;
 
@@ -55,7 +58,17 @@ public final class WindowFit {
 	}
 
 	/**
-	 * Make the window large enough for the smallest size its content can take, keeping its center where it was
+	 * The content of a window that cannot be resized: it scrolls if the screen is too small for all of it
+	 */
+	public static JScrollPane scroll(JComponent content) {
+		JScrollPane pane = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		pane.setBorder(BorderFactory.createEmptyBorder());
+		pane.getVerticalScrollBar().setUnitIncrement(UIScale.scale(16));
+		return pane;
+	}
+
+	/**
+	 * Make the window large enough for the smallest size its content can take, but not larger than the screen, keeping its center where it was
 	 */
 	public static void fit(Window window) {
 		if (!window.isShowing() || !(window instanceof RootPaneContainer)) {
@@ -64,15 +77,14 @@ public final class WindowFit {
 
 		Dimension size = window.getSize();
 		Dimension needed = getNeededSize(window);
-		if (needed.width <= size.width && needed.height <= size.height) {
-			return;
-		}
-
 		Rectangle screen = getScreenBounds(window);
 		int width = Math.min(Math.max(size.width, needed.width), screen.width);
 		int height = Math.min(Math.max(size.height, needed.height), screen.height);
+		if ((width == size.width && height == size.height) || (window instanceof JFrame && width <= size.width && height <= size.height)) {
+			return;
+		}
 
-		// grow around the center, and stay on the screen
+		// around the center, and on the screen
 		int x = window.getX() - (width - size.width) / 2;
 		int y = window.getY() - (height - size.height) / 2;
 		x = Math.max(screen.x, Math.min(x, screen.x + screen.width - width));
@@ -100,6 +112,10 @@ public final class WindowFit {
 	}
 
 	static Dimension measure(Container content) {
+		if (content instanceof JScrollPane && ((JScrollPane) content).getViewport().getView() instanceof Container) {
+			return measure((Container) ((JScrollPane) content).getViewport().getView());
+		}
+
 		// from the start, because what MigLayout remembers depends on the current size
 		content.invalidate();
 		Dimension minimum = content.getMinimumSize();
