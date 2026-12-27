@@ -40,6 +40,8 @@ All notable changes to FileBot Pro.
 - The REST API also takes a job as a simple form, so that qBittorrent, Transmission and SABnzbd can start it with `curl`.
 - Windows: `scoop install` and `scoop update` with the manifest of each release.
 - Unraid: a template sets up the Docker image by filling in fields.
+- Undo also removes the artwork, NFO files, subtitles and folders that were added for the files, also with `-revert`.
+- `-json` tells what `-revert` has done.
 
 ### Changed
 

@@ -18,6 +18,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -28,6 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 
+import dev.davamu.filebotpro.History.Created;
 import dev.davamu.filebotpro.History.Element;
 import dev.davamu.filebotpro.History.Sequence;
 
@@ -171,7 +173,7 @@ public final class HistorySpooler {
 			Sequence previous = persistedSequences.get(sequence);
 
 			// sequence is already in the history file
-			if (previous != null && previous.elements().size() == sequence.elements().size()) {
+			if (previous != null && previous.elements().size() == sequence.elements().size() && previous.created().equals(sequence.created())) {
 				continue;
 			}
 
@@ -297,6 +299,57 @@ public final class HistorySpooler {
 		sessionHistoryTotalSize += list.size();
 		modified = true;
 		return sequence;
+	}
+
+	/**
+	 * Add a file that has been made for renamed files, e.g. their poster, to the last sequence with a file in the same folder or below
+	 *
+	 * @return false if there is none, e.g. because the renamed files have been in the library for a long time
+	 */
+	public synchronized boolean appendCreated(File file) {
+		Sequence sequence = getSequence(file.getParentFile());
+		if (sequence == null) {
+			return false;
+		}
+
+		sequence.addCreated(Created.file(file));
+		modified = true;
+		commitPeriodically();
+		return true;
+	}
+
+	/**
+	 * Add folders that have been made for the renamed files of the given sequence
+	 */
+	public synchronized void appendFolders(Sequence sequence, Collection<File> folders) {
+		for (File folder : folders) {
+			if (folder.isDirectory()) {
+				sequence.addCreated(Created.folder(folder));
+				modified = true;
+			}
+		}
+	}
+
+	/**
+	 * @return true if this process has made the file for renamed files
+	 */
+	synchronized boolean isCreated(File file) {
+		return sessionHistory.sequences().stream().flatMap(s -> s.created().stream()).anyMatch(it -> !it.isFolder() && it.path().equals(file));
+	}
+
+	/**
+	 * @return the last sequence of this process with a file in the given folder or below, or null
+	 */
+	public synchronized Sequence getSequence(File folder) {
+		List<Sequence> sequences = sessionHistory.sequences();
+		for (int i = sequences.size() - 1; i >= 0; i--) {
+			for (Element it : sequences.get(i).elements()) {
+				if (resolve(new File(it.dir(), it.from()), new File(it.to())).toPath().startsWith(folder.toPath())) {
+					return sequences.get(i);
+				}
+			}
+		}
+		return null;
 	}
 
 	public synchronized void append(History importHistory) {

@@ -63,10 +63,13 @@ The gear button next to it holds the **Rename Options**:
     Pick one or more languages with **Subtitle Languages …** (the language of the names by default) and hover the option
     to see them all. Each language is a download of its own, and without an
     [OpenSubtitles account](/tools/subtitles/) you can download five a day.
-  - **Undo Last Rename** does not delete the files that were created.
 - **Undo Last Rename** (`Ctrl`+`Z`): move the files of the last rename of this session back and put them in the list
   again. Press it again for the rename before that one. A file whose original path has been taken by another file
   since is left where it is.
+  - The artwork, NFO files and subtitles that were added for the files go to the trash, and the folders that were made for
+    them are deleted if they are empty. Clear the checkbox in the question to keep them.
+  - What was there before stays, and so does a file that has changed since, e.g. an NFO file that Jellyfin has written to,
+    or the poster of a series that still has other episodes.
 
 When a series or movie can't be identified, FileBot Pro asks for its name. You can also type its id: `tt0133093`
 (IMDb) or the number of the series or movie in the selected source (e.g. `81189` for TheTVDB).
@@ -309,5 +312,5 @@ Before renaming, FileBot Pro checks the new names:
 ## History
 
 Every rename is stored in the history (**History** button). Filter it, select a session or single files and
-use **Revert Selection** to move them back to where they were. **Export** and **Import** save the history to
-a file and load it again.
+use **Revert Selection** to move them back to where they were, together with the artwork, NFO files and subtitles that
+were added for them. **Export** and **Import** save the history to a file and load it again.

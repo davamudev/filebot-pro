@@ -46,6 +46,7 @@ import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -456,6 +457,7 @@ class HistoryDialog extends JDialog {
 			File directory = null;
 
 			Option selectedOption = Option.ChangeDirectory;
+			JCheckBox removeCreated = null;
 
 			// change directory option
 			while (selectedOption == Option.ChangeDirectory) {
@@ -467,6 +469,11 @@ class HistoryDialog extends JDialog {
 
 				if (missingFiles.isEmpty()) {
 					message = String.format("Are you sure you want to revert %d file(s)?", elements.size());
+					// nobody knows where the artwork is if the files are in another folder now
+					removeCreated = directory == null ? RenameAction.createRemoveOption(parent(), getRenameMap(directory)) : null;
+					if (removeCreated != null) {
+						message = new Object[] { message, removeCreated };
+					}
 					type = QUESTION_MESSAGE;
 					options = EnumSet.of(Option.Revert, Option.ChangeDirectory, Option.Cancel);
 				} else {
@@ -509,18 +516,20 @@ class HistoryDialog extends JDialog {
 
 			// rename files
 			if (selectedOption == Option.Revert) {
-				revert(directory, elements);
+				revert(directory, elements, directory == null && (removeCreated == null || removeCreated.isSelected()));
 			}
 		}
 
-		private void revert(File directory, List<Element> elements) {
+		private void revert(File directory, List<Element> elements, boolean removeCreated) {
 			Map<File, File> renamePlan = getRenameMap(directory);
+			Map<File, File> reverted = new LinkedHashMap<File, File>();
 
 			int count = 0;
 			for (Entry<File, File> entry : renamePlan.entrySet()) {
 				File current = entry.getKey();
 				try {
 					File original = StandardRenameAction.revert(current, entry.getValue());
+					reverted.put(current, original);
 					count++;
 
 					// clear xattr that may or may not exist, but not the ones of a file that has been copied
@@ -532,6 +541,8 @@ class HistoryDialog extends JDialog {
 					log.log(Level.WARNING, String.format("Failed to revert %s: %s", current.getName(), e.getMessage()), e);
 				}
 			}
+
+			RenameAction.removeCreatedFiles(reverted, removeCreated);
 
 			JLabel status = parent().getInfoLabel();
 			if (count == elements.size()) {

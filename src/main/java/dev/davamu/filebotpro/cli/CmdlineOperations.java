@@ -54,6 +54,7 @@ import groovy.lang.Closure;
 
 import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.CopyPlan;
+import dev.davamu.filebotpro.CreatedFiles;
 import dev.davamu.filebotpro.ExitCode;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
@@ -922,7 +923,7 @@ public class CmdlineOperations implements CmdlineInterface {
 		return VIDEO_FILES.accept(file) || AUDIO_FILES.accept(file) || SUBTITLE_FILES.accept(file) || isDiskFolder(file);
 	}
 
-	private void report(File from, File to, RenameAction action, String status, String reason, Object match) {
+	private void report(File from, File to, Object action, String status, String reason, Object match) {
 		if (reason == null || NOTHING_TO_DO.contains(reason)) {
 			finished.add(from);
 			failures.remove(from);
@@ -1138,6 +1139,7 @@ public class CmdlineOperations implements CmdlineInterface {
 					// rename file, throw exception on failure
 					if (!destination.equals(source) && !destination.exists()) {
 						log.info(format("[%s] from [%s] to [%s]", renameAction, source, destination));
+						List<File> folders = CreatedFiles.getMissingFolders(destination);
 						File renamed;
 						try {
 							renamed = RenameService.rename(renameAction, source, destination);
@@ -1173,7 +1175,7 @@ public class CmdlineOperations implements CmdlineInterface {
 						}
 
 						// update history and xattr metadata right away
-						historySequence = writeHistory(renameAction, source, destination, metaInfo.get(source), historySequence);
+						historySequence = writeHistory(renameAction, source, destination, folders, metaInfo.get(source), historySequence);
 					} else {
 						if (overridden != null) {
 							overridden.restore();
@@ -1223,7 +1225,7 @@ public class CmdlineOperations implements CmdlineInterface {
 		});
 	}
 
-	protected History.Sequence writeHistory(RenameAction action, File source, File destination, Object metaInfo, History.Sequence sequence) {
+	protected History.Sequence writeHistory(RenameAction action, File source, File destination, List<File> folders, Object metaInfo, History.Sequence sequence) {
 		// write xattr metadata
 		if (metaInfo != null && destination.isFile()) {
 			// remember Last Modified date
@@ -1237,7 +1239,7 @@ public class CmdlineOperations implements CmdlineInterface {
 		}
 
 		// write rename history
-		return RenameService.appendHistory(action, sequence, source, destination);
+		return RenameService.appendHistory(action, sequence, source, destination, folders);
 	}
 
 	protected File nextAvailableIndexedName(File file) {
@@ -1245,6 +1247,19 @@ public class CmdlineOperations implements CmdlineInterface {
 		String name = getName(file);
 		String ext = getExtension(file);
 		return IntStream.range(1, 100).mapToObj(i -> new File(parent, name + '.' + i + '.' + ext)).filter(f -> !f.exists()).findFirst().get();
+	}
+
+	// actions of -revert in the report
+	private static final String REVERT = "REVERT", REMOVE = "REMOVE";
+
+	private boolean keepCreatedFiles = false;
+
+	/**
+	 * @param keepCreatedFiles
+	 *            true to leave the artwork, NFO files and subtitles alone that have been made for files that are reverted
+	 */
+	public void setKeepCreatedFiles(boolean keepCreatedFiles) {
+		this.keepCreatedFiles = keepCreatedFiles;
 	}
 
 	private RecycleBin recycleBin = RecycleBin.getDefault();
@@ -1513,8 +1528,8 @@ public class CmdlineOperations implements CmdlineInterface {
 		File destination = new File(movieFile.getParentFile(), naming.format(movieFile, descriptor, extension));
 		log.info(format("Writing [%s] to [%s]", subtitleFile.getName(), destination.getName()));
 
-		writeFile(data, destination);
-		return destination;
+		ByteBuffer content = data;
+		return CreatedFiles.write(destination, () -> writeFile(content, destination));
 	}
 
 	protected <T> List<T> applyExpressionFilter(List<T> input, ExpressionFilter filter) {
@@ -1892,6 +1907,12 @@ public class CmdlineOperations implements CmdlineInterface {
 			}).collect(toList());
 		}
 
+		return revert(history, revertList, filter, action);
+	}
+
+	private List<File> revert(History history, List<Entry<File, File>> revertList, FileFilter filter, RenameAction action) {
+		Map<File, File> revertMap = new LinkedHashMap<File, File>();
+
 		// revert most recent renames first, so that files renamed multiple times (A to B, B to C) are reverted step by step (C to B, B to A)
 		List<File> reverted = new ArrayList<File>();
 		for (Entry<File, File> it : revertList) {
@@ -1914,10 +1935,25 @@ public class CmdlineOperations implements CmdlineInterface {
 							xattr.clear(file);
 						}
 						reverted.add(file);
+						revertMap.put(current, original);
+						report(current, original, REVERT, PROCESSED, null, null);
 					}
 				} catch (Exception e) {
 					log.warning("Failed to revert file: " + e);
+					report(current, original, REVERT, FAILED, e.getMessage() == null ? e.toString() : e.getMessage(), null);
 				}
+			} else {
+				reverted.add(original);
+				revertMap.put(current, original);
+				report(current, original, action, PROCESSED, null, null);
+			}
+		}
+
+		// artwork, NFO files, subtitles and folders that have been made for them
+		if (!keepCreatedFiles) {
+			for (File file : action.canRevert() ? CreatedFiles.remove(history, revertMap, recycleBin) : CreatedFiles.find(history, revertMap)) {
+				log.info(format("Remove [%s]", file));
+				report(file, null, action.canRevert() ? REMOVE : action, PROCESSED, null, null);
 			}
 		}
 		return reverted;

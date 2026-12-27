@@ -32,6 +32,7 @@ import org.codehaus.groovy.runtime.typehandling.DefaultTypeTransformation;
 import groovy.json.JsonBuilder;
 import groovy.lang.Closure;
 import groovy.lang.Range;
+import dev.davamu.filebotpro.CreatedFiles;
 import dev.davamu.filebotpro.MediaTypes;
 import dev.davamu.filebotpro.MetaAttributeView;
 import dev.davamu.filebotpro.UserFiles;
@@ -268,7 +269,7 @@ public class ScriptShellMethods {
 	}
 
 	public static File copyAs(File self, File destination) throws IOException {
-		return FileUtilities.copyAs(self, destination);
+		return write(FileUtilities.resolve(self, destination), () -> FileUtilities.copyAs(self, destination));
 	}
 
 	public static File copyTo(File self, File destination) throws IOException {
@@ -355,12 +356,19 @@ public class ScriptShellMethods {
 
 	public static File saveAs(ByteBuffer self, File file) throws IOException {
 		// resolve relative paths
-		file = file.getAbsoluteFile();
+		File target = file.getAbsoluteFile();
 
 		// make sure parent folders exist
-		FileUtilities.createFolders(file.getParentFile());
+		FileUtilities.createFolders(target.getParentFile());
 
-		return FileUtilities.writeFile(self, file);
+		return write(target, () -> FileUtilities.writeFile(self, target));
+	}
+
+	/**
+	 * Artwork and NFO files are taken away again if the files that they have been made for are reverted
+	 */
+	private static File write(File file, CreatedFiles.Writer<File> writer) throws IOException {
+		return CreatedFiles.isCompanionFile(file) ? CreatedFiles.write(file, writer) : writer.write();
 	}
 
 	public static File saveAs(String self, File file) throws IOException {
@@ -372,13 +380,15 @@ public class ScriptShellMethods {
 		WebRequest.requireHttp(self);
 
 		// resolve relative paths
-		file = file.getAbsoluteFile();
+		File target = file.getAbsoluteFile();
 
 		// make sure parent folders exist
-		FileUtilities.createFolders(file.getParentFile());
+		FileUtilities.createFolders(target.getParentFile());
 
-		org.apache.commons.io.FileUtils.copyURLToFile(self, file);
-		return file;
+		return write(target, () -> {
+			org.apache.commons.io.FileUtils.copyURLToFile(self, target);
+			return target;
+		});
 	}
 
 	public static File getStructurePathTail(File self) throws Exception {

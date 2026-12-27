@@ -87,7 +87,7 @@ folder and press `F3` (local xattr mode) instead of **Fetch Data**, then edit th
 | `-mediainfo` | Print media properties |
 | `-find` | Print the files that match `--file-filter` (with `-r` inside subfolders too), or run `-exec` for each of them |
 | `-extract` | Extract archives |
-| `-revert` | Undo earlier renames: without paths, the most recent operation; with paths, every rename from or into them |
+| `-revert` | [Undo](#undo) earlier renames: the most recent operation, or with paths every rename from or into them |
 | `-script` | Run a Groovy script: `fn:name` for a [built-in script](#built-in-scripts) or a `.groovy` file |
 | `-version`, `-help` | Version and option summary |
 
@@ -257,9 +257,23 @@ Then it goes
 `fn:duplicates --action delete` and `fn:cleaner` use such a folder as well, and what is in there is never taken for new
 files. **Preferences** › **General** › **Folder for replaced files** sets it for every rename, also in the window.
 
+## Undo
+
+`-revert` without paths undoes the most recent operation: the last `-rename` or script, or the last files that
+`fn:watcher` or a job of the REST API has renamed. With paths it undoes every rename from or into them. `--action test`
+shows what would happen.
+
+```bash
+filebot-pro -revert --action test
+```
+
+The artwork, NFO files, subtitles and folders that were made for the files are removed as well, unless they have changed
+since or other files still need them. They go where [replaced files](#replaced-files) go. `--def created=keep` leaves them
+alone.
+
 ## JSON output
 
-With `-json` the result of `-rename`, `-list`, `-mediainfo` and `-find` is printed as one JSON document on standard
+With `-json` the result of `-rename`, `-revert`, `-list`, `-mediainfo` and `-find` is printed as one JSON document on standard
 output, for scripts and other programs. Log messages go to standard error, so the output can be piped as it is:
 
 ```bash
@@ -286,7 +300,8 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 
 - `files` has one entry per file of a `-rename`: `status` is `processed`, `skipped` or `failed`, with a `reason` when
   the file was not processed, and `match` is the movie, episode or track it was matched with. `replaced` tells where a
-  [replaced file](#replaced-files) is kept.
+  [replaced file](#replaced-files) is kept. For `-revert` the `action` is `REVERT`, or `REMOVE` for a file that was made
+  for the others.
 - `output` holds the lines that `-list`, `-mediainfo` and `-find` would print.
 - `exitCode` is the [exit code](#exit-codes), and `error` the message of the error that stopped the command.
 

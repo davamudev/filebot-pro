@@ -40,7 +40,7 @@ public final class JsonReport {
 			json.put("error", error);
 		}
 
-		if (args.rename && cli instanceof CmdlineOperations) {
+		if ((args.rename || args.revert) && cli instanceof CmdlineOperations) {
 			json.put("files", getFiles(((CmdlineOperations) cli).getReport()));
 		}
 

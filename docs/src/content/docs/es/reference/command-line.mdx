@@ -88,7 +88,7 @@ carga la carpeta de la biblioteca y pulsa `F3` (modo xattr local) en lugar de **
 | `-mediainfo` | Muestra propiedades multimedia |
 | `-find` | Muestra los archivos que cumplen `--file-filter` (con `-r` también dentro de las subcarpetas), o ejecuta `-exec` para cada uno |
 | `-extract` | Extrae archivos comprimidos |
-| `-revert` | Deshace renombrados anteriores: sin rutas, la última operación; con rutas, todo lo renombrado desde o hacia ellas |
+| `-revert` | [Deshace](#deshacer) renombrados anteriores: la última operación o, con rutas, todo lo renombrado desde o hacia ellas |
 | `-script` | Ejecuta un script Groovy: `fn:nombre` para un [script integrado](#scripts-integrados) o un archivo `.groovy` |
 | `-version`, `-help` | Versión y resumen de opciones |
 
@@ -263,9 +263,23 @@ sitio. Entonces va
 archivos nuevos. **Preferencias** › **General** › **Carpeta de archivos sustituidos** la fija para todos los renombrados,
 también en la ventana.
 
+## Deshacer
+
+`-revert` sin rutas deshace la última operación: el último `-rename` o script, o los últimos archivos que ha renombrado
+`fn:watcher` o un trabajo de la API REST. Con rutas deshace todo lo renombrado desde o hacia ellas. `--action test`
+muestra lo que pasaría.
+
+```bash
+filebot-pro -revert --action test
+```
+
+También se quitan las carátulas, los NFO, los subtítulos y las carpetas que se crearon para los archivos, salvo que hayan
+cambiado desde entonces o que otros archivos los necesiten todavía. Van al mismo sitio que los
+[archivos sustituidos](#archivos-sustituidos). `--def created=keep` los deja en paz.
+
 ## Salida JSON
 
-Con `-json` el resultado de `-rename`, `-list`, `-mediainfo` y `-find` se muestra como un único documento JSON en la
+Con `-json` el resultado de `-rename`, `-revert`, `-list`, `-mediainfo` y `-find` se muestra como un único documento JSON en la
 salida estándar, para scripts y otros programas. Los mensajes del registro van a la salida de errores, así que la
 salida se puede encadenar tal cual:
 
@@ -293,7 +307,8 @@ filebot-pro -rename "/downloads/complete" --db TheMovieDB --action test -json | 
 
 - `files` tiene una entrada por cada archivo de un `-rename`: `status` es `processed` (procesado), `skipped` (omitido)
   o `failed` (fallido), con un `reason` cuando el archivo no se procesó, y `match` es la película, el episodio o la
-  pista con que se emparejó. `replaced` dice dónde se guarda un [archivo sustituido](#archivos-sustituidos).
+  pista con que se emparejó. `replaced` dice dónde se guarda un [archivo sustituido](#archivos-sustituidos). En un
+  `-revert` la acción (`action`) es `REVERT`, o `REMOVE` si es un archivo que se creó para los demás.
 - `output` contiene las líneas que mostrarían `-list`, `-mediainfo` y `-find`.
 - `exitCode` es el [código de salida](#códigos-de-salida), y `error` el mensaje del error que detuvo el comando.
 

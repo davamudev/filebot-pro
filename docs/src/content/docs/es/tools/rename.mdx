@@ -65,10 +65,13 @@ El botón del engranaje de al lado guarda las **Opciones de renombrado**:
     junto al vídeo. Elige uno o varios idiomas con **Idiomas de los subtítulos…** (por defecto, el de los nombres) y pasa
     el cursor por encima de la opción para verlos todos. Cada idioma es una descarga aparte, y sin una
     [cuenta de OpenSubtitles](/es/tools/subtitles/) puedes descargar cinco al día.
-  - **Deshacer el último renombrado** no borra los archivos creados.
 - **Deshacer el último renombrado** (`Ctrl`+`Z`): devuelve a su sitio los archivos del último renombrado de esta sesión y los
   vuelve a poner en la lista. Púlsalo otra vez para el renombrado anterior. Un archivo cuya ruta original ha ocupado
   otro archivo desde entonces se deja donde está.
+  - Las carátulas, los NFO y los subtítulos que se añadieron con los archivos van a la papelera, y las carpetas que se
+    crearon para ellos se borran si están vacías. Desmarca la casilla de la pregunta para conservarlos.
+  - Lo que ya estaba antes se queda, y también un archivo que ha cambiado desde entonces, p. ej. un NFO en el que ha
+    escrito Jellyfin, o la carátula de una serie que todavía tiene otros episodios.
 
 Si no consigue identificar una serie o una película, FileBot Pro te pide su nombre. También puedes escribir su id:
 `tt0133093` (IMDb) o el número de la serie o la película en la fuente elegida (p. ej. `81189` en TheTVDB).
@@ -319,5 +322,5 @@ Antes de renombrar, FileBot Pro revisa los nombres nuevos:
 ## Historial
 
 Cada renombrado queda en el historial (botón del historial). Fíltralo, selecciona una sesión o archivos
-sueltos y usa **Revertir la selección** para devolverlos a su sitio. **Exportar** e **Importar** guardan el historial en
-un archivo y lo vuelven a cargar.
+sueltos y usa **Revertir la selección** para devolverlos a su sitio, junto con las carátulas, los NFO y los subtítulos
+que se añadieron con ellos. **Exportar** e **Importar** guardan el historial en un archivo y lo vuelven a cargar.

@@ -10,6 +10,7 @@ import java.nio.file.AccessDeniedException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.util.List;
 import java.util.logging.Level;
 
 import dev.davamu.filebotpro.History.Sequence;
@@ -86,11 +87,14 @@ public final class RenameService {
 	 *
 	 * @param sequence
 	 *            sequence of the current batch, or null to start a new one
+	 * @param folders
+	 *            folders that have been made for the file, see {@link CreatedFiles#getMissingFolders(File)}
 	 * @return the sequence the file has been added to
 	 */
-	public static Sequence appendHistory(RenameAction action, Sequence sequence, File source, File destination) {
+	public static Sequence appendHistory(RenameAction action, Sequence sequence, File source, File destination, List<File> folders) {
 		if (action.canRevert()) {
 			sequence = HistorySpooler.getInstance().append(sequence, singletonMap(source, destination).entrySet());
+			HistorySpooler.getInstance().appendFolders(sequence, folders);
 			HistorySpooler.getInstance().commitPeriodically();
 		}
 		return sequence;

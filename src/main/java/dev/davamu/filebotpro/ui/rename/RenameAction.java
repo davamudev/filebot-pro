@@ -31,6 +31,7 @@ import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -48,6 +49,7 @@ import java.util.logging.Level;
 import java.util.stream.Stream;
 
 import javax.swing.AbstractAction;
+import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -64,6 +66,7 @@ import com.formdev.flatlaf.util.UIScale;
 
 import dev.davamu.filebotpro.CacheManager;
 import dev.davamu.filebotpro.CopyPlan;
+import dev.davamu.filebotpro.CreatedFiles;
 import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.Language;
@@ -192,6 +195,10 @@ class RenameAction extends AbstractAction {
 
 			// Windows: ask the user to wait before logging off or shutting down until all files are renamed
 			boolean nativeShell = useNativeShell() && NativeRenameAction.isSupported(action);
+			Set<File> folders = new LinkedHashSet<File>();
+			if (nativeShell) {
+				renameMap.forEach((from, to) -> folders.addAll(CreatedFiles.getMissingFolders(resolve(from, to))));
+			}
 			try (SessionEndHandler.Block shutdownBlock = SessionEndHandler.block("Renaming files")) {
 				if (nativeShell) {
 					// the Windows shell shows its own progress dialog: run it on a COM thread and keep the EDT repainting until it is done
@@ -252,7 +259,10 @@ class RenameAction extends AbstractAction {
 				message.accept("Saving rename history");
 				if (nativeShell) {
 					// the Windows shell renames all files in one call, the standard worker has added each file to the history already
-					HistorySpooler.getInstance().append(renameLog.entrySet());
+					History.Sequence sequence = HistorySpooler.getInstance().append(null, renameLog.entrySet());
+					if (sequence != null) {
+						HistorySpooler.getInstance().appendFolders(sequence, folders);
+					}
 				}
 				HistorySpooler.getInstance().commit();
 
@@ -282,6 +292,9 @@ class RenameAction extends AbstractAction {
 
 				// after subtitles inside mkv files have been saved, so that only missing ones are downloaded
 				downloadSubtitles(renameLog);
+
+				// what has been added to the files belongs to the rename
+				HistorySpooler.getInstance().commit();
 			} catch (CancellationException e) {
 				debug.finest(e::toString);
 			} catch (Throwable e) {
@@ -455,20 +468,24 @@ class RenameAction extends AbstractAction {
 
 		int size = batch.getValue().size();
 		String message = String.format("Revert the last rename of %d %s?", size, size == 1 ? "file" : "files");
-		if (JOptionPane.showConfirmDialog(window, message, "Undo", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
+		JCheckBox removeCreated = createRemoveOption(window, batch.getValue().entrySet().stream().collect(toMap(Entry::getValue, Entry::getKey, (a, b) -> a)));
+		if (JOptionPane.showConfirmDialog(window, removeCreated == null ? message : new Object[] { message, removeCreated }, "Undo", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
 			return;
 		}
 		undoStack.pop();
 
 		List<File> reverted = new ArrayList<File>();
 		withWaitCursor(window, () -> {
+			Map<File, File> revertMap = new LinkedHashMap<File, File>();
 			batch.getValue().forEach((original, current) -> {
 				try {
 					reverted.add(revert(batch.getKey(), current, original));
+					revertMap.put(current, original);
 				} catch (Exception e) {
 					log.log(Level.WARNING, String.format("Failed to revert %s: %s", current.getName(), e.getMessage()), e);
 				}
 			});
+			removeCreatedFiles(revertMap, removeCreated == null || removeCreated.isSelected());
 		});
 
 		// the original files are back, ready to be matched again
@@ -480,6 +497,38 @@ class RenameAction extends AbstractAction {
 			log.info(String.format("%d %s reverted.", size, size == 1 ? "file" : "files"));
 		} else {
 			log.warning(String.format("%d of %d files reverted.", reverted.size(), size));
+		}
+	}
+
+	/**
+	 * @param revertMap
+	 *            new path and original path of the files that are about to be reverted
+	 * @return the choice to remove what has been made for them as well, or null if there is nothing
+	 */
+	static JCheckBox createRemoveOption(Window window, Map<File, File> revertMap) {
+		List<File> files = new ArrayList<File>();
+		withWaitCursor(window, () -> files.addAll(CreatedFiles.find(HistorySpooler.getInstance().getCompleteHistory(), revertMap)));
+		if (files.isEmpty()) {
+			return null;
+		}
+
+		JCheckBox option = new JCheckBox(String.format("Also remove %d added %s (artwork, NFO, subtitles)", files.size(), files.size() == 1 ? "file" : "files"), true);
+		option.setToolTipText(files.stream().limit(20).map(f -> escapeHTML(f.getPath())).collect(joining("<br>", "<html>", files.size() > 20 ? "<br>…</html>" : "</html>")));
+		return option;
+	}
+
+	/**
+	 * @param files
+	 *            false to leave the artwork, NFO files and subtitles alone, and also the folders that they are in
+	 */
+	static void removeCreatedFiles(Map<File, File> revertMap, boolean files) {
+		if (!files || revertMap.isEmpty()) {
+			return;
+		}
+		try {
+			CreatedFiles.remove(HistorySpooler.getInstance().getCompleteHistory(), revertMap, RecycleBin.getDefault());
+		} catch (IOException e) {
+			log.log(Level.WARNING, e, e::getMessage);
 		}
 	}
 
@@ -710,6 +759,7 @@ class RenameAction extends AbstractAction {
 
 				if (!equalsCaseSensitive(source, destination)) {
 					RecycleBin.Aside replaced = putAside(source, destination, replace, recycleBin);
+					List<File> folders = CreatedFiles.getMissingFolders(destination);
 					File renamed = null;
 					try {
 						long start = done;
@@ -728,7 +778,7 @@ class RenameAction extends AbstractAction {
 					}
 
 					// add to the history right away, so that nothing is lost if the application is killed during a long batch
-					historySequence = RenameService.appendHistory(action, historySequence, source, renamed);
+					historySequence = RenameService.appendHistory(action, historySequence, source, renamed, folders);
 				}
 
 				// remember successfully renamed matches for history entry and possible revert

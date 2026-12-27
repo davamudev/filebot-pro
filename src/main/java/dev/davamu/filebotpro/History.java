@@ -50,6 +50,9 @@ public class History {
 		@XmlElement(name = "rename", required = true)
 		private List<Element> elements;
 
+		@XmlElement(name = "create")
+		private List<Created> created;
+
 		private Sequence() {
 			// hide constructor
 		}
@@ -73,11 +76,29 @@ public class History {
 			this.elements.addAll(elements);
 		}
 
+		/**
+		 * Folders, artwork, NFO files and subtitles that have been made for the renamed files, see {@link CreatedFiles}
+		 */
+		public List<Created> created() {
+			return created == null ? emptyList() : unmodifiableList(created);
+		}
+
+		void addCreated(Created file) {
+			if (created == null) {
+				created = new ArrayList<Created>();
+			}
+
+			// it may be written several times, e.g. subtitles that are converted
+			created.removeIf(it -> it.path().equals(file.path()));
+			created.add(file);
+		}
+
 		Sequence copy() {
 			Sequence copy = new Sequence();
 			copy.date = date;
 			copy.session = session;
 			copy.elements = new ArrayList<Element>(elements());
+			copy.created = created == null ? null : new ArrayList<Created>(created);
 			return copy;
 		}
 
@@ -143,6 +164,71 @@ public class History {
 		@Override
 		public int hashCode() {
 			return Objects.hash(to, from, dir);
+		}
+	}
+
+	/**
+	 * A folder or a file that has been made for renamed files, and what it was like then
+	 */
+	public static class Created {
+
+		@XmlAttribute(name = "path", required = true)
+		private File path;
+
+		// files only
+		@XmlAttribute(name = "size")
+		private Long size;
+
+		@XmlAttribute(name = "modified")
+		private Long modified;
+
+		private Created() {
+			// used by JAXB
+		}
+
+		public static Created folder(File folder) {
+			Created created = new Created();
+			created.path = folder;
+			return created;
+		}
+
+		public static Created file(File file) {
+			Created created = new Created();
+			created.path = file;
+			created.size = file.length();
+			created.modified = file.lastModified();
+			return created;
+		}
+
+		public File path() {
+			return path;
+		}
+
+		public boolean isFolder() {
+			return size == null;
+		}
+
+		/**
+		 * @return false if it is gone, or if something else has been written to the file since
+		 */
+		public boolean isUnchanged() {
+			// some file systems only store every other second
+			return isFolder() ? path.isDirectory() : path.isFile() && path.length() == size && modified != null && Math.abs(path.lastModified() - modified) <= 2000;
+		}
+
+		@Override
+		public boolean equals(Object obj) {
+			if (obj instanceof Created) {
+				Created other = (Created) obj;
+				return path.equals(other.path) && Objects.equals(size, other.size) && Objects.equals(modified, other.modified);
+			}
+
+			return false;
+		}
+
+		@Override
+		public int hashCode() {
+			return Objects.hash(path, size, modified);
 		}
 	}
 

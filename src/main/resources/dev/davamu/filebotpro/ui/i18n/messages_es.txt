@@ -2597,6 +2597,12 @@ Revert the last rename of %d files?
 Revert the last rename of %d file?
 ¿Revertir el último renombrado de %d archivo?
 
+Also remove %d added files (artwork, NFO, subtitles)
+Quitar también %d archivos añadidos (carátulas, NFO, subtítulos)
+
+Also remove %d added file (artwork, NFO, subtitles)
+Quitar también %d archivo añadido (carátulas, NFO, subtítulos)
+
 %d file(s) have been reverted.
 Se han revertido %d archivo(s).
 

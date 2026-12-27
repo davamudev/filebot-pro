@@ -52,6 +52,7 @@ import com.sun.jna.Platform;
 
 import groovy.lang.Closure;
 
+import dev.davamu.filebotpro.CreatedFiles;
 import dev.davamu.filebotpro.RenameAction;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.format.MediaBindingBean;
@@ -490,8 +491,12 @@ public class PostProcess {
 
 		try {
 			Map<MatroskaSubtitles.Track, File> subtitles = MatroskaSubtitles.plan(file, MatroskaSubtitles.read(file), LibraryRefresh.values(defines, MatroskaSubtitles.LANGUAGE));
+			List<File> created = subtitles.values().stream().filter(CreatedFiles::isNew).collect(toList());
 			for (File subtitle : MatroskaSubtitles.extract(file, subtitles)) {
 				log.info(String.format("[subtitles] Extract [%s] from [%s]", subtitle.getName(), file));
+				if (created.contains(subtitle)) {
+					CreatedFiles.add(subtitle);
+				}
 			}
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, cause(String.format("[subtitles] Failed to extract subtitles from [%s]", file), e));
@@ -662,7 +667,7 @@ public class PostProcess {
 					log.finest(String.format("[cover] Cover already exists: %s", cover));
 				} else {
 					log.info(String.format("[cover] Copy [%s] to [%s]", local, cover));
-					Files.copy(local.toPath(), cover.toPath());
+					CreatedFiles.write(cover, () -> Files.copy(local.toPath(), cover.toPath()));
 				}
 				return;
 			}
@@ -767,7 +772,7 @@ public class PostProcess {
 
 			File shortcut = new File(file.getParentFile(), getNameWithoutExtension(file.getName()) + ".url");
 			log.info(String.format("[url] Write [%s] to [%s]", link, shortcut));
-			Files.write(shortcut.toPath(), String.format("[InternetShortcut]\r\nURL=%s\r\n", link).getBytes(UTF_8));
+			CreatedFiles.write(shortcut, () -> Files.write(shortcut.toPath(), String.format("[InternetShortcut]\r\nURL=%s\r\n", link).getBytes(UTF_8)));
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, cause("[url] Failed to write internet shortcut", e));
 		}
@@ -892,7 +897,7 @@ public class PostProcess {
 			data.get(output);
 
 			log.info(String.format("[srt] Convert [%s] to [%s]", subtitle, target));
-			Files.write(target.toPath(), output);
+			CreatedFiles.write(target, () -> Files.write(target.toPath(), output));
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, cause(String.format("[srt] Failed to convert [%s]", subtitle), e));
 		}

@@ -305,6 +305,13 @@ public class ArgumentProcessor {
 				throw new CmdlineException(e.getMessage());
 			}
 
+			// --def created=keep
+			String created = args.defines.getOrDefault("created", "remove");
+			if (!created.equals("keep") && !created.equals("remove")) {
+				throw new CmdlineException(String.format("Invalid usage: created=%s is not one of keep or remove", created));
+			}
+			((CmdlineOperations) cli).setKeepCreatedFiles(created.equals("keep"));
+
 			// --def notifyOn=failure
 			try {
 				Notifier.When.of(args.defines);
