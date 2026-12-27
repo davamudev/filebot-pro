@@ -19,7 +19,10 @@ public class VideoQuality implements Comparator<File> {
 		return DESCENDING_ORDER.compare(f1, f2) < 0;
 	}
 
-	private final Comparator<File> chain = comparingInt(this::getRepack).thenComparingDouble(this::getScore).thenComparingLong(File::length);
+	// a repack is better than the same release, but not better than one with more pixels
+	private static final double REPACK = 1.5;
+
+	private final Comparator<File> chain = comparingDouble((File f) -> getScore(f) * getWeight(f)).thenComparingDouble(f -> f.length() * getWeight(f));
 
 	@Override
 	public int compare(File f1, File f2) {
@@ -28,8 +31,8 @@ public class VideoQuality implements Comparator<File> {
 
 	private final Pattern repack = releaseInfo.getRepackPattern();
 
-	private int getRepack(File f) {
-		return find(f.getName(), repack) ? 1 : 0;
+	private double getWeight(File f) {
+		return find(f.getName(), repack) ? REPACK : 1;
 	}
 
 	private double getScore(File f) {
