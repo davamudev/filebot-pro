@@ -470,7 +470,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 			setOffsetLocation(selectDialog);
 			selectDialog.setVisible(true);
 
-			// remember dialog state
+			// remember the size of the window
 			selectDialog.saveState(Preferences.userNodeForPackage(MovieMatcher.class));
 
 			if (selectDialog.getSelectedAction() == null) {

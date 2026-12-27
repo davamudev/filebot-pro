@@ -397,25 +397,17 @@ public class SelectDialog<T> extends JDialog {
 		}
 	});
 
-	private static final String KEY_REPEAT = "dialog.select.repeat";
 	private static final String KEY_WIDTH = "dialog.select.width";
 	private static final String KEY_HEIGHT = "dialog.select.height";
 
 	public void saveState(Preferences prefs) {
 		prefs.putInt(KEY_WIDTH, getWidth());
 		prefs.putInt(KEY_HEIGHT, getHeight());
-
-		if (autoRepeatCheckBox != null) {
-			prefs.putBoolean(KEY_REPEAT, autoRepeatCheckBox.isSelected());
-		}
 	}
 
 	public void restoreState(Preferences prefs) {
+		// the box starts without a tick, because every choice that is remembered is for good
 		setSize(prefs.getInt(KEY_WIDTH, getWidth()), prefs.getInt(KEY_HEIGHT, getHeight()));
-
-		if (autoRepeatCheckBox != null) {
-			autoRepeatCheckBox.setSelected(prefs.getBoolean(KEY_REPEAT, autoRepeatCheckBox.isSelected()));
-		}
 	}
 
 }
