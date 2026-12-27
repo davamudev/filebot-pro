@@ -162,7 +162,7 @@ public final class UpdateCheck {
 	public static String getInstructions() {
 		return switch (getApplicationDeployment()) {
 			case "msi" -> "Download the new installer and run it, it replaces the installed version.";
-			case "zip", "tar" -> "Download the new portable archive and replace the application folder with it.";
+			case "zip", "tar" -> Portable.isEnabled() ? "Download the new portable archive and move your data folder to the new application folder." : "Download the new portable archive and replace the application folder with it.";
 			case "app" -> "Download the new disk image and replace the application in the Applications folder.";
 			case "deb" -> "Download the new package and install it with: sudo apt install ./<package>.deb";
 			case "rpm" -> "Download the new package and install it with: sudo dnf install ./<package>.rpm";

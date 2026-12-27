@@ -82,6 +82,7 @@ public class Main {
 		try {
 			// early so that options like -Dapplication.dir apply before anything reads them
 			applyEnvironmentOptions(true);
+			Portable.configure();
 
 			// parse arguments
 			ArgumentBean args = ArgumentBean.parse(argv);

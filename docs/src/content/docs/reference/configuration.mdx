@@ -132,7 +132,27 @@ date, separated by tabs. Clearing the cache does not remove them.
 
 It holds the cache, the rename history, the logs, the license, `api-keys.properties` and the
 [remembered choices](#remembered-choices) (`choices.tsv`). Presets and settings such as the theme, the language or the rename action are kept in the system preferences store (the registry on Windows), also
-if you choose another folder with `-Dapplication.dir`.
+if you choose another folder with `-Dapplication.dir`. The [portable mode](#portable-mode) keeps them in a folder as well.
+
+### Portable mode
+
+Create an empty folder with the name `data` next to the program to keep everything in it, presets and settings
+included, and nothing on the computer:
+
+| System | Where to create it |
+| --- | --- |
+| Windows | Next to `FileBot Pro.exe` |
+| macOS | Next to `FileBot Pro.app` |
+| Linux | Next to the `bin` and `lib` folders |
+
+It starts with the default settings. To take yours along, save them with **Export user data…** before you create the
+folder, and bring them back with **Restore user data…** when it is there. For a new version, unzip it and move the
+`data` folder to it.
+
+- `filebot-pro` uses the same folder.
+- The folder has to be writable, otherwise the settings of the computer are used.
+- Keep it to yourself: your API keys are in it. The password of OpenSubtitles is encrypted with your Windows account,
+  so you have to enter it again on another computer. On macOS and Linux it is only base64 encoded.
 
 ### Backup and restore
 
@@ -192,7 +212,7 @@ JVM options such as `-Xmx4g` only take effect in the `.cfg` file or in the `JAVA
 | `-Ddev.davamu.filebotpro.UserFiles.fileChooser=Swing` | File dialogs: `Windows` (Explorer dialog, default on Windows), `COCOA` (default on macOS), `Linux` (the dialog of your desktop via zenity or kdialog, default on Linux; Swing if neither is installed), `AWT` or `Swing`. The Windows dialog selects either files or folders: dialogs that accept both select folders, hold Shift or Alt to select files |
 | `-Dflatlaf.animatedLafChange=false` | Turn off the cross-fade when the theme changes |
 | `-Ddev.davamu.filebotpro.logging.color=false` | Colored console output: on by default in a terminal (also in cmd.exe, PowerShell and Windows Terminal on Windows 10 and later). The environment variables `NO_COLOR` and `FORCE_COLOR` turn it off or on as well |
-| `-Dapplication.dir=$APPDIR/data` | Keep the [user data folder](#user-data) next to the app, for a portable install |
+| `-Dapplication.dir=<folder>` | Another [user data folder](#user-data), without the presets and settings. The [portable mode](#portable-mode) has them as well |
 | `-Dapikey.<name>=<key>` | [API key](#api-keys) |
 | `-Ddev.davamu.filebotpro.AcoustID.fpcalc=<path>` | Path to fpcalc |
 | `-Ddev.davamu.filebotpro.media.ffprobe=<path>` | Path to ffprobe |

@@ -38,6 +38,7 @@ All notable changes to FileBot Pro.
 - Conflicts: tick the files to replace one by one, compare their quality, or replace only those that get better.
 - Watched folders write artwork and NFO files, download subtitles and number files or keep the better one, as their preset says.
 - Watched folders: **Review…** opens the files that have not been renamed in the Rename panel, with the same preset.
+- Portable version: with a `data` folder next to it, all settings, presets and data are kept there, e.g. on a USB stick.
 
 ### Changed
 

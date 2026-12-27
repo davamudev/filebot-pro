@@ -43,7 +43,7 @@ PC**: click **More info**, then **Run anyway**. On macOS, see the macOS tab belo
 
 **Portable (recommended)**: nothing is installed. Your data is kept in the
 [user data folder](/reference/configuration/#user-data), and presets and choices such as the theme in the Windows
-registry.
+registry. To have all of it in one folder that you can take along, see [portable mode](/reference/configuration/#portable-mode).
 
 <Steps>
 
@@ -251,16 +251,15 @@ version from the [releases page](https://github.com/davamudev/filebot-pro/releas
 | Package | How |
 |---|---|
 | Windows installer (`.msi`) | Run the new installer, it replaces the installed version |
-| Portable zip | Replace the application folder |
+| Portable zip | Replace the application folder. If it has a [`data` folder](/reference/configuration/#portable-mode), move that one to the new version |
 | macOS (`.dmg`) | Replace the app in Applications |
 | Debian / Ubuntu | With the repository, `sudo apt update && sudo apt upgrade`; otherwise `sudo apt install ./<new>.deb` |
 | Fedora / RHEL | `sudo dnf install ./<new>.rpm` |
 | Synology | Package Center → Manual Install with the new `.spk` |
 
 Settings, history and presets are kept, since they are
-[stored outside the application folder](/reference/configuration/#user-data). If you keep the data folder next to a
-portable app (`-Dapplication.dir=$APPDIR/data`), copy the `app/data` folder and that line of the `.cfg` file to the new
-version.
+[stored outside the application folder](/reference/configuration/#user-data). If a line of the `.cfg` file keeps them in
+it (`-Dapplication.dir=$APPDIR/data`), copy that line and the `app/data` folder to the new version.
 
 ## Uninstalling
 

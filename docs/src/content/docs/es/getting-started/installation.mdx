@@ -43,7 +43,8 @@ haz clic en **Más información** y después en **Ejecutar de todos modos**. En 
 
 **Portable (recomendado)**: no se instala nada. Tus datos se guardan en la
 [carpeta de datos](/es/reference/configuration/#datos-de-usuario), y los presets y preferencias como el tema, en el
-registro de Windows.
+registro de Windows. Para tenerlo todo en una carpeta que puedas llevarte, consulta el
+[modo portable](/es/reference/configuration/#modo-portable).
 
 <Steps>
 
@@ -255,16 +256,15 @@ descarga la versión nueva de la [página de releases](https://github.com/davamu
 | Paquete | Cómo |
 |---|---|
 | Instalador de Windows (`.msi`) | Ejecuta el instalador nuevo, sustituye la versión instalada |
-| Zip portable | Sustituye la carpeta de la aplicación |
+| Zip portable | Sustituye la carpeta de la aplicación. Si dentro hay una [carpeta `data`](/es/reference/configuration/#modo-portable), muévela a la versión nueva |
 | macOS (`.dmg`) | Sustituye la aplicación en Aplicaciones |
 | Debian / Ubuntu | Con el repositorio, `sudo apt update && sudo apt upgrade`; si no, `sudo apt install ./<nuevo>.deb` |
 | Fedora / RHEL | `sudo dnf install ./<nuevo>.rpm` |
 | Synology | Centro de paquetes → Instalación manual con el `.spk` nuevo |
 
 Los ajustes, el historial y los presets se conservan, porque se
-[guardan fuera de la carpeta de la aplicación](/es/reference/configuration/#datos-de-usuario). Si guardas la carpeta de
-datos junto a una aplicación portable (`-Dapplication.dir=$APPDIR/data`), copia la carpeta `app/data` y esa línea del
-archivo `.cfg` a la versión nueva.
+[guardan fuera de la carpeta de la aplicación](/es/reference/configuration/#datos-de-usuario). Si una línea del archivo
+`.cfg` los guarda en ella (`-Dapplication.dir=$APPDIR/data`), copia esa línea y la carpeta `app/data` a la versión nueva.
 
 ## Desinstalar
 

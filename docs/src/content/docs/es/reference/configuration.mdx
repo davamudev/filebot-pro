@@ -141,7 +141,27 @@ id, título y fecha, separados por tabuladores. Borrar la caché no las quita.
 
 Guarda la caché, el historial de renombrados, los registros, la licencia, `api-keys.properties` y las
 [elecciones recordadas](#elecciones-recordadas) (`choices.tsv`). Los presets y preferencias como el tema, el idioma o la acción de renombrado se guardan en el almacén de preferencias del sistema (el
-registro en Windows), también si eliges otra carpeta con `-Dapplication.dir`.
+registro en Windows), también si eliges otra carpeta con `-Dapplication.dir`. El [modo portable](#modo-portable) los guarda también en una carpeta.
+
+### Modo portable
+
+Crea una carpeta vacía llamada `data` junto al programa para guardarlo todo en ella, también los presets y los
+ajustes, y nada en el equipo:
+
+| Sistema | Dónde crearla |
+| --- | --- |
+| Windows | Junto a `FileBot Pro.exe` |
+| macOS | Junto a `FileBot Pro.app` |
+| Linux | Junto a las carpetas `bin` y `lib` |
+
+Empieza con los ajustes predeterminados. Para llevarte los tuyos, guárdalos con **Exportar datos de usuario…** antes de
+crear la carpeta y recupéralos con **Restaurar datos de usuario…** cuando ya exista. Para actualizar, descomprime la
+versión nueva y mueve a ella la carpeta `data`.
+
+- `filebot-pro` usa la misma carpeta.
+- La carpeta tiene que permitir escritura. Si no, se usan los ajustes del equipo.
+- No la compartas, porque contiene tus claves de API. La contraseña de OpenSubtitles va cifrada con tu cuenta de Windows,
+  así que tendrás que escribirla otra vez en otro equipo. En macOS y Linux solo va en base64.
 
 ### Copia de seguridad y restauración
 
@@ -204,7 +224,7 @@ de Synology no).
 | `-Ddev.davamu.filebotpro.UserFiles.fileChooser=Swing` | Diálogos de archivos: `Windows` (el diálogo del Explorador, por defecto en Windows), `COCOA` (por defecto en macOS), `Linux` (el diálogo de tu escritorio mediante zenity o kdialog, por defecto en Linux; Swing si no hay ninguno), `AWT` o `Swing`. El diálogo de Windows elige archivos o carpetas, no ambos: los diálogos que aceptan las dos cosas eligen carpetas, y con Mayús o Alt pulsado eligen archivos |
 | `-Dflatlaf.animatedLafChange=false` | Desactiva el fundido al cambiar de tema |
 | `-Ddev.davamu.filebotpro.logging.color=false` | Colores en la consola: activados por defecto en un terminal (también en cmd.exe, PowerShell y Windows Terminal en Windows 10 y posteriores). Las variables de entorno `NO_COLOR` y `FORCE_COLOR` también los desactivan o activan |
-| `-Dapplication.dir=$APPDIR/data` | Guarda la [carpeta de datos](#datos-de-usuario) junto a la aplicación, para una instalación portable |
+| `-Dapplication.dir=<carpeta>` | Otra [carpeta de datos](#datos-de-usuario), sin los presets ni los ajustes. El [modo portable](#modo-portable) los incluye |
 | `-Dapikey.<nombre>=<clave>` | [Clave API](#claves-api) |
 | `-Ddev.davamu.filebotpro.AcoustID.fpcalc=<ruta>` | Ruta de fpcalc |
 | `-Ddev.davamu.filebotpro.media.ffprobe=<ruta>` | Ruta de ffprobe |
