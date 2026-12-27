@@ -329,6 +329,9 @@ public class WatchManager {
 			results.forEach(f -> written.put(f, f.lastModified()));
 			job.done(results.size());
 		} catch (Throwable e) {
+			if (e instanceof PartialFailure) {
+				((PartialFailure) e).results.forEach(f -> written.put(f, f.lastModified()));
+			}
 			job.failed(e.getMessage() != null ? e.getMessage() : e.toString());
 			debug.log(Level.WARNING, e, e::toString);
 		} finally {
@@ -348,7 +351,66 @@ public class WatchManager {
 
 		Locale locale = preset.getLanguage() == null ? Locale.ENGLISH : preset.getLanguage().getLocale();
 
-		return new CmdlineOperations().rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, null, preset.getRenameAction(), ConflictAction.SKIP, null);
+		CmdlineOperations operations = new CmdlineOperations();
+		return renameEach(files, operations, batch -> operations.rename(batch, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, null, preset.getRenameAction(), ConflictAction.SKIP, null));
+	}
+
+	/**
+	 * Some of the files have been renamed, but not all of them
+	 */
+	static class PartialFailure extends Exception {
+
+		final List<File> results;
+
+		PartialFailure(Exception cause, List<File> results) {
+			super(cause.getMessage() != null ? cause.getMessage() : cause.toString(), cause);
+			this.results = results;
+		}
+	}
+
+	private interface Batch {
+
+		List<File> rename(List<File> files) throws Exception;
+	}
+
+	// attempts in a row that fail for the same reason, e.g. because there is no connection
+	private static final int MAX_FAILURES = 3;
+
+	/**
+	 * One file that fails does not keep the others from being renamed, e.g. because another program is still using it
+	 */
+	private static List<File> renameEach(List<File> files, CmdlineOperations operations, Batch batch) throws Exception {
+		try {
+			return batch.rename(files);
+		} catch (Exception e) {
+			// what is not in the report has not been tried yet
+			Set<File> reported = new HashSet<File>();
+			operations.getReport().forEach(it -> reported.add(new File(String.valueOf(it.get("from")))));
+
+			int failures = 0;
+			for (File file : files) {
+				if (files.size() == 1 || failures == MAX_FAILURES) {
+					break;
+				}
+				if (reported.contains(file) || !file.exists()) {
+					continue;
+				}
+				try {
+					batch.rename(List.of(file));
+					failures = 0;
+				} catch (Exception again) {
+					failures = Objects.equals(again.getMessage(), e.getMessage()) ? failures + 1 : 0;
+				}
+			}
+
+			List<File> results = new ArrayList<File>();
+			for (Map<String, Object> it : operations.getReport()) {
+				if (CmdlineOperations.PROCESSED.equals(it.get("status"))) {
+					results.add(new File(String.valueOf(it.get("to"))));
+				}
+			}
+			throw new PartialFailure(e, results);
+		}
 	}
 
 	private static class JobLogHandler extends Handler {

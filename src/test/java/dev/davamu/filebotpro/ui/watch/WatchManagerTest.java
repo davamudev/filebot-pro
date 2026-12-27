@@ -320,6 +320,32 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void oneFileThatFailsDoesNotStopTheOthers() throws Exception {
+		// a file has the name of the folder that one of them needs
+		Files.writeString(folder.resolve("taken"), "x");
+		Preset preset = preset("Videos", folder.toFile(), "f.video", "{fn == 'b' ? 'taken' : 'Sorted'}/{fn}");
+		List<File> files = new ArrayList<File>();
+		for (String name : List.of("a.mkv", "b.mkv", "c.mkv", "d.mkv")) {
+			files.add(Files.writeString(folder.resolve(name), name).toFile());
+		}
+
+		WatchManager m = manager(WatchManager::rename);
+		WatchJob job = m.runNow("Videos");
+		await(job);
+		assertEquals(Status.FAILED, job.getStatus(), job.getLog());
+		assertTrue(files.get(1).exists());
+		for (String name : List.of("a.mkv", "c.mkv", "d.mkv")) {
+			assertTrue(Files.exists(folder.resolve("Sorted").resolve(name)), name);
+		}
+
+		// none of them is taken for a new file
+		assertEquals(List.of(), m.select(preset, List.of(folder.resolve("Sorted/a.mkv").toFile(), folder.resolve("Sorted/c.mkv").toFile())));
+
+		// nothing at all
+		assertEquals(List.of(), assertThrows(WatchManager.PartialFailure.class, () -> WatchManager.rename(preset, List.of(files.get(1)), true)).results);
+	}
+
+	@Test
 	public void presetsRenameLikeTheCommandLine() throws Exception {
 		Preset preset = preset("Sorted", folder.toFile(), null, "Sorted/{fn.upper()}");
 		File file = Files.writeString(folder.resolve("movie.mkv"), "x").toFile();
