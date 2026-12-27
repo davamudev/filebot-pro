@@ -6,10 +6,17 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.CopyPlan;
 import dev.davamu.filebotpro.StandardRenameAction;
 
 /**
@@ -72,6 +79,36 @@ public class RenameActionTest {
 		assertEquals("movie.mkv", reverted.getName());
 		assertArrayEquals(new String[] { "movie.mkv" }, folder.toFile().list());
 		assertEquals("movie", Files.readString(original.toPath()));
+	}
+
+	@Test
+	public void progressCountsBytesThatAreCopied(@TempDir Path folder) throws Exception {
+		File large = Files.write(folder.resolve("a.mkv"), new byte[6_000_000]).toFile(), small = write(folder.resolve("b.srt"), "subtitles");
+		Map<File, File> renameMap = new LinkedHashMap<File, File>(), renameLog = new LinkedHashMap<File, File>();
+		renameMap.put(large, new File("copies/A.mkv"));
+		renameMap.put(small, new File("copies/A.srt"));
+
+		for (StandardRenameAction action : List.of(StandardRenameAction.COPY, StandardRenameAction.MOVE)) {
+			List<Long> progress = new CopyOnWriteArrayList<Long>();
+			Set<Long> totals = ConcurrentHashMap.newKeySet();
+			CopyPlan plan = new CopyPlan(action, renameMap);
+			new RenameAction.StandardRenameWorker(renameMap, renameLog, Set.of(), action, plan).call(message -> {
+			}, (done, total) -> {
+				progress.add(done);
+				totals.add(total);
+			}, () -> false);
+
+			long total = Math.max(1, plan.getSize(large)) + Math.max(1, plan.getSize(small));
+			assertEquals(Set.of(total), totals);
+			assertEquals(total, progress.get(progress.size() - 1));
+			assertEquals(progress.stream().sorted().toList(), progress);
+			assertEquals(renameMap, renameLog);
+			assertEquals(6_000_000, folder.resolve("copies/A.mkv").toFile().length());
+			for (String name : List.of("A.mkv", "A.srt")) {
+				Files.delete(folder.resolve("copies").resolve(name));
+			}
+		}
+		assertFalse(large.exists());
 	}
 
 	@Test

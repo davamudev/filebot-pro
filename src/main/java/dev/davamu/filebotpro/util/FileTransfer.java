@@ -115,7 +115,7 @@ final class FileTransfer {
 				if (!followLinks) {
 					options.add(LinkOption.NOFOLLOW_LINKS);
 				}
-				Files.copy(source, part, options.toArray(new CopyOption[0]));
+				CopyProgress.copy(part, before.isRegularFile() ? before.size() : 0, () -> Files.copy(source, part, options.toArray(new CopyOption[0])));
 			}
 
 			// the original is going to be deleted, so the copy must have all of it

@@ -47,7 +47,8 @@ The gear button next to it holds the **Rename Options**:
   - **Cancel** stops at once, also in the middle of a large file: that file stays where it was and nothing incomplete is
     left. Files that are done stay renamed and can be undone. A move to another drive only deletes the original when
     the copy is complete.
-  - If a drive has no room for the files that are copied or moved to it, you are told before anything is copied.
+  - If a drive has no room for the files that are copied or moved to it, you are told before anything is copied. The
+    progress bar counts bytes then, so it also moves within a large file.
   - *Clone* uses copy-on-write where the file system supports it (APFS, Btrfs or XFS), so it is instant and takes no
     extra space. Elsewhere it is a normal copy.
   - *Test* changes nothing: the button lists each file with the full path it would get, after the same checks as a

@@ -84,6 +84,7 @@ import dev.davamu.filebotpro.subtitle.SubtitleFormat;
 import dev.davamu.filebotpro.subtitle.SubtitleNaming;
 import dev.davamu.filebotpro.ui.WindowFit;
 import dev.davamu.filebotpro.ui.i18n.Messages;
+import dev.davamu.filebotpro.util.CopyProgress;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor;
 import dev.davamu.filebotpro.util.ui.ProgressMonitor.ProgressWorker;
 
@@ -197,7 +198,7 @@ class RenameAction extends AbstractAction {
 					callOnComThread(worker);
 				} else {
 					// call and wait
-					StandardRenameWorker worker = new StandardRenameWorker(renameMap, renameLog, replace, action);
+					StandardRenameWorker worker = new StandardRenameWorker(renameMap, renameLog, replace, action, plan);
 					String message = String.format("%s %d %s. This may take a while.", action.getDisplayVerb(), renameMap.size(), renameMap.size() == 1 ? "file" : "files");
 					ProgressMonitor.runTask(action.getDisplayName(), message, worker).get();
 				}
@@ -660,8 +661,10 @@ class RenameAction extends AbstractAction {
 		private Set<File> replace;
 
 		private StandardRenameAction action;
+		private CopyPlan plan;
 
-		public StandardRenameWorker(Map<File, File> renameMap, Map<File, File> renameLog, Set<File> replace, StandardRenameAction action) {
+		public StandardRenameWorker(Map<File, File> renameMap, Map<File, File> renameLog, Set<File> replace, StandardRenameAction action, CopyPlan plan) {
+			this.plan = plan;
 			this.renameMap = renameMap;
 			this.renameLog = renameLog;
 			this.replace = replace;
@@ -671,8 +674,7 @@ class RenameAction extends AbstractAction {
 		@Override
 		public Map<File, File> call(Consumer<String> message, BiConsumer<Long, Long> progress, Supplier<Boolean> cancelled) throws Exception {
 			// copying takes time proportional to the file size, everything else takes about the same time for each file
-			boolean copy = action == StandardRenameAction.COPY || action == StandardRenameAction.DUPLICATE || action == StandardRenameAction.CLONE;
-			ToLongFunction<File> work = f -> copy && f.isFile() ? Math.max(f.length(), 1) : 1;
+			ToLongFunction<File> work = f -> Math.max(plan.getSize(f), 1);
 
 			long total = renameMap.keySet().stream().mapToLong(work).sum();
 			long done = 0;
@@ -704,7 +706,8 @@ class RenameAction extends AbstractAction {
 					RecycleBin.Aside replaced = putAside(source, destination, replace, recycleBin);
 					File renamed = null;
 					try {
-						renamed = RenameService.rename(action, source, destination);
+						long start = done;
+						renamed = CopyProgress.track(copied -> progress.accept(start + Math.min(copied, size), total), () -> RenameService.rename(action, source, destination));
 					} finally {
 						if (replaced != null && renamed == null) {
 							replaced.restore();
