@@ -341,10 +341,14 @@ public final class HistorySpooler {
 	 * @return the last sequence of this process with a file in the given folder or below, or null
 	 */
 	public synchronized Sequence getSequence(File folder) {
+		// as text, because this is asked for every file that is made for thousands of renamed ones
+		String path = folder.getPath().endsWith(File.separator) ? folder.getPath() : folder.getPath() + File.separator;
+
 		List<Sequence> sequences = sessionHistory.sequences();
 		for (int i = sequences.size() - 1; i >= 0; i--) {
 			for (Element it : sequences.get(i).elements()) {
-				if (resolve(new File(it.dir(), it.from()), new File(it.to())).toPath().startsWith(folder.toPath())) {
+				String file = new File(it.to()).isAbsolute() ? it.to() : new File(it.dir(), it.to()).getPath();
+				if (file.startsWith(path)) {
 					return sequences.get(i);
 				}
 			}
