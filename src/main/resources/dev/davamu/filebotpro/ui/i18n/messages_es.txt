@@ -1905,6 +1905,18 @@ OpenSubtitles: escribe otra vez tu usuario y tu contraseña, porque la contrase�
 OpenSubtitles: Please enter your login details again for the new OpenSubtitles.com API (%s)
 OpenSubtitles: escribe otra vez tu usuario y tu contraseña para la API nueva de OpenSubtitles.com (%s)
 
+Failed to save the settings: %s
+No se han podido guardar los ajustes: %s
+
+Failed to read the settings: %s
+No se han podido leer los ajustes: %s
+
+The settings cannot be read and are kept in [%s]
+Los ajustes no se pueden leer y se conservan en [%s]
+
+[%s] is read-only: the settings of this computer are used
+No se puede escribir en [%s]: se usan los ajustes de este equipo
+
 Tell me about new versions
 Avisarme de las versiones nuevas
 

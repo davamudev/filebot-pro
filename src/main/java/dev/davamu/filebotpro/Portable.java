@@ -13,6 +13,7 @@ public final class Portable {
 	private static final String FOLDER = "data";
 
 	private static boolean enabled;
+	private static File readOnly;
 
 	/**
 	 * This comes before anything is read from the settings
@@ -23,13 +24,22 @@ public final class Portable {
 			return;
 		}
 		if (!Files.isWritable(folder.toPath())) {
-			log.warning(String.format("[%s] is read-only: the settings of this computer are used", folder));
+			readOnly = folder;
 			return;
 		}
 
 		System.setProperty("application.dir", folder.getPath());
 		System.setProperty("java.util.prefs.PreferencesFactory", FilePreferences.class.getName());
 		enabled = true;
+	}
+
+	/**
+	 * Tell about a folder that cannot be used, as soon as there is something to tell it with
+	 */
+	public static void checkAccess() {
+		if (readOnly != null) {
+			log.warning(String.format("[%s] is read-only: the settings of this computer are used", readOnly));
+		}
 	}
 
 	/**

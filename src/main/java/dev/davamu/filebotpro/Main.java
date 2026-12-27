@@ -171,6 +171,7 @@ public class Main {
 			}
 
 			initializeLogging(args);
+			Portable.checkAccess();
 
 			// Linux: tiling window managers (i3, sway, ...) need _JAVA_AWT_WM_NONREPARENTING=1 when the JVM starts
 			if (!args.runCLI() && !isHeadless()) {
