@@ -252,6 +252,11 @@ public class CmdlineOperations implements CmdlineInterface {
 			}
 		}
 
+		// a remembered choice is not for files that tell their series
+		if (rememberedChoices) {
+			batchSets = batchSets.stream().flatMap(it -> splitBySeries(it, db.getIdentifier()).stream()).collect(toList());
+		}
+
 		// fetch the episode data of all the series at the same time
 		List<Future<List<Episode>>> episodeData = fetchEpisodeData(batchSets, db, query, sortOrder, locale, strict);
 

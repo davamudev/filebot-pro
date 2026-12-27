@@ -1515,6 +1515,55 @@ public class MediaDetection {
 		return ids;
 	}
 
+	// e.g. Season 1, Staffel 02, S03 or Specials
+	private static final Pattern SEASON_FOLDER = Pattern.compile("(?:season|series|staffel|temporada|saison|stagione|seizoen|s)[ ._-]*\\d{1,4}|specials?|extras", Pattern.CASE_INSENSITIVE);
+
+	/**
+	 * Files with the same name may belong to different series, e.g. an old episode of Doctor Who (1963) and a new one of Doctor Who (2005). Files that tell their series are kept apart from
+	 * the others. New files go along with those in their folder unless they have the year of another series in their name.
+	 */
+	public static List<List<File>> splitBySeries(List<File> files, String database) {
+		Map<File, Integer> series = new HashMap<File, Integer>();
+		Map<File, Set<Integer>> seriesByFolder = new HashMap<File, Set<Integer>>();
+		Map<Integer, Integer> years = new HashMap<Integer, Integer>();
+		for (File file : files) {
+			Set<Integer> ids = getSeriesIds(singleton(file), database);
+			if (ids.size() == 1) {
+				int id = ids.iterator().next();
+				series.put(file, id);
+				seriesByFolder.computeIfAbsent(getSeriesFolder(file), k -> new HashSet<Integer>()).add(id);
+
+				Object match = file.exists() ? xattr.getMetaInfo(file) : null;
+				if (match instanceof Episode && ((Episode) match).getSeriesInfo() != null && ((Episode) match).getSeriesInfo().getStartDate() != null) {
+					years.put(id, ((Episode) match).getSeriesInfo().getStartDate().getYear());
+				}
+			}
+		}
+		if (series.isEmpty()) {
+			return singletonList(files);
+		}
+
+		Map<Integer, List<File>> batches = new LinkedHashMap<Integer, List<File>>();
+		for (File file : files) {
+			Integer id = series.get(file);
+			Set<Integer> neighbors = seriesByFolder.getOrDefault(getSeriesFolder(file), emptySet());
+			if (id == null && neighbors.size() == 1) {
+				Integer neighbor = neighbors.iterator().next();
+				List<Integer> year = parseMovieYear(file.getName());
+				if (year.isEmpty() || year.contains(years.get(neighbor))) {
+					id = neighbor;
+				}
+			}
+			batches.computeIfAbsent(id, k -> new ArrayList<File>()).add(file);
+		}
+		return new ArrayList<List<File>>(batches.values());
+	}
+
+	private static File getSeriesFolder(File file) {
+		File folder = file.getAbsoluteFile().getParentFile();
+		return folder != null && folder.getParentFile() != null && SEASON_FOLDER.matcher(folder.getName()).matches() ? folder.getParentFile() : folder;
+	}
+
 	/**
 	 * @return true if the file itself tells which movie it is: the match of an earlier rename, or an id in its path or its tags
 	 */

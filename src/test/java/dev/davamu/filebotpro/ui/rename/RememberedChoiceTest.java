@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.ui.rename;
 import static java.util.Collections.*;
 import static java.util.stream.Collectors.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.*;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
@@ -26,6 +27,7 @@ import dev.davamu.filebotpro.web.Movie;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
 import dev.davamu.filebotpro.web.SearchResult;
 import dev.davamu.filebotpro.web.SeriesInfo;
+import dev.davamu.filebotpro.web.SimpleDate;
 import dev.davamu.filebotpro.web.SortOrder;
 
 /**
@@ -153,6 +155,34 @@ public class RememberedChoiceTest {
 		SeriesInfo info = new SeriesInfo(database(EpisodeListProvider.class, List.of()), SortOrder.Airdate, Locale.ENGLISH, 2, SeriesInfo.TYPE_SERIES);
 		XattrMetaInfo.xattr.setMetaInfo(file, new Episode("Zorblax Files", 1, 1, "Title", 1, null, null, 2001, info), null);
 		assertEquals(List.of("2 null"), match(matcher, false, file));
+	}
+
+	private File episode(String name, int series, SimpleDate start) throws Exception {
+		File file = file(name);
+		SeriesInfo info = new SeriesInfo(database(EpisodeListProvider.class, List.of()), SortOrder.Airdate, Locale.ENGLISH, series, SeriesInfo.TYPE_SERIES);
+		info.setStartDate(start);
+		XattrMetaInfo.xattr.setMetaInfo(file, new Episode("Zorblax Files", 1, 1, "Title", 1, null, null, 1000 * series + 1, info), null);
+		assumeTrue(XattrMetaInfo.xattr.getMetaInfo(file) != null, "extended attributes are not supported here");
+		return file;
+	}
+
+	@Test
+	public void filesDoNotTellTheSeriesOfOthers() throws Exception {
+		SearchResult classic = new SearchResult(1, "Zorblax Files"), revival = new SearchResult(2, "Zorblax Files");
+		choices.put(DATABASE, new Key("zorblax files", ""), classic);
+		choices.put(DATABASE, new Key("zorblax files", "2005"), revival);
+
+		// a new episode of another series with the same name
+		File old = episode("TV/Zorblax.Files.S01E01.mkv", 1, new SimpleDate(1963, 11, 23));
+		assertEquals(List.of("1 null", "2 remembered"), match(series(classic, revival), false, old, file("TV/Zorblax.Files.2005.S01E02.mkv")));
+
+		// the next episode of the same series, also in the folder of another season
+		File known = episode("Show/Season 1/Zorblax.Files.S01E01.mkv", 2, new SimpleDate(2005, 3, 26));
+		assertEquals(List.of("2 null", "2 null"), match(series(classic, revival), false, known, file("Show/Season 1/Zorblax.Files.S01E02.mkv")));
+		assertEquals(List.of("2 remembered", "2 remembered"), match(series(classic, revival), false, known, file("Show/Season 2/Zorblax.Files.2005.S01E02.mkv")));
+
+		// a folder that says nothing
+		assertEquals(List.of("2 null", "1 remembered"), match(series(classic, revival), false, known, file("New/Zorblax.Files.S01E02.mkv")));
 	}
 
 	@Test

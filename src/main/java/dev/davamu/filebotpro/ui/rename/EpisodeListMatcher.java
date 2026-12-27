@@ -33,6 +33,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import java.util.logging.Level;
 import java.util.prefs.Preferences;
 import java.util.regex.Pattern;
@@ -117,7 +118,7 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 					// 2. files don't seem to belong to any series -> handle folder per folder -> multiple batch sets
 					Collection<List<File>> batches = n != null && n.size() > 0 ? singleton(new ArrayList<File>(f)) : mapByFolder(f).values();
 
-					batches.stream().map(b -> {
+					batches.stream().flatMap(b -> autodetection ? splitBySeries(b, provider.getIdentifier()).stream() : Stream.of(b)).map(b -> {
 						return workerThreadPool.submit(() -> {
 							return matchEpisodeSet(b, n, sortOrder, strict, locale, autodetection, parent);
 						});
