@@ -176,7 +176,7 @@ public final class Settings {
 	}
 
 	public static boolean isWindowsApp() {
-		return isApplicationDeployment("msi", "zip");
+		return isApplicationDeployment("msi", "zip", "msix");
 	}
 
 	public static boolean isMacApp() {

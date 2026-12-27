@@ -12,6 +12,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.UpdateCheck;
 import dev.davamu.filebotpro.RecycleBin;
 
@@ -58,6 +59,7 @@ public class PreferencesModelTest {
 		try {
 			assertNull(model().getOption("application.update"));
 			assertFalse(UpdateCheck.isAvailable());
+			assertTrue(Settings.isWindowsApp());
 		} finally {
 			System.clearProperty("application.deployment");
 		}
