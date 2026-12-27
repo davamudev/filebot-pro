@@ -104,6 +104,7 @@ public class WatchManager {
 	private final long settleDelay;
 
 	private final Map<String, FolderWatchService> services = new ConcurrentHashMap<String, FolderWatchService>();
+	private final Map<String, File> folders = new ConcurrentHashMap<String, File>();
 
 	// files that another program is still working on, by preset
 	private final Map<String, Set<File>> incomplete = new ConcurrentHashMap<String, Set<File>>();
@@ -240,6 +241,21 @@ public class WatchManager {
 	public synchronized void update(String from, String to) {
 		boolean enabled = isWatched(from);
 		String mode = modes.get(from);
+		File folder = folders.get(from);
+		Preset preset = presets.get().get(to);
+
+		// nothing changes for the folder: each batch of files takes the preset as it is then
+		if (enabled && from.equals(to) && preset != null && folder != null && folder.equals(preset.getInputFolder())) {
+			fireChanged();
+			return;
+		}
+
+		// files that have just arrived
+		List<File> pending = new ArrayList<File>(incomplete.getOrDefault(from, Set.of()));
+		if (services.containsKey(from)) {
+			pending.addAll(services.get(from).getPendingFiles());
+		}
+
 		if (!from.equals(to)) {
 			forget(from);
 			if (mode != null) {
@@ -248,6 +264,9 @@ public class WatchManager {
 		}
 		if (enabled) {
 			setWatched(to, true);
+			if (folder != null && folder.equals(folders.get(to))) {
+				services.get(to).addPendingFiles(pending);
+			}
 		}
 	}
 
@@ -289,12 +308,14 @@ public class WatchManager {
 			service.setCommitDelay(settleDelay);
 			service.watchFolder(folder);
 			services.put(name, service);
+			folders.put(name, folder);
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, () -> String.format("Failed to watch %s: %s", folder, e.getMessage()));
 		}
 	}
 
 	private void stopWatching(String name) {
+		folders.remove(name);
 		incomplete.remove(name);
 		FolderWatchService service = services.remove(name);
 		if (service != null) {

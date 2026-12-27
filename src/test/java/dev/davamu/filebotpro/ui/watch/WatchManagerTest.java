@@ -500,6 +500,29 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void editedPresetsKeepTheFilesThatHaveJustArrived() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}");
+		WatchManager m = manager((p, files, strict) -> {
+			batches.add(new ArrayList<File>(files));
+			return files;
+		});
+		m.setWatched("Videos", true);
+		Files.writeString(folder.resolve("a.mkv"), "x");
+		Thread.sleep(100);
+		m.update("Videos", "Videos");
+		assertEquals(Status.DONE, awaitJob(1).getStatus());
+
+		// with another name as well
+		Files.writeString(folder.resolve("b.mkv"), "x");
+		Thread.sleep(100);
+		presets.remove("Videos");
+		preset("New", folder.toFile(), null, "{fn}");
+		m.update("Videos", "New");
+		assertEquals("New", awaitJob(2).getPreset());
+		assertEquals(List.of(List.of(folder.resolve("a.mkv").toFile()), List.of(folder.resolve("b.mkv").toFile())), batches);
+	}
+
+	@Test
 	public void presetsRenameLikeTheCommandLine() throws Exception {
 		Preset preset = preset("Sorted", folder.toFile(), null, "Sorted/{fn.upper()}");
 		File file = Files.writeString(folder.resolve("movie.mkv"), "x").toFile();

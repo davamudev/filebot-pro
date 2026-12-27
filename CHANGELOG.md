@@ -106,6 +106,7 @@ All notable changes to FileBot Pro.
 - Watched folders rename the other files if one of them fails, e.g. because it is in use.
 - Watched folders wait for downloads that are not complete, and leave hidden files alone.
 - Watched folders: **Run Now** no longer copies the same files again and again.
+- Watched folders no longer miss files that arrive while their preset is saved.
 
 ## [Unreleased]
 

@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.WatchEvent;
 import java.nio.file.WatchKey;
 import java.nio.file.WatchService;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -106,6 +107,15 @@ public abstract class FolderWatchService implements Closeable {
 				}
 			}
 		});
+	}
+
+	/**
+	 * Files that have arrived and wait until they are complete
+	 */
+	public List<File> getPendingFiles() {
+		synchronized (commitSet) {
+			return new ArrayList<File>(commitSet);
+		}
 	}
 
 	/**
