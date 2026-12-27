@@ -69,6 +69,7 @@ All notable changes to FileBot Pro.
 - Rename panel: **Override** never deletes a file whose new name leads to the same file, e.g. on a network drive.
 - Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
 - Extracting with `--conflict override` never changes other hard links to the file that it replaces.
+- A backup from Windows with an OpenSubtitles or Trakt login no longer keeps the application from starting on Linux and macOS.
 
 ### Security
 

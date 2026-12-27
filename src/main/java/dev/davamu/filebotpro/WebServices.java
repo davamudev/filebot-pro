@@ -351,7 +351,8 @@ public final class WebServices {
 			}
 			String[] values = decodePassword(stored).split("\n", 4);
 			return values.length == 4 ? values : null;
-		} catch (Exception e) {
+		} catch (Exception | LinkageError e) {
+			// e.g. encrypted by another Windows user, see getLogin
 			debug.log(Level.WARNING, e, e::toString);
 			return null;
 		}
@@ -415,7 +416,14 @@ public final class WebServices {
 			String[] values = Settings.forPackage(WebServices.class).get(key, LOGIN_SEPARATOR).split(LOGIN_SEPARATOR, 2); // empty username/password by default
 			if (values != null && values.length == 2 && values[0] != null && values[1] != null) {
 				if (values[1].startsWith(PASSWORD_PREFIX) || values[1].startsWith(PASSWORD_PREFIX_DPAPI)) {
-					return new String[] { values[0], decodePassword(values[1]) };
+					try {
+						return new String[] { values[0], decodePassword(values[1]) };
+					} catch (Exception | LinkageError e) {
+						// encrypted by another Windows user, e.g. in a backup or on a USB drive (Linux and macOS cannot read it at all)
+						debug.log(Level.FINE, "Failed to decrypt password", e);
+						log.warning("OpenSubtitles: Please enter your login details again, because the password was saved on another computer");
+						return new String[] { values[0], "" };
+					}
 				}
 				if (values[1].length() > 0) {
 					log.warning(String.format("OpenSubtitles: Please enter your login details again for the new OpenSubtitles.com API (%s)", values[0]));
