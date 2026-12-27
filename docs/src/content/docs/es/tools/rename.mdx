@@ -57,8 +57,8 @@ El botón del engranaje de al lado guarda las **Opciones de renombrado**:
   - La extensión y la acción que eliges se recuerdan al volver a abrir la aplicación, menos *Probar*. La acción de un
     preset solo vale hasta entonces.
 - **Después de renombrar**: marca qué hacer con los archivos renombrados, p. ej. **Imágenes**, **Portada** o **NFO**. Al
-  principio no hay nada marcado, y tu elección se recuerda para todos los renombrados de este panel (las carpetas
-  vigiladas no la usan).
+  principio no hay nada marcado, y tu elección se recuerda para todos los renombrados de este panel (las
+  [carpetas vigiladas](#carpetas-vigiladas) tienen la suya).
   - Las acciones son las mismas que en la [herramienta Atributos](/es/tools/filter/#attributes), que las aplica a
     archivos que ya habías renombrado. **Subtítulos** guarda los que hay dentro de los mkv.
   - **Descargar subtítulos** busca los subtítulos que falten por el hash del archivo y luego por el nombre, y los guarda
@@ -278,6 +278,13 @@ el modo del preset. Elige *Flexible* en la columna **Modo de emparejado** para q
 
 Cada tanda aparece como un trabajo con su resultado y su registro, y **Ejecutar ahora** procesa lo que ya hay en la carpeta, salvo los archivos que ya se han renombrado.
 Los renombrados van al [historial](#historial), así que se pueden deshacer.
+
+El preset también dice qué más pasa en su carpeta, en **Carpetas vigiladas** del editor:
+
+- **Si el archivo existe**: omitir el archivo nuevo, añadir un número a su nombre o quedarse con el mejor de los dos.
+- **Después de renombrar**: imágenes, archivos NFO y las demás acciones de las
+  [Opciones de renombrado](#nombres-nuevos).
+- **Subtítulos**: los idiomas que se descargan para los vídeos renombrados.
 
 Si un archivo no se renombra, una notificación del sistema dice cuál y por qué, una vez por archivo. **Preferencias** ›
 **General** › **Avisarme de las carpetas vigiladas** cambia cuándo se te avisa.

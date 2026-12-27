@@ -10,6 +10,9 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+import dev.davamu.filebotpro.Language;
+import dev.davamu.filebotpro.cli.ConflictAction;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.StandardRenameAction;
 
 /**
@@ -33,7 +36,7 @@ public class PresetTest {
 
 	@Test
 	public void copies() {
-		Preset preset = new Preset("Movies", new File("/media"), null, null, null, null, null, null, StandardRenameAction.COPY).withShortcut("1").withFileOrder("size").withOutputFolder("/library");
+		Preset preset = new Preset("Movies", new File("/media"), null, null, null, null, null, null, StandardRenameAction.COPY).withShortcut("1").withFileOrder("size").withOutputFolder("/library").withAutomation(ConflictAction.INDEX, Set.of(Feature.nfo), List.of(Language.getLanguage("es")));
 		Preset copy = preset.duplicate(Set.of("Movies", "movies (2)"));
 		assertEquals("Movies (3)", copy.getName());
 		assertEquals("Movies (4)", copy.duplicate(Set.of("Movies", "Movies (2)", "Movies (3)")).getName());
@@ -41,6 +44,9 @@ public class PresetTest {
 		assertEquals(StandardRenameAction.COPY, copy.getRenameAction());
 		assertEquals("size", copy.getFileOrderValue());
 		assertEquals("/library", copy.outputFolder);
+		assertEquals(ConflictAction.INDEX, copy.getConflictAction());
+		assertEquals(Set.of(Feature.nfo), copy.getPostProcessFeatures());
+		assertEquals("es", copy.subtitles);
 
 		// a number key only has one preset
 		assertEquals(0, copy.getShortcut());

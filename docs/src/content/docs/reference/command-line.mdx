@@ -226,7 +226,8 @@ filebot-pro -script fn:watcher -rename --preset "My TV Shows" # and the ones tha
 ```
 
 - The preset has the format, the source, the language, the episode order, the action, the file order and the output
-  folder. Every option that you give as well comes first, e.g. `--action test`.
+  folder, and under **Watched Folders** what happens if a file exists (`--conflict`) and after renaming (`--apply`). Every
+  option that you give as well comes first, e.g. `--action test`.
 - Without files or folders, those in the **Input Folder** of the preset are taken, except for the ones that have been
   renamed before. **Includes** applies in any case, unless there is a `--file-filter`.
 - Nobody checks the names first, so only reliable matches are accepted whatever the match mode of the preset is.

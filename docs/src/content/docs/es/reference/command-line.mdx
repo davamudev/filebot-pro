@@ -228,7 +228,8 @@ filebot-pro -script fn:watcher -rename --preset "Mis series" # y los que lleguen
 ```
 
 - El preset lleva el formato, la fuente, el idioma, el orden de episodios, la acción, el orden de los archivos y la
-  carpeta de destino. Cualquier opción que añadas tiene prioridad, por ejemplo `--action test`.
+  carpeta de destino, y en **Carpetas vigiladas** qué pasa si un archivo existe (`--conflict`) y después de renombrar
+  (`--apply`). Cualquier opción que añadas tiene prioridad, por ejemplo `--action test`.
 - Sin archivos ni carpetas se toman los de la **Carpeta de entrada** del preset, salvo los que ya se han renombrado.
   **Incluye** se aplica siempre, salvo que haya un `--file-filter`.
 - Nadie revisa antes los nombres, así que solo se aceptan coincidencias seguras, sea cual sea el modo del preset.

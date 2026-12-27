@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -26,6 +27,7 @@ public class WatchJob {
 	private volatile int processed = 0;
 	private volatile String error;
 	private volatile Map<File, String> notRenamed = Map.of();
+	private volatile Set<File> createdFiles = Set.of();
 
 	public WatchJob(String preset, File folder, List<File> files) {
 		this.preset = preset;
@@ -66,6 +68,17 @@ public class WatchJob {
 
 	void setNotRenamed(Map<File, String> notRenamed) {
 		this.notRenamed = notRenamed;
+	}
+
+	/**
+	 * Artwork, NFO files, subtitles, ... that have been written after renaming
+	 */
+	Set<File> getCreatedFiles() {
+		return createdFiles;
+	}
+
+	void setCreatedFiles(Set<File> createdFiles) {
+		this.createdFiles = createdFiles;
 	}
 
 	void start() {

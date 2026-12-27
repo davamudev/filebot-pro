@@ -1429,8 +1429,7 @@ public class RenamePanel extends JComponent {
 	}
 
 	private static List<Language> getSubtitleLanguages() {
-		String codes = persistentSubtitleLanguages.getValue();
-		List<Language> languages = Stream.of(codes == null ? new String[0] : codes.trim().split("\\s+")).map(Language::getLanguage).filter(Objects::nonNull).toList();
+		List<Language> languages = SubtitleLanguages.parse(persistentSubtitleLanguages.getValue());
 		if (languages.size() > 0) {
 			return languages;
 		}
@@ -1442,7 +1441,7 @@ public class RenamePanel extends JComponent {
 
 	private void updateSubtitleOption(JCheckBox option) {
 		List<Language> languages = getSubtitleLanguages();
-		String names = languages.stream().map(dev.davamu.filebotpro.ui.i18n.Messages::languageName).collect(Collectors.joining(", "));
+		String names = SubtitleLanguages.getNames(languages);
 
 		// the popup has no space for many names, the tooltip lists them all
 		option.setText(languages.size() > 2 ? String.format("Download subtitles: %d languages", languages.size()) : String.format("Download subtitles: %s", names));
@@ -1452,27 +1451,10 @@ public class RenamePanel extends JComponent {
 	}
 
 	private void selectSubtitleLanguages(JCheckBox option) {
-		// selected languages first, then preferred languages, then all others
-		List<Language> selected = getSubtitleLanguages();
-		Map<String, Language> languages = new LinkedHashMap<String, Language>();
-		Stream.of(selected, Language.preferredLanguages(), dev.davamu.filebotpro.ui.i18n.Messages.sortLanguages(Language.availableLanguages())).flatMap(List::stream).forEach(it -> languages.putIfAbsent(it.getCode(), it));
-
-		JPanel panel = new JPanel(new MigLayout("insets 4, wrap 2, gapy 4", "[pref!][grow]"));
-		Map<String, JCheckBox> options = new LinkedHashMap<String, JCheckBox>();
-		languages.forEach((code, language) -> {
-			JCheckBox checkbox = new JCheckBox(dev.davamu.filebotpro.ui.i18n.Messages.languageName(language), selected.stream().anyMatch(it -> it.getCode().equals(code)));
-			options.put(code, checkbox);
-			panel.add(new JLabel(ResourceManager.getFlagIcon(code)));
-			panel.add(checkbox);
-		});
-
-		JScrollPane scrollPane = new JScrollPane(panel);
-		scrollPane.setPreferredSize(UIScale.scale(new Dimension(300, 360)));
-		scrollPane.getVerticalScrollBar().setUnitIncrement(UIScale.scale(24));
-
-		if (JOptionPane.showConfirmDialog(getWindowAncestor(this), scrollPane, "Subtitle Languages", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+		List<Language> languages = SubtitleLanguages.select(getWindowAncestor(this), getSubtitleLanguages());
+		if (languages != null) {
 			// no selection is the default language again
-			persistentSubtitleLanguages.setValue(options.entrySet().stream().filter(it -> it.getValue().isSelected()).map(Map.Entry::getKey).collect(Collectors.joining(" ")));
+			persistentSubtitleLanguages.setValue(SubtitleLanguages.format(languages));
 			updateSubtitleOption(option);
 		}
 	}

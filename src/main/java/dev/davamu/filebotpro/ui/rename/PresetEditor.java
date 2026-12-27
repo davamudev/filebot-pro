@@ -8,13 +8,17 @@ import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
 import java.awt.Window;
 import java.io.File;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.swing.Action;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -35,13 +39,17 @@ import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.UserFiles;
 import dev.davamu.filebotpro.WebServices;
+import dev.davamu.filebotpro.cli.ConflictAction;
 import dev.davamu.filebotpro.cli.FileOrder;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.format.ExpressionFilter;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.platform.mac.MacAppUtilities;
 import dev.davamu.filebotpro.ui.HeaderPanel;
+import dev.davamu.filebotpro.ui.PostProcessFeatures;
 import dev.davamu.filebotpro.ui.WindowFit;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.FormatDialog.Mode;
 import dev.davamu.filebotpro.util.FileUtilities.ExtensionFileFilter;
 import dev.davamu.filebotpro.util.ui.LazyDocumentListener;
@@ -77,6 +85,15 @@ public class PresetEditor extends JDialog {
 	private JComboBox<RenameAction> actionCombo;
 	private JComboBox<String> shortcutCombo;
 	private JComboBox<String> fileOrderCombo;
+
+	// what happens in watched folders
+	private JComboBox<ConflictAction> conflictCombo;
+	private JButton featuresButton;
+	private JButton subtitlesButton;
+	private Set<Feature> features = EnumSet.noneOf(Feature.class);
+	private List<Language> subtitles = List.of();
+
+	private static final ConflictAction[] CONFLICT_ACTIONS = { ConflictAction.SKIP, ConflictAction.INDEX, ConflictAction.AUTO };
 
 	private static final String SHORTCUT_AUTOMATIC = "Automatic";
 	private static final String SHORTCUT_NONE = "None";
@@ -121,6 +138,23 @@ public class PresetEditor extends JDialog {
 		fileOrderCombo.setEditable(true);
 		fileOrderCombo.setToolTipText(FILE_ORDER_TOOLTIP);
 
+		conflictCombo = createConflictActionCombo();
+		conflictCombo.setToolTipText("What watched folders and --preset do if there is a file with the new name");
+		featuresButton = new JButton();
+		featuresButton.setToolTipText("What watched folders and --preset do with the renamed files");
+		featuresButton.setHorizontalAlignment(JButton.LEFT);
+		featuresButton.addActionListener(evt -> createFeaturesPopup().show(featuresButton, 0, featuresButton.getHeight()));
+		subtitlesButton = new JButton();
+		subtitlesButton.setToolTipText("Subtitles that watched folders download for the renamed videos");
+		subtitlesButton.setHorizontalAlignment(JButton.LEFT);
+		subtitlesButton.addActionListener(evt -> {
+			List<Language> selection = SubtitleLanguages.select(this, subtitles);
+			if (selection != null) {
+				subtitles = selection;
+				updateAutomation();
+			}
+		});
+
 		inputPanel = new JPanel(new MigLayout("insets 0, fill"));
 		inputPanel.setOpaque(false);
 		inputPanel.add(new JLabel("Input Folder:"), "gap indent");
@@ -159,13 +193,25 @@ public class PresetEditor extends JDialog {
 		searchGroup.add(new JLabel("Shortcut:"), "sg label, gap indent");
 		searchGroup.add(shortcutCombo, "sg combo, wrap");
 
+		// as wide as the selectors above
+		int width = Stream.of(providerCombo, sortOrderCombo, languageCombo, matchModeCombo, actionCombo, shortcutCombo).mapToInt(it -> it.getPreferredSize().width).max().getAsInt();
+
+		JPanel watchGroup = createGroupPanel("Watched Folders");
+		watchGroup.add(new JLabel("If the File Exists:"), "sg label");
+		watchGroup.add(conflictCombo, "sg combo, wmin " + width + "px");
+		watchGroup.add(new JLabel("Subtitles:"), "sg label, gap indent");
+		watchGroup.add(subtitlesButton, "sg combo, wmin 0, wrap");
+		watchGroup.add(new JLabel("After Renaming:"), "sg label");
+		watchGroup.add(featuresButton, "growx, wmin 0");
+
 		c.setLayout(new MigLayout("insets dialog, hidemode 3, nogrid, fill"));
 		c.add(presetNameHeader, "wmin 150, hmin 75, growx, dock north");
 		c.add(new JLabel("Name:"), "gap indent");
 		c.add(nameInput, "growx, gap rel, gapright indent, wrap unrel");
 		c.add(inputGroup, "growx, wrap");
 		c.add(formatGroup, "growx, wrap");
-		c.add(searchGroup, "growx, wrap push");
+		c.add(searchGroup, "growx, wrap");
+		c.add(watchGroup, "growx, wrap push");
 		c.add(accent(new JButton(ok)), "tag apply");
 		c.add(new JButton(delete), "tag cancel");
 		c.add(new JButton(duplicate), "tag left");
@@ -177,11 +223,38 @@ public class PresetEditor extends JDialog {
 		selectRadio.addItemListener((evt) -> updateComponentStates());
 		providerCombo.addItemListener((evt) -> updateComponentStates());
 		updateComponentStates();
+		updateAutomation();
 
-		setSize(WindowFit.scale(730, 670));
+		setSize(WindowFit.scale(730, 740));
 
 		// add helpful tooltips
 		filterEditor.setToolTipText(FILE_FILTER_TOOLTIP);
+	}
+
+	private void updateAutomation() {
+		String none = Messages.tr("Nothing");
+		featuresButton.setText(features.isEmpty() ? none : features.stream().map(PostProcessFeatures::getFeatureLabel).map(Messages::tr).collect(Collectors.joining(", ")));
+		subtitlesButton.setText(subtitles.isEmpty() ? none : SubtitleLanguages.getNames(subtitles));
+	}
+
+	private JPopupMenu createFeaturesPopup() {
+		JPopupMenu popup = new JPopupMenu();
+		for (Feature feature : PostProcessFeatures.getFeatures()) {
+			JCheckBoxMenuItem item = new JCheckBoxMenuItem(PostProcessFeatures.getFeatureLabel(feature), features.contains(feature));
+			item.setToolTipText(PostProcessFeatures.getFeatureDescription(feature));
+			// tick several of them at once
+			item.putClientProperty("CheckBoxMenuItem.doNotCloseOnMouseClick", Boolean.TRUE);
+			item.addActionListener(evt -> {
+				if (item.isSelected()) {
+					features.add(feature);
+				} else {
+					features.remove(feature);
+				}
+				updateAutomation();
+			});
+			popup.add(item);
+		}
+		return popup;
 	}
 
 	public void updateComponentStates() {
@@ -212,6 +285,10 @@ public class PresetEditor extends JDialog {
 		actionCombo.setSelectedItem(p.getRenameAction() == null ? StandardRenameAction.MOVE : p.getRenameAction());
 		shortcutCombo.setSelectedItem(p.getShortcut() > 0 ? String.valueOf(p.getShortcut()) : p.getShortcut() < 0 ? SHORTCUT_NONE : SHORTCUT_AUTOMATIC);
 		fileOrderCombo.setSelectedItem(p.getFileOrderValue() == null ? FILE_ORDER_DEFAULT : p.getFileOrderValue());
+		conflictCombo.setSelectedItem(p.getConflictAction());
+		features = p.getPostProcessFeatures();
+		subtitles = p.getSubtitleLanguages();
+		updateAutomation();
 
 		// ugly hack, since Language objects only do object equality
 		if (p.getLanguage() != null && !p.getLanguage().getCode().equals(((Language) languageCombo.getSelectedItem()).getCode())) {
@@ -252,7 +329,7 @@ public class PresetEditor extends JDialog {
 			throw new IllegalArgumentException("The output folder needs a full path: " + outputFolder);
 		}
 
-		return new Preset(name, path, includes, format, database, sortOrder, matchMode, language, action).withShortcut(shortcut).withFileOrder(fileOrder).withOutputFolder(outputFolder);
+		return new Preset(name, path, includes, format, database, sortOrder, matchMode, language, action).withShortcut(shortcut).withFileOrder(fileOrder).withOutputFolder(outputFolder).withAutomation((ConflictAction) conflictCombo.getSelectedItem(), features, subtitles);
 	}
 
 	/**
@@ -343,6 +420,20 @@ public class PresetEditor extends JDialog {
 				label.setIcon(ResourceManager.getIcon("rename.action." + it.toString().toLowerCase()));
 			}
 
+			return label;
+		});
+
+		return combo;
+	}
+
+	private JComboBox<ConflictAction> createConflictActionCombo() {
+		JComboBox<ConflictAction> combo = new JComboBox<ConflictAction>(CONFLICT_ACTIONS);
+
+		ListCellRenderer<? super ConflictAction> renderer = combo.getRenderer();
+		combo.setRenderer((list, value, index, isSelected, cellHasFocus) -> {
+			String text = value == ConflictAction.INDEX ? "Add a Number" : value == ConflictAction.AUTO ? "Keep the Better One" : "Skip the File";
+			JLabel label = (JLabel) renderer.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+			label.setText(Messages.tr(text));
 			return label;
 		});
 

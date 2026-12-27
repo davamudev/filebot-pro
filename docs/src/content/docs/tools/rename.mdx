@@ -56,7 +56,7 @@ The gear button next to it holds the **Rename Options**:
   - The extension and the action you choose are remembered when you start the application again, except for *Test*. The
     action of a preset only applies until then.
 - **After renaming**: tick what to do with the renamed files, e.g. **Artwork**, **Cover** or **NFO**. Nothing is ticked
-  at first, and your choice is remembered for every rename in this panel (watch folders do not use it).
+  at first, and your choice is remembered for every rename in this panel ([watch folders](#watch-folders) have their own).
   - The actions are the same as in the [Attributes tool](/tools/filter/#attributes), which applies them to files you
     renamed before. **Subtitles** saves the ones inside mkv files.
   - **Download subtitles** looks for missing subtitles by file hash and then by name, and saves them next to the video.
@@ -269,6 +269,12 @@ Choose *Opportunistic* in the **Match Mode** column to let a folder guess more.
 
 Every batch is listed as a job with its result and its log, and **Run Now** processes what is in the folder already, except for the files that have been renamed before.
 Renames go to the [history](#history), so they can be undone.
+
+The preset also says what happens in its folder besides renaming, under **Watched Folders** in the editor:
+
+- **If the File Exists**: skip the new file, add a number to its name, or keep the better one of both.
+- **After Renaming**: artwork, NFO files and the other actions of the [Rename Options](#new-names).
+- **Subtitles**: the languages that are downloaded for the renamed videos.
 
 When a file is not renamed, a system notification says which one and why, once for each file. **Preferences** › **General** ›
 **Notify me about watched folders** changes when you are told.

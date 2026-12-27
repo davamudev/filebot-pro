@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
@@ -22,6 +23,7 @@ import dev.davamu.filebotpro.ExitCode;
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.WebServices;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFilter;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.media.LocalDatasource;
@@ -95,6 +97,23 @@ public class PresetOptionTest {
 		assertEquals(List.of("a.mkv", "b.mkv"), args.arguments);
 		assertEquals(List.of("nfo", "artwork"), args.apply);
 		assertEquals("2", args.defines.get("b"));
+	}
+
+	@Test
+	public void conflictsAndPostProcessing() throws Exception {
+		files(null, null, folder);
+		assertEquals(ConflictAction.SKIP, parse("-rename", "--preset", "Files").getConflictAction());
+		assertEquals(Set.of(), parse("-rename", "--preset", "Files").getPostProcessFeatures());
+
+		store(files(null, null, folder).withAutomation(ConflictAction.AUTO, Set.of(Feature.artwork, Feature.nfo), List.of(Language.getLanguage("es"))));
+		ArgumentBean args = parse("-rename", "--preset", "Files");
+		assertEquals(ConflictAction.AUTO, args.getConflictAction());
+		assertEquals(Set.of(Feature.artwork, Feature.nfo), args.getPostProcessFeatures());
+
+		// what is given comes first
+		args = parse("-rename", "--preset", "Files", "--conflict", "fail", "--apply", "url", "prune");
+		assertEquals(ConflictAction.FAIL, args.getConflictAction());
+		assertEquals(Set.of(Feature.url, Feature.prune), args.getPostProcessFeatures());
 	}
 
 	@Test

@@ -2233,6 +2233,39 @@ Puerto del proxy: no hay servidor proxy
 # Carpetas vigiladas
 # ---------------------------------------------------------------------------------------------------------------------
 
+Watched Folders
+Carpetas vigiladas
+
+If the File Exists:
+Si el archivo existe:
+
+Skip the File
+Omitir el archivo
+
+Add a Number
+Añadir un número
+
+Keep the Better One
+Quedarse con el mejor
+
+After Renaming:
+Después de renombrar:
+
+Subtitles:
+Subtítulos:
+
+Nothing
+Nada
+
+What watched folders and --preset do if there is a file with the new name
+Qué hacen las carpetas vigiladas y --preset si hay un archivo con el nombre nuevo
+
+What watched folders and --preset do with the renamed files
+Qué hacen las carpetas vigiladas y --preset con los archivos renombrados
+
+Subtitles that watched folders download for the renamed videos
+Subtítulos que las carpetas vigiladas descargan para los vídeos renombrados
+
 Run Now
 Ejecutar ahora
 

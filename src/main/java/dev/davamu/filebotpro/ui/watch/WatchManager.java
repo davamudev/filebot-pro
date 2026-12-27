@@ -1,6 +1,8 @@
 package dev.davamu.filebotpro.ui.watch;
 
 import static dev.davamu.filebotpro.Logging.*;
+import static dev.davamu.filebotpro.MediaTypes.*;
+import static dev.davamu.filebotpro.util.FileUtilities.*;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -22,16 +24,20 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
 import dev.davamu.filebotpro.HistorySpooler;
+import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
 import dev.davamu.filebotpro.cli.FolderWatchService;
-import dev.davamu.filebotpro.cli.ConflictAction;
 import dev.davamu.filebotpro.cli.Notifier;
+import dev.davamu.filebotpro.cli.PostProcess;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFileFilter;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.platform.SystemNotification;
+import dev.davamu.filebotpro.subtitle.SubtitleFormat;
+import dev.davamu.filebotpro.subtitle.SubtitleNaming;
 import dev.davamu.filebotpro.ui.NotificationHandler;
 import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.Preset;
@@ -364,6 +370,7 @@ public class WatchManager {
 			debug.log(Level.WARNING, e, e::toString);
 		} finally {
 			JobLogHandler.CURRENT.remove();
+			job.getCreatedFiles().forEach(f -> written.put(f, f.lastModified()));
 		}
 		fireChanged();
 
@@ -414,13 +421,70 @@ public class WatchManager {
 
 		CmdlineOperations operations = new CmdlineOperations();
 		try {
-			return operations.rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, outputFolder, preset.getRenameAction(), ConflictAction.SKIP, null);
+			List<File> results = operations.rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, outputFolder, preset.getRenameAction(), preset.getConflictAction(), null);
+			if (results.size() > 0 && preset.getRenameAction() != StandardRenameAction.TEST) {
+				postProcess(preset, results, operations, strict);
+			}
+			return results;
 		} finally {
 			WatchJob job = JobLogHandler.CURRENT.get();
 			if (job != null && preset.getRenameAction() != StandardRenameAction.TEST) {
 				job.setNotRenamed(operations.getNotRenamed(files));
 			}
 		}
+	}
+
+	/**
+	 * Artwork, NFO files, subtitles, ... as in the Rename panel, but as the preset says
+	 */
+	private static void postProcess(Preset preset, List<File> files, CmdlineOperations operations, boolean strict) {
+		Set<Feature> features = preset.getPostProcessFeatures();
+		List<Language> languages = preset.getSubtitleLanguages();
+		if (features.isEmpty() && languages.isEmpty()) {
+			return;
+		}
+
+		// what is written into a watched folder must not be taken for a download
+		Set<File> before = listCompanionFiles(files);
+		try {
+			PostProcess.apply(files, features);
+
+			// after subtitles inside mkv files have been saved, so that only missing ones are downloaded
+			List<File> videos = files.stream().filter(VIDEO_FILES::accept).toList();
+			for (Language language : videos.isEmpty() ? List.<Language> of() : languages) {
+				operations.getMissingSubtitles(videos, null, language, features.contains(Feature.srt) ? SubtitleFormat.SubRip : null, null, SubtitleNaming.MATCH_VIDEO_ADD_LANGUAGE_TAG, strict);
+			}
+		} catch (Exception e) {
+			// the files have been renamed anyway
+			log.log(Level.WARNING, e, cause(e));
+		} finally {
+			WatchJob job = JobLogHandler.CURRENT.get();
+			if (job != null) {
+				Set<File> created = listCompanionFiles(files);
+				created.removeAll(before);
+				job.setCreatedFiles(created);
+			}
+		}
+	}
+
+	/**
+	 * Files next to the given ones and in the folder above them, e.g. the poster of a series, but no videos and no music
+	 */
+	private static Set<File> listCompanionFiles(List<File> files) {
+		Set<File> folders = new HashSet<File>();
+		for (File file : files) {
+			File folder = file.getParentFile();
+			folders.add(folder);
+			if (folder.getParentFile() != null) {
+				folders.add(folder.getParentFile());
+			}
+		}
+
+		Set<File> companions = new HashSet<File>();
+		for (File folder : folders) {
+			companions.addAll(getChildren(folder, f -> f.isFile() && !VIDEO_FILES.accept(f) && !AUDIO_FILES.accept(f)));
+		}
+		return companions;
 	}
 
 	private static class JobLogHandler extends Handler {

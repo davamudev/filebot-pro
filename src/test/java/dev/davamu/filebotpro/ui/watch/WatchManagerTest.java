@@ -19,12 +19,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import dev.davamu.filebotpro.StandardRenameAction;
+import dev.davamu.filebotpro.cli.ConflictAction;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFilter;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.media.LocalDatasource;
+import dev.davamu.filebotpro.media.XattrMetaInfo;
 import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.ui.rename.RenamePanel;
 import dev.davamu.filebotpro.ui.watch.WatchJob.Status;
+import dev.davamu.filebotpro.web.Movie;
 
 /**
  * Files that arrive in the folder of a watched preset are processed with it
@@ -264,6 +268,27 @@ public class WatchManagerTest {
 		} finally {
 			System.clearProperty(WatchManager.NOTIFY);
 		}
+	}
+
+	@Test
+	public void filesOfTheApplicationAreNoDownloads() throws Exception {
+		Preset preset = new Preset("Movies", folder.toFile(), null, new ExpressionFormat("{n}/{n}"), LocalDatasource.XATTR, null, null, null, StandardRenameAction.MOVE).withAutomation(ConflictAction.INDEX, Set.of(Feature.url), List.of());
+		presets.put("Movies", preset);
+		WatchManager m = manager(WatchManager::rename);
+		m.setWatched("Movies", true);
+
+		// the match is stored on the files, so that nothing has to be looked up
+		for (int i = 1; i <= 2; i++) {
+			File file = Files.writeString(folder.resolve("downloads").resolveSibling("movie " + i + ".mkv"), "video " + i).toFile();
+			XattrMetaInfo.xattr.setMetaInfo(file, new Movie("Avatar", new String[0], 2009, 499549, 19995, null), file.getName());
+			WatchJob job = awaitJob(i);
+			assertEquals("1 file done", job.getResult(), job.getLog());
+
+			// the new file, its shortcut and the folder are in the folder that is watched
+			Thread.sleep(1200);
+			assertEquals(i, m.getJobs().size());
+		}
+		assertEquals(Set.of("Avatar.mkv", "Avatar.1.mkv", "Avatar.url", "Avatar.1.url"), Set.of(folder.resolve("Avatar").toFile().list()));
 	}
 
 	@Test

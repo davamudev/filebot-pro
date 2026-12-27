@@ -36,6 +36,7 @@ All notable changes to FileBot Pro.
 - You are told before anything is copied if a drive has no room for the files.
 - The progress bar counts bytes when files are copied or moved to another drive, so it also moves within a large file.
 - Conflicts: tick the files to replace one by one, compare their quality, or replace only those that get better.
+- Watched folders write artwork and NFO files, download subtitles and number files or keep the better one, as their preset says.
 
 ### Changed
 

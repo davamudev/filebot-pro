@@ -349,6 +349,7 @@ public class ArgumentBean {
 			action = p.action == null ? action : StandardRenameAction.forName(p.action).name();
 			fileOrder = p.fileOrder == null ? fileOrder : p.fileOrder;
 			output = p.outputFolder == null ? output : p.outputFolder;
+			conflict = p.getConflictAction().name().toLowerCase();
 		} catch (IllegalArgumentException e) {
 			throw new CmdLineException(parser, e.getMessage(), e);
 		}
@@ -359,6 +360,9 @@ public class ArgumentBean {
 		exec.clear();
 		defines.clear();
 		new CmdLineParser(this, ParserProperties.defaults().withAtSyntax(false)).parseArgument(args);
+		if (apply.isEmpty()) {
+			p.getPostProcessFeatures().forEach(it -> apply.add(it.name()));
+		}
 
 		// e.g. a preset of Windows in a container
 		if (p.outputFolder != null && p.outputFolder.equals(output) && !new File(output).isAbsolute()) {

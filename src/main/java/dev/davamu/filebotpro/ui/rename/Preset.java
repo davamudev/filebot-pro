@@ -24,12 +24,15 @@ import dev.davamu.filebotpro.CachedResource.Transform;
 import dev.davamu.filebotpro.Language;
 import dev.davamu.filebotpro.Settings;
 import dev.davamu.filebotpro.StandardRenameAction;
+import dev.davamu.filebotpro.cli.ConflictAction;
 import dev.davamu.filebotpro.cli.FileOrder;
+import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFileFilter;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
 import dev.davamu.filebotpro.format.ExpressionFilter;
 import dev.davamu.filebotpro.format.ExpressionFormat;
 import dev.davamu.filebotpro.media.LocalDatasource;
+import dev.davamu.filebotpro.ui.PostProcessFeatures;
 import dev.davamu.filebotpro.web.Datasource;
 import dev.davamu.filebotpro.web.EpisodeListProvider;
 import dev.davamu.filebotpro.web.MovieIdentificationService;
@@ -56,6 +59,15 @@ public class Preset {
 
 	// folder for new names that are not a full path, or null
 	public String outputFolder;
+
+	// what watched folders and --preset do with the renamed files: names of features, e.g. artwork nfo, or null for nothing
+	public String apply;
+
+	// languages of the subtitles that watched folders download, e.g. es en, or null for none
+	public String subtitles;
+
+	// what watched folders and --preset do if there is a file with the new name: INDEX, AUTO or null to skip the file
+	public String conflict;
 
 	public static final String SHORTCUT_NONE = "none";
 
@@ -148,6 +160,9 @@ public class Preset {
 		copy.shortcut = getShortcut() > 0 ? null : shortcut;
 		copy.fileOrder = fileOrder;
 		copy.outputFolder = outputFolder;
+		copy.apply = apply;
+		copy.subtitles = subtitles;
+		copy.conflict = conflict;
 		return copy;
 	}
 
@@ -223,6 +238,29 @@ public class Preset {
 
 	public Preset withOutputFolder(String folder) {
 		this.outputFolder = folder == null || folder.isBlank() ? null : folder.trim();
+		return this;
+	}
+
+	public Set<Feature> getPostProcessFeatures() {
+		return PostProcessFeatures.parse(apply);
+	}
+
+	public List<Language> getSubtitleLanguages() {
+		return SubtitleLanguages.parse(subtitles);
+	}
+
+	public ConflictAction getConflictAction() {
+		ConflictAction action = getValue(conflict, ConflictAction::forName);
+		return action == null ? ConflictAction.SKIP : action;
+	}
+
+	/**
+	 * What happens without the user, i.e. in watched folders and with --preset
+	 */
+	public Preset withAutomation(ConflictAction conflict, Set<Feature> features, List<Language> subtitles) {
+		this.conflict = conflict == null || conflict == ConflictAction.SKIP ? null : conflict.name();
+		this.apply = features.isEmpty() ? null : PostProcessFeatures.format(features);
+		this.subtitles = subtitles.isEmpty() ? null : SubtitleLanguages.format(subtitles);
 		return this;
 	}
 
