@@ -103,6 +103,10 @@ class PushBulletClient {
 		def pushFileData = [type: 'file', file_url: response.file_url, file_name: file_name, file_type: file_type, body: body, email: email]
 		endpoint_pushes.post(pushFileData, requestProperties)
 	}
+
+	def sendNote = { title, body, email = null ->
+		endpoint_pushes.post([type: 'note', title: title, body: body, email: email], [Authorization: 'Basic '+apikey.getBytes().encodeBase64()])
+	}
 }
 
 

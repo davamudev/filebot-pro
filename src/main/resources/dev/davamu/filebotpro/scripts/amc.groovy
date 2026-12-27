@@ -326,8 +326,19 @@ def input = roots.findAll{ acceptFile(it) }.flatten{ resolveInput(it) }.toSorted
 
 // tell about the files that have not been renamed (--def notifyOn=failure or always)
 def notifyFailures = {
-	if (!testRun && Notifier.SERVICES.any{ _def[it] }) {
-		tryLogCatch{ Notifier.sendFailures(_def, getNotRenamed(input + extractedArchives)) }
+	if (testRun || notifyOn == Notifier.When.success) {
+		return
+	}
+	def failures = getNotRenamed(input + extractedArchives)
+	// before the other services have been told
+	def news = pushbullet ? Notifier.getNews(failures) : [:]
+
+	if (Notifier.SERVICES.any{ _def[it] }) {
+		tryLogCatch{ Notifier.sendFailures(_def, failures) }
+	}
+	if (news) sendMessage('PushBullet') {
+		PushBullet(pushbullet).sendNote("${Settings.applicationName}: ${news.size()} ${news.size() == 1 ? 'file' : 'files'} not renamed", news.collect{ f, reason -> "$f.name: $reason" }.join('\n'), any{ mailto }{ null })
+		Notifier.setTold(failures)
 	}
 }
 
