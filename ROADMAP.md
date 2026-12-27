@@ -51,13 +51,28 @@
 | ✅ | **Names for screen readers** | Lists, tables, trees, fields, selectors and icon buttons of the six panels have an accessible name (40 of 73 controls had none); dialogs name their controls when they open, after the label, hint or title next to them |
 | ✅ | **Log rotation** | `--log-file` and `error.log` start over at 10 MB and keep three old files (`-Ddev.davamu.filebotpro.logging.file.limit` / `.count`) |
 | ✅ | **Faster lists and batches** | The Rename panel formats the new names on several threads (`-Dparallelism`); the command line looks up movies and the series of a batch and computes checksums (`-check`) on several threads (`-DthreadPool`); lookups in the online databases go through one shared HTTP/2 client; subtitles are looked up by file hash for four videos at a time |
+| ✅ | **One preset everywhere** | `--preset` uses a preset of the Rename panel in `-rename`, `fn:watcher`, the REST API and Docker. Presets have an output folder of their own, and can be duplicated and renamed |
+| ✅ | **Replaced files are kept** | The trash of the system or a folder of your own, also on the command line and in Docker, instead of deleting them |
+| ✅ | **Remembered choices** | The movie or series that was picked for a name is kept for good, listed in **Preferences** and used on the command line if you want so |
+| ✅ | **Files that are not renamed** | A notification or a message to ntfy, Discord and others with the reason of each file, once, also for watched folders and Docker |
+| ✅ | **Conflicts by quality** | Resolution, codec, HDR and size of both files side by side, and only what is ticked or gets better is replaced |
+| ✅ | **Large copies** | The free space is checked first, and the progress bar counts bytes |
+| ✅ | **Watched folders finish the job** | Artwork, NFO files and subtitles as the preset says, and **Review…** opens what was not renamed in the Rename panel |
+| ✅ | **Timing of subtitles** | **Adjust Timing …** and `fn:subshift` move subtitles, change their speed or sync two lines, with a preview |
+| ✅ | **Size of the interface** | From 90 % to 200 % in **Preferences** › **Appearance** |
+| ✅ | **Docker and Unraid without a command** | `FB_FORMAT`, `FB_ACTION`, `FB_LANG` and other variables set up the watcher, and a template for Unraid asks for them |
+| ✅ | **Download clients** | Lines and scripts to copy for qBittorrent, Transmission and SABnzbd, on the same computer or between containers |
+| ✅ | **Portable mode** | A `data` folder next to the program keeps everything in it, on Windows, macOS and Linux |
+| ✅ | **Scoop** | `scoop install` with the manifest that is part of every release |
 
 ## 🔭 Later
 
 | Status | Item | Details |
 |:---:|---|---|
 | 🚧 | **winget** | `winget install davamudev.FileBotPro`: the manifests and the workflow that submits each release to the winget repository are ready, the first submission comes with the next release |
-| 📋 | **More package managers** | Scoop, Homebrew, Flatpak (Flathub), Snap, AUR |
+| 🚧 | **Microsoft Store** | `gradlew msix` builds the package. The name has to be reserved and the first submission made |
+| 🚧 | **Unraid Community Applications** | The template can be installed by hand. The store needs it in a repository of its own |
+| 📋 | **More package managers** | Homebrew, Flatpak (Flathub), Snap, AUR |
 
 ## 💡 Ideas
 
