@@ -100,10 +100,7 @@ All notable changes to FileBot Pro.
 - Watched folders: **Run Now** no longer copies the same files again and again.
 - Watched folders no longer miss files that arrive while their preset is saved.
 - Lists in a format, e.g. the groups of a regular expression, are written with their values again.
-- `--apply extras` leaves folders alone that do not belong to the movie, e.g. `Downloads/Other`.
-- Undoing an earlier rename no longer moves away the file that has replaced it since.
 - `-revert` brings back the trailers and extras that `--apply extras` has moved.
-- `-revert` only undoes the last files of `fn:watcher` or the last job of the REST API, instead of everything since they were started.
 
 ## [Unreleased]
 
@@ -183,6 +180,9 @@ All notable changes to FileBot Pro.
 - **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
 - `fn:amc` no longer stops with an error when the label of the download client says what it is (`ut_label`).
 - `--conflict auto` and `fn:duplicates` no longer prefer a PROPER or REPACK of a lower quality.
+- Undoing an earlier rename no longer moves away the file that has replaced it since.
+- `--apply extras` leaves folders alone that do not belong to the movie, e.g. `Downloads/Other`.
+- `-revert` only undoes the last files of `fn:watcher` or the last job of the REST API, instead of everything since they were started.
 
 ### Security
 
