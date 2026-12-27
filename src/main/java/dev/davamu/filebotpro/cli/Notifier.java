@@ -105,9 +105,17 @@ public final class Notifier {
 	 * @return the files that nobody has been told about yet, with a reason that has no addresses, because they may have keys and tokens in them
 	 */
 	public static Map<File, String> getNews(Map<File, String> failures) {
+		return getNews(failures, null);
+	}
+
+	/**
+	 * @param channel
+	 *            another way to tell the user, which has its own list of what the user knows, because one of them may fail
+	 */
+	public static Map<File, String> getNews(Map<File, String> failures, String channel) {
 		Map<File, String> news = new LinkedHashMap<File, String>();
 		failures.forEach((file, reason) -> {
-			if (getTold().get(getKey(file, reason)) == null) {
+			if (getTold().get(getKey(file, reason, channel)) == null) {
 				news.put(file, truncate(removeAddresses(reason), 200));
 			}
 		});
@@ -115,15 +123,20 @@ public final class Notifier {
 	}
 
 	public static void setTold(Map<File, String> failures) {
-		failures.forEach((file, reason) -> getTold().put(getKey(file, reason), Boolean.TRUE));
+		setTold(failures, null);
+	}
+
+	public static void setTold(Map<File, String> failures, String channel) {
+		failures.forEach((file, reason) -> getTold().put(getKey(file, reason, channel), Boolean.TRUE));
 	}
 
 	private static Cache getTold() {
 		return Cache.getCache("notify", CacheType.Monthly);
 	}
 
-	private static String getKey(File file, String reason) {
-		return String.join("|", file.getPath(), String.valueOf(file.length()), String.valueOf(file.lastModified()), reason);
+	private static String getKey(File file, String reason, String channel) {
+		String key = String.join("|", file.getPath(), String.valueOf(file.length()), String.valueOf(file.lastModified()), reason);
+		return channel == null ? key : channel + "|" + key;
 	}
 
 	/**

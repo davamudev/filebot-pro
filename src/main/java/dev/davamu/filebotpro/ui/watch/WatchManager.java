@@ -440,9 +440,7 @@ public class WatchManager {
 		}
 		fireChanged();
 
-		// both tell about a file only once
-		Map<File, String> news = Notifier.getNews(job.getNotRenamed());
-		if (news.size() > 0 && preset.getPostProcessFeatures().contains(Feature.notify)) {
+		if (job.getNotRenamed().size() > 0 && preset.getPostProcessFeatures().contains(Feature.notify)) {
 			try {
 				NotificationHandler.muted(() -> Notifier.sendFailures(Map.of(), job.getNotRenamed()));
 			} catch (Exception e) {
@@ -450,25 +448,24 @@ public class WatchManager {
 			}
 		}
 
-		String message = getMessage(job, news, System.getProperty(NOTIFY, "failure"));
+		String message = getMessage(job, System.getProperty(NOTIFY, "failure"));
 		if (message != null) {
 			notification.accept(preset.getName() + ": " + message);
 		}
 	}
 
 	/**
-	 * @param failures
-	 *            files that have not been renamed, and that the user does not know about yet
 	 * @return what the user is told about the job, or null for nothing
 	 */
-	private static String getMessage(WatchJob job, Map<File, String> failures, String notify) {
+	private static String getMessage(WatchJob job, String notify) {
 		List<String> messages = new ArrayList<String>(2);
 		if (job.getProcessed() > 0 && (notify.equals("success") || notify.equals("always"))) {
 			messages.add(Messages.tr(job.getProcessed() == 1 ? "1 file renamed" : job.getProcessed() + " files renamed"));
 		}
 		if (notify.equals("failure") || notify.equals("always")) {
 			// once for each file, which may be tried again
-			Notifier.setTold(job.getNotRenamed());
+			Map<File, String> failures = Notifier.getNews(job.getNotRenamed(), "window");
+			Notifier.setTold(job.getNotRenamed(), "window");
 
 			if (failures.size() == 1) {
 				failures.forEach((file, reason) -> messages.add(Messages.tr(String.format("%s has not been renamed (%s)", file.getName(), reason))));

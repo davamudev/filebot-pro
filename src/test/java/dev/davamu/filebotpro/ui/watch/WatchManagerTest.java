@@ -3,6 +3,8 @@ package dev.davamu.filebotpro.ui.watch;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import dev.davamu.filebotpro.StandardRenameAction;
+import dev.davamu.filebotpro.StoredServices;
 import dev.davamu.filebotpro.cli.ConflictAction;
 import dev.davamu.filebotpro.cli.PostProcess.Feature;
 import dev.davamu.filebotpro.format.ExpressionFilter;
@@ -29,6 +32,7 @@ import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.ui.rename.RenamePanel;
 import dev.davamu.filebotpro.ui.watch.WatchJob.Status;
 import dev.davamu.filebotpro.web.Movie;
+import com.sun.net.httpserver.HttpServer;
 
 /**
  * Files that arrive in the folder of a watched preset are processed with it
@@ -287,6 +291,51 @@ public class WatchManagerTest {
 			assertEquals(2, messages.size());
 		} finally {
 			System.clearProperty(WatchManager.NOTIFY);
+		}
+	}
+
+	/**
+	 * The service gets the message the next time if it was not there, although the user has seen the notification
+	 */
+	@Test
+	public void servicesThatAreNotThere() throws Exception {
+		List<String> requests = new CopyOnWriteArrayList<String>(), messages = new CopyOnWriteArrayList<String>();
+		HttpServer service = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		boolean[] down = { true };
+		service.createContext("/", exchange -> {
+			requests.add(new String(exchange.getRequestBody().readAllBytes(), "UTF-8"));
+			exchange.sendResponseHeaders(down[0] ? 503 : 200, -1);
+			exchange.close();
+		});
+		service.start();
+		StoredServices.save(Map.of("ntfy", "http://127.0.0.1:" + service.getAddress().getPort() + "/topic", "notifyOn", "failure"));
+
+		try {
+			renamed.add(Files.writeString(folder.resolve("taken.mkv"), "taken").toFile());
+			Files.writeString(folder.resolve("a.mkv"), "a");
+			preset("Videos", folder.toFile(), null, "taken").withAutomation(ConflictAction.SKIP, Set.of(Feature.notify), List.of());
+			WatchManager m = manager(WatchManager::rename);
+			m.notification = messages::add;
+
+			await(m.runNow("Videos"));
+			awaitMessages(messages, 1);
+			assertEquals(1, requests.size());
+
+			down[0] = false;
+			await(m.runNow("Videos"));
+			for (int i = 0; i < 100 && requests.size() < 2; i++) {
+				Thread.sleep(50);
+			}
+			assertEquals(List.of("1 file not renamed\na.mkv: destination already exists", "1 file not renamed\na.mkv: destination already exists"), requests);
+
+			// both know about it now
+			await(m.runNow("Videos"));
+			Thread.sleep(300);
+			assertEquals(2, requests.size());
+			assertEquals(1, messages.size());
+		} finally {
+			StoredServices.save(Map.of());
+			service.stop(0);
 		}
 	}
 
