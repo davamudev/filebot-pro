@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -80,11 +81,8 @@ public class WatchManager {
 	private final List<WatchJob> jobs = new CopyOnWriteArrayList<WatchJob>();
 	private final List<Runnable> listeners = new CopyOnWriteArrayList<Runnable>();
 
-	// files that jobs have written into watched folders are not input
-	private final Set<File> produced = ConcurrentHashMap.newKeySet();
-
-	// everything that jobs have written in this session, also without a rename history
-	private final Set<File> written = ConcurrentHashMap.newKeySet();
+	// everything that jobs have written in this session, also without a rename history, and when it had last been modified: this is not input of a watched folder
+	private final Map<File, Long> written = new ConcurrentHashMap<File, Long>();
 
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread thread = new Thread(r, "WatchManager");
@@ -263,7 +261,7 @@ public class WatchManager {
 		}
 
 		List<File> files = new ArrayList<File>(preset.selectFiles());
-		files.removeAll(written);
+		files.removeAll(written.keySet());
 		files.removeAll(renamed.get());
 		return submit(preset, files);
 	}
@@ -285,11 +283,16 @@ public class WatchManager {
 
 		List<File> selection = new ArrayList<File>();
 		for (File file : files) {
-			if (file.isFile() && !produced.remove(file) && (filter == null || filter.accept(file))) {
+			if (file.isFile() && !isWritten(file) && (filter == null || filter.accept(file))) {
 				selection.add(file);
 			}
 		}
 		return preset.sortFiles(selection);
+	}
+
+	private boolean isWritten(File file) {
+		// another file with the same name is new
+		return Objects.equals(written.get(file), file.lastModified());
 	}
 
 	private WatchJob submit(Preset preset, List<File> files) {
@@ -309,6 +312,13 @@ public class WatchManager {
 	}
 
 	private void run(Preset preset, WatchJob job) {
+		// files of an earlier job, which was still running when they were noticed
+		if (job.getFiles().removeIf(this::isWritten) && job.getFiles().isEmpty()) {
+			jobs.remove(job);
+			fireChanged();
+			return;
+		}
+
 		job.start();
 		fireChanged();
 
@@ -316,8 +326,7 @@ public class WatchManager {
 		try {
 			// jobs run in the background: no message windows
 			List<File> results = NotificationHandler.muted(() -> processor.process(preset, job.getFiles(), isStrict(preset.getName())));
-			produced.addAll(results);
-			written.addAll(results);
+			results.forEach(f -> written.put(f, f.lastModified()));
 			job.done(results.size());
 		} catch (Throwable e) {
 			job.failed(e.getMessage() != null ? e.getMessage() : e.toString());

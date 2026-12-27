@@ -291,6 +291,35 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void filesOfAJobThatIsStillRunningAreNotProcessedAgain() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn}");
+		WatchManager m = manager((p, files, strict) -> {
+			batches.add(new ArrayList<File>(files));
+			File target = folder.resolve("Sorted").resolve(files.get(0).getName()).toFile();
+			target.getParentFile().mkdirs();
+			Files.move(files.get(0).toPath(), target.toPath());
+
+			// e.g. artwork that takes a while, so that the new file is noticed in the meantime
+			Thread.sleep(1500);
+			return List.of(target);
+		});
+		m.setWatched("Videos", true);
+		Files.writeString(folder.resolve("a.mkv"), "a");
+		assertEquals("1 file done", awaitJob(1).getResult());
+		Thread.sleep(1200);
+		assertEquals(1, batches.size(), batches.toString());
+		assertEquals(1, m.getJobs().size());
+
+		// another file with the name of one that has been written before is a new one
+		Files.writeString(folder.resolve("Sorted/a.mkv"), "another a");
+		Files.setLastModifiedTime(folder.resolve("Sorted/a.mkv"), java.nio.file.attribute.FileTime.fromMillis(1_700_000_000_000L));
+		for (int i = 0; i < 100 && batches.size() < 2; i++) {
+			Thread.sleep(50);
+		}
+		assertEquals(2, batches.size());
+	}
+
+	@Test
 	public void presetsRenameLikeTheCommandLine() throws Exception {
 		Preset preset = preset("Sorted", folder.toFile(), null, "Sorted/{fn.upper()}");
 		File file = Files.writeString(folder.resolve("movie.mkv"), "x").toFile();
