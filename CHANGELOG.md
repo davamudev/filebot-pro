@@ -66,6 +66,7 @@ All notable changes to FileBot Pro.
 - Artwork and NFO files of a series without season folders go into the folder of the series.
 - `fn:amc` uses `excludeList`, `extractFolder`, `storeReport` and `ut_file` again, which it has ignored since 1.4.0.
 - Subtitles that are exported or downloaded without converting them to another format are no longer empty or cut off.
+- Rename panel: **Override** never deletes a file whose new name leads to the same file, e.g. on a network drive.
 
 ### Security
 

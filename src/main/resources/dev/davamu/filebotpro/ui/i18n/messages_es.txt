@@ -911,6 +911,9 @@ Sobrescribe
 Another file in this batch currently has this name and is renamed too, so the order matters. Continue skips this file and keeps its current name. To rename it, change the format via Edit Format.
 Otro archivo de esta tanda tiene ahora este nombre y también se renombra, así que el orden importa. Continuar omite este archivo y le deja su nombre actual. Para renombrarlo, cambia el formato con Editar formato.
 
+The new name leads to the same file, so there is nothing to rename. Continue skips this file.
+El nombre nuevo lleva al mismo archivo, así que no hay nada que renombrar. Continuar omite este archivo.
+
 A file with the new name already exists. Override moves the existing file to the trash (or deletes it if there is no trash) and replaces it, Continue skips this file.
 Ya existe un archivo con el nombre nuevo. Sobrescribir mueve el archivo existente a la papelera (o lo borra si no hay papelera) y lo reemplaza. Continuar omite este archivo.
 
