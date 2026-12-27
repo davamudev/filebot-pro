@@ -74,6 +74,7 @@ All notable changes to FileBot Pro.
 - A backup from Windows with an OpenSubtitles or Trakt login no longer keeps the application from starting on Linux and macOS.
 - `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
 - Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
+- Moving a folder to another drive never deletes files that were added or changed in the meantime.
 
 ### Security
 

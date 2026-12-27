@@ -10,6 +10,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.CopyOption;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileSystemException;
+import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -18,6 +19,11 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.DosFileAttributeView;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.apache.commons.io.FileUtils;
@@ -33,7 +39,7 @@ final class FileTransfer {
 
 	static void copy(Path source, Path destination) throws IOException {
 		if (!isSameFile(source, destination)) {
-			transfer(source, destination, false, false);
+			transfer(source, destination, false, false, true);
 		}
 	}
 
@@ -42,7 +48,7 @@ final class FileTransfer {
 	 */
 	static void clone(Path source, Path destination) throws IOException {
 		if (!isSameFile(source, destination)) {
-			transfer(source, destination, true, false);
+			transfer(source, destination, true, false, true);
 		}
 	}
 
@@ -54,16 +60,32 @@ final class FileTransfer {
 			return;
 		}
 
-		// e.g. Btrfs subvolumes are different drives on the same file system
-		transfer(source, destination, CopyOnWrite.isSupported() && !Files.isSymbolicLink(source), true);
+		Object file = getFileKey(source);
+		boolean replaced = transfer(source, destination, canClone(source), true, false);
+
+		// some systems do not know that a file is the same one by another path (e.g. a disk and the pool it belongs to), so it has been replaced by its own copy
+		if (!Objects.equals(file, getFileKey(source))) {
+			return;
+		}
 
 		try {
 			delete(source);
 		} catch (IOException e) {
 			// one file as before, and not two
-			delete(destination);
+			if (!replaced) {
+				delete(destination);
+			}
 			throw e;
 		}
+	}
+
+	private static Object getFileKey(Path file) throws IOException {
+		return Files.exists(file, LinkOption.NOFOLLOW_LINKS) ? Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).fileKey() : file;
+	}
+
+	// e.g. Btrfs subvolumes are different drives on the same file system
+	private static boolean canClone(Path source) {
+		return CopyOnWrite.isSupported() && !Files.isSymbolicLink(source);
 	}
 
 	/**
@@ -73,7 +95,10 @@ final class FileTransfer {
 		return Files.exists(destination) && !Files.isSymbolicLink(destination) && Files.isSameFile(source, destination);
 	}
 
-	private static void transfer(Path source, Path destination, boolean clone, boolean move) throws IOException {
+	/**
+	 * @return true if a file has been replaced
+	 */
+	private static boolean transfer(Path source, Path destination, boolean clone, boolean move, boolean followLinks) throws IOException {
 		checkInterrupted(source);
 
 		// hidden, and with an extension that is known for incomplete files
@@ -83,7 +108,14 @@ final class FileTransfer {
 		try {
 			BasicFileAttributes before = Files.readAttributes(source, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
 			if (!clone || !cloneFile(source, part, move)) {
-				Files.copy(source, part, move ? new CopyOption[] { StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS, INTERRUPTIBLE } : new CopyOption[] { INTERRUPTIBLE });
+				Set<CopyOption> options = new HashSet<CopyOption>(Set.of(INTERRUPTIBLE));
+				if (move) {
+					options.add(StandardCopyOption.COPY_ATTRIBUTES);
+				}
+				if (!followLinks) {
+					options.add(LinkOption.NOFOLLOW_LINKS);
+				}
+				Files.copy(source, part, options.toArray(new CopyOption[0]));
 			}
 
 			// the original is going to be deleted, so the copy must have all of it
@@ -94,14 +126,15 @@ final class FileTransfer {
 
 			if (!replace) {
 				// fails if there is a file by now, e.g. of another program
-				Files.move(part, destination);
-				return;
+				rename(part, destination);
+				return false;
 			}
 			try {
-				Files.move(part, destination, StandardCopyOption.ATOMIC_MOVE);
+				rename(part, destination, StandardCopyOption.ATOMIC_MOVE);
 			} catch (AtomicMoveNotSupportedException e) {
-				Files.move(part, destination, StandardCopyOption.REPLACE_EXISTING);
+				rename(part, destination, StandardCopyOption.REPLACE_EXISTING);
 			}
+			return true;
 		} catch (IOException e) {
 			throw Thread.currentThread().isInterrupted() ? (IOException) new InterruptedIOException("Cancelled: " + source).initCause(e) : e;
 		} finally {
@@ -109,6 +142,30 @@ final class FileTransfer {
 				delete(part);
 			} catch (IOException e) {
 				debug.warning(e::toString);
+			}
+		}
+	}
+
+	/**
+	 * Virus scanners and search indexes open a new file for a moment, and Windows does not let it get another name until they are done
+	 */
+	private static void rename(Path file, Path destination, CopyOption... options) throws IOException {
+		for (int delay = 100;; delay *= 2) {
+			try {
+				Files.move(file, destination, options);
+				return;
+			} catch (FileAlreadyExistsException | AtomicMoveNotSupportedException e) {
+				throw e;
+			} catch (FileSystemException e) {
+				if (File.separatorChar != '\\' || Files.isDirectory(destination) || delay > 2000) {
+					throw e;
+				}
+				try {
+					Thread.sleep(delay);
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					throw e;
+				}
 			}
 		}
 	}
@@ -127,11 +184,14 @@ final class FileTransfer {
 	}
 
 	/**
-	 * Copy a folder with everything in it. Files that are already in the destination folder stay there.
+	 * Copy a folder with everything in it. If there is a folder with that name already, then the files are added to it.
 	 */
 	static void copyFolder(File source, File destination) throws IOException {
-		checkInterrupted(source.toPath());
-		createFolder(destination, () -> FileUtils.copyDirectory(source, destination, null, true, StandardCopyOption.REPLACE_EXISTING, LinkOption.NOFOLLOW_LINKS, INTERRUPTIBLE));
+		transferFolder(source.toPath(), destination.toPath(), false, false);
+	}
+
+	static void cloneFolder(File source, File destination) throws IOException {
+		transferFolder(source.toPath(), destination.toPath(), true, false);
 	}
 
 	/**
@@ -143,20 +203,84 @@ final class FileTransfer {
 			throw new FileAlreadyExistsException(destination.getPath());
 		}
 
-		// Windows can have links to other folders (junctions) that look like folders, so the files in there would be deleted as well
-		Files.walkFileTree(source.toPath(), new SimpleFileVisitor<Path>() {
+		Map<Path, BasicFileAttributes> copies = transferFolder(source.toPath(), destination.toPath(), canClone(source.toPath()), true);
+
+		// delete what has been copied, but not what has been added or changed since. The files come before the folder they are in.
+		boolean complete = true;
+		for (Map.Entry<Path, BasicFileAttributes> it : copies.entrySet()) {
+			try {
+				if (it.getValue().isDirectory() || isUnchanged(it.getValue(), it.getKey())) {
+					delete(it.getKey());
+				} else {
+					complete = false;
+				}
+			} catch (IOException e) {
+				debug.warning(e::toString);
+				complete = false;
+			}
+		}
+		if (!complete) {
+			log.warning(String.format("[%s] has been copied to [%s], but some files are still in use or have changed since, so they have not been deleted", source, destination));
+		}
+	}
+
+	private static boolean isUnchanged(BasicFileAttributes before, Path file) throws IOException {
+		BasicFileAttributes now = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+		return before.size() == now.size() && before.lastModifiedTime().equals(now.lastModifiedTime());
+	}
+
+	/**
+	 * @return the files and folders that have been copied
+	 */
+	private static Map<Path, BasicFileAttributes> transferFolder(Path source, Path destination, boolean clone, boolean move) throws IOException {
+		checkInterrupted(source);
+
+		// also by another path, e.g. of a network drive
+		for (Path folder = destination.toAbsolutePath().getParent(); folder != null; folder = folder.getParent()) {
+			if (Files.exists(folder) && Files.isSameFile(folder, source)) {
+				throw new FileSystemException(source.toString(), destination.toString(), "Cannot copy a folder into itself");
+			}
+		}
+
+		Map<Path, BasicFileAttributes> copies = new LinkedHashMap<Path, BasicFileAttributes>();
+
+		// a link to another folder is moved as a link, and copied with what is in the other folder
+		createFolder(destination.toFile(), () -> Files.walkFileTree(source, move ? Set.of() : Set.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE, new SimpleFileVisitor<Path>() {
 
 			@Override
 			public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attributes) throws IOException {
-				if (attributes.isOther() && !folder.toRealPath().equals(folder.getParent().toRealPath().resolve(folder.getFileName()))) {
-					throw new IOException("Cannot move a folder with a link to another folder to a different drive: " + folder);
+				// Windows has links (junctions) that look like folders, so the files in the other folder would be deleted
+				if (move && attributes.isOther() && !folder.toRealPath().equals(folder.getParent().toRealPath().resolve(folder.getFileName()))) {
+					throw new FileSystemException(folder.toString(), null, "Cannot move a folder with a link to another folder to a different drive");
 				}
+				Files.createDirectories(destination.resolve(source.relativize(folder)));
 				return FileVisitResult.CONTINUE;
 			}
-		});
 
-		copyFolder(source, destination);
-		FileUtils.deleteDirectory(source);
+			@Override
+			public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+				Path copy = destination.resolve(source.relativize(file));
+				BasicFileAttributes before = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+				transfer(file, copy, clone && !before.isSymbolicLink(), move, false);
+				if (!before.isSymbolicLink()) {
+					Files.setLastModifiedTime(copy, before.lastModifiedTime());
+				}
+				copies.put(file, before);
+				return FileVisitResult.CONTINUE;
+			}
+
+			@Override
+			public FileVisitResult postVisitDirectory(Path folder, IOException error) throws IOException {
+				if (error != null) {
+					throw error;
+				}
+				BasicFileAttributes attributes = Files.readAttributes(folder, BasicFileAttributes.class);
+				Files.setLastModifiedTime(destination.resolve(source.relativize(folder)), attributes.lastModifiedTime());
+				copies.put(folder, attributes);
+				return FileVisitResult.CONTINUE;
+			}
+		}));
+		return copies;
 	}
 
 	interface FolderOperation {

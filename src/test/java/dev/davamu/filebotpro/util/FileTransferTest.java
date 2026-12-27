@@ -231,6 +231,61 @@ public class FileTransferTest {
 	}
 
 	@Test
+	public void moveFolderToAnotherDrive() throws Exception {
+		File movie = Files.createDirectories(folder.resolve("movie/Extras")).getParent().toFile(), moved = folder.resolve("moved").toFile();
+		FileTime time = FileTime.fromMillis(1_000_000_000_000L);
+		Path a = Files.writeString(movie.toPath().resolve("Extras/a.mkv"), "a"), b = Files.writeString(movie.toPath().resolve("b.mkv"), "b");
+		Files.setLastModifiedTime(a, time);
+		assertTrue(b.toFile().setReadOnly());
+
+		FileTransfer.moveFolder(movie, moved);
+		assertEquals(List.of("moved/Extras/a.mkv", "moved/b.mkv", "source.mkv"), files());
+		assertEquals(time, Files.getLastModifiedTime(moved.toPath().resolve("Extras/a.mkv")));
+		assertFalse(movie.exists());
+		assertTrue(new File(moved, "b.mkv").setWritable(true));
+	}
+
+	@Test
+	public void filesThatAreAddedInTheMeantimeAreNotDeleted() throws Throwable {
+		File movie = Files.createDirectory(folder.resolve("movie")).toFile(), moved = folder.resolve("moved").toFile();
+		Files.writeString(movie.toPath().resolve("0.srt"), "old");
+		try (RandomAccessFile file = new RandomAccessFile(new File(movie, "1.mkv"), "rw")) {
+			file.setLength(1L << 30);
+		}
+
+		AtomicReference<Throwable> error = new AtomicReference<Throwable>();
+		Thread thread = new Thread(() -> {
+			try {
+				FileTransfer.moveFolder(movie, moved);
+			} catch (Throwable e) {
+				error.set(e);
+			}
+		});
+		thread.start();
+		while (thread.isAlive() && !files().contains("moved/0.srt")) {
+			Thread.sleep(1);
+		}
+		assumeTrue(thread.isAlive(), "the copy was too fast");
+		Files.writeString(movie.toPath().resolve("0.srt"), "changed");
+		Files.writeString(movie.toPath().resolve("2.nfo"), "added");
+		thread.join();
+
+		assertNull(error.get());
+		assertTrue(files().containsAll(List.of("moved/0.srt", "moved/1.mkv", "movie/0.srt")), files().toString());
+		assertEquals("changed", Files.readString(movie.toPath().resolve("0.srt")));
+		assertTrue(files().stream().anyMatch(f -> f.endsWith("2.nfo")), files().toString());
+	}
+
+	@Test
+	public void foldersAreNotCopiedIntoThemselves() throws Exception {
+		File movie = Files.createDirectory(folder.resolve("movie")).toFile();
+		Files.writeString(movie.toPath().resolve("a.mkv"), "a");
+		assertThrows(IOException.class, () -> FileTransfer.copyFolder(movie, new File(movie, "copy/movie")));
+		assertThrows(IOException.class, () -> FileTransfer.moveFolder(movie, new File(movie, "copy/movie")));
+		assertEquals(List.of("movie/a.mkv", "source.mkv"), files());
+	}
+
+	@Test
 	public void foldersAreCompleteOrNotThere() throws Exception {
 		File destination = folder.resolve("copy").toFile();
 		assertThrows(IOException.class, () -> FileTransfer.createFolder(destination, () -> {
