@@ -413,7 +413,7 @@ jobs:
         run: |
           awk -v v="$VERSION" '/^## \[/ { if (found) exit; found = index($0, "[" v "]") > 0; next } found' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "FileBot Pro $VERSION" > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "FileBot Pro $VERSION" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
 
   # final tags of the images (ghcr.io/<owner>/filebot-pro:1.2.3, :latest, :1.2.3-gui, :gui, also <DOCKERHUB_USERNAME>/filebot-pro
   # when that repository variable is set), only after the release was created
