@@ -107,6 +107,19 @@ public abstract class FolderWatchService implements Closeable {
 		});
 	}
 
+	/**
+	 * As if these files had just arrived
+	 */
+	public void addPendingFiles(Collection<File> files) {
+		if (files.isEmpty()) {
+			return;
+		}
+		resetCommitTimer();
+		synchronized (commitSet) {
+			commitSet.addAll(files);
+		}
+	}
+
 	public abstract void processCommitSet(File[] files, File dir);
 
 	public void watchFolder(File folder) throws IOException {
