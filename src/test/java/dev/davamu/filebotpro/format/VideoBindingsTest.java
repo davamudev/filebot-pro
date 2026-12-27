@@ -35,6 +35,8 @@ public class VideoBindingsTest {
 			"Dolby Vision | dvhe.08 | HLG | Dolby Vision, Version 1.0, dvhe.08.06, BL+RPU, HLG compatible | 8.4", //
 			"Dolby Vision | dvhe.08 | '' | Dolby Vision, Version 1.0, dvhe.08.06, BL+RPU | 8", //
 			"SMPTE ST 2086 / Dolby Vision | dvhe.07 | HDR10 / Blu-ray | Dolby Vision, Version 1.0, dvhe.07.06, BL+EL+RPU, Blu-ray compatible | 7", //
+			"Dolby Vision / SMPTE ST 2086 | dvhe.07 | Blu-ray / HDR10 | Dolby Vision, Version 1.0, Profile 7.6, dvhe.07.06, BL+EL+RPU, no metadata compression, Blu-ray compatible / SMPTE ST 2086, HDR10 compatible | 7", //
+			"Dolby Vision | dvhe.05 | '' | Dolby Vision, Version 1.0, Profile 5.0, dvhe.05.06, BL+RPU | 5", //
 			"Dolby Vision | dvhe.08 | HDR10 | Dolby Vision, Version 1.0, Profile 8.1, dvhe.08.06, BL+RPU, HDR10 compatible | 8.1", //
 			"Dolby Vision | dav1.10 | HDR10 | Dolby Vision, Version 1.0, Profile 10.1, dav1.10.06, BL+RPU | 10.1", //
 			"Dolby Vision | '' | '' | '' | -", //

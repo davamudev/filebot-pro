@@ -625,7 +625,9 @@ public class MediaBindingBean {
 				return "8.4";
 			}
 		}
-		return profile;
+
+		// MediaInfo says 7.6 for every UHD Blu-ray by now: only profiles 8 and 10 have variants that matter
+		return profile == null || profile.matches("(8|10)[.][1-9]") ? profile : profile.replaceFirst("[.].*", "");
 	}
 
 	private static final Pattern DOLBY_VISION_PROFILE = Pattern.compile("(?<=Profile )\\d{1,2}(?:[.]\\d)?");
