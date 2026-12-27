@@ -78,6 +78,7 @@ All notable changes to FileBot Pro.
 - `fn:watcher` no longer misses files that arrive right after their folder has been created.
 - `--conflict override` never deletes a file that an earlier run has put aside before it was killed.
 - **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
+- `fn:amc` no longer stops with an error when the label of the download client says what it is (`ut_label`).
 
 ### Security
 
