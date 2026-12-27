@@ -37,6 +37,7 @@ import org.imgscalr.Scalr;
 import org.imgscalr.Scalr.Method;
 import org.imgscalr.Scalr.Mode;
 
+import com.formdev.flatlaf.FlatLaf.DisabledIconProvider;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import com.formdev.flatlaf.util.ScaledImageIcon;
 import com.formdev.flatlaf.util.UIScale;
@@ -73,7 +74,26 @@ public final class ResourceManager {
 	 * Pictures in the size of the interface, as the icons that are drawn from shapes
 	 */
 	public static Icon scale(ImageIcon icon) {
-		return UIScale.getUserScaleFactor() == 1 ? icon : new ScaledImageIcon(icon);
+		return UIScale.getUserScaleFactor() == 1 ? icon : new ScaledPicture(icon);
+	}
+
+	/**
+	 * The look and feel only knows how to show other pictures in gray
+	 */
+	private static class ScaledPicture extends ScaledImageIcon implements DisabledIconProvider {
+
+		private final ImageIcon icon;
+
+		ScaledPicture(ImageIcon icon) {
+			super(icon);
+			this.icon = icon;
+		}
+
+		@Override
+		public Icon getDisabledIcon() {
+			Icon disabled = UIManager.getLookAndFeel().getDisabledIcon(null, icon);
+			return disabled instanceof ImageIcon ? new ScaledImageIcon((ImageIcon) disabled) : disabled;
+		}
 	}
 
 	public static List<Image> getApplicationIconImages() {
