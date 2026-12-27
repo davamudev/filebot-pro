@@ -1,11 +1,14 @@
 package dev.davamu.filebotpro.ui.prefs;
 
+import static dev.davamu.filebotpro.Settings.*;
+
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.media.ImageMetadata;
@@ -134,7 +137,7 @@ public class PreferencesModel {
 	}
 
 	private void section(String name, Option... options) {
-		sections.put(name, List.of(options));
+		sections.put(name, Stream.of(options).filter(o -> !isAutoUpdateEnabled() || !o.keys.contains("application.update")).toList());
 	}
 
 	public Map<String, List<Option>> getSections() {

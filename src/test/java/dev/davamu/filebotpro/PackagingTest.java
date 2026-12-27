@@ -3,6 +3,7 @@ package dev.davamu.filebotpro;
 import static dev.davamu.filebotpro.util.JsonUtilities.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -88,6 +90,23 @@ public class PackagingTest {
 		assertEquals(List.of("/input", "/output", "/data"), folders);
 
 		assertEquals("CommunityApplications", parse(PACKAGING.resolve("unraid/ca_profile.xml")).getTagName());
+	}
+
+	@Test
+	public void microsoftStore() throws Exception {
+		Properties build = new Properties();
+		try (Reader in = Files.newBufferedReader(Path.of("gradle.properties"))) {
+			build.load(in);
+		}
+		String window = build.getProperty("app.name") + ".exe", console = build.getProperty("app.id") + ".exe";
+
+		// the programs that jpackage builds
+		Element manifest = parse(PACKAGING.resolve("msix/AppxManifest.xml"));
+		NodeList programs = manifest.getElementsByTagName("Application");
+		assertEquals(window, ((Element) programs.item(0)).getAttribute("Executable"));
+		assertEquals(console, ((Element) programs.item(1)).getAttribute("Executable"));
+		assertEquals(console, ((Element) manifest.getElementsByTagName("uap5:ExecutionAlias").item(0)).getAttribute("Alias"));
+		assertEquals(build.getProperty("app.name"), manifest.getElementsByTagName("DisplayName").item(0).getTextContent());
 	}
 
 	@Test

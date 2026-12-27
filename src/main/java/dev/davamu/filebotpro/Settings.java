@@ -183,8 +183,11 @@ public final class Settings {
 		return isApplicationDeployment("app", "pkg");
 	}
 
+	/**
+	 * @return true if new versions are installed by a store, so nobody has to be told about them
+	 */
 	public static boolean isAutoUpdateEnabled() {
-		return isApplicationDeployment("snap");
+		return isApplicationDeployment("snap", "msix");
 	}
 
 	private static boolean isApplicationDeployment(String... ids) {

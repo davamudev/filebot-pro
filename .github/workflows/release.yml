@@ -186,6 +186,23 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+      # package for the Microsoft Store, which is uploaded in Partner Center by hand. It has no signature, so it is only
+      # an artifact of this run and not part of the release. Skipped until the variables of the product identity are set
+      - name: Microsoft Store
+        if: vars.MSIX_NAME != ''
+        env:
+          MSIX_NAME: ${{ vars.MSIX_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
+        run: ./gradlew --no-daemon -Papp.revision=$(git rev-list --count HEAD) "-PmsixName=$MSIX_NAME" "-PmsixPublisher=$MSIX_PUBLISHER" "-PmsixPublisherName=$MSIX_PUBLISHER_NAME" msix
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: vars.MSIX_NAME != ''
+        with:
+          name: msix-${{ matrix.arch }}
+          path: build/distributions/*.msix
+          if-no-files-found: error
+
   # jpackage bundles the runtime of the build JDK, so each architecture needs its own runner
   macos:
     needs: verify

@@ -39,7 +39,7 @@ public final class UpdateCheck {
 	 * Update descriptor configured at build time and not disabled with -Dapplication.update=skip
 	 */
 	public static boolean isAvailable() {
-		return !"skip".equals(System.getProperty("application.update")) && !getApplicationProperty("update.url").isEmpty();
+		return !isAutoUpdateEnabled() && !"skip".equals(System.getProperty("application.update")) && !getApplicationProperty("update.url").isEmpty();
 	}
 
 	/**

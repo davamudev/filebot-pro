@@ -416,6 +416,79 @@ val portableZip = tasks.register<Zip>("portableZip") {
     destinationDirectory = layout.buildDirectory.dir("distributions")
 }
 
+// Microsoft Store: gradlew msix -> build/distributions/FileBot-Pro-<version>-<architecture>.msix. The Store signs it, so it
+// cannot be installed as it is. Partner Center gives the identity of the product (Product management > Product identity):
+//   -PmsixName=<Package/Identity/Name> -PmsixPublisher=CN=<...> -PmsixPublisherName=<Package/Properties/PublisherDisplayName>
+if (isWindows) {
+    val msixDir = layout.buildDirectory.dir("msix")
+    val msixName = providers.gradleProperty("msixName").filter { it.isNotBlank() }.getOrElse("$appVendor.${appName.replace(" ", "")}")
+    val msixTokens = mapOf(
+        "name" to msixName,
+        "publisher" to providers.gradleProperty("msixPublisher").filter { it.isNotBlank() }.getOrElse("CN=$appVendor"),
+        "publisherName" to providers.gradleProperty("msixPublisherName").filter { it.isNotBlank() }.getOrElse(appVendor),
+        "version" to project.version.toString(),
+        "architecture" to platformArch,
+        "description" to appDescription,
+    )
+
+    /** A tool of the newest Windows SDK on this computer. */
+    fun windowsSdk(tool: String): String =
+        File(System.getenv("ProgramFiles(x86)"), "Windows Kits/10/bin").listFiles().orEmpty()
+            .map { File(it, "x64/$tool.exe") }.filter { it.isFile }
+            .maxByOrNull { it.parentFile.parentFile.name.split('.').fold(0L) { n, part -> n * 100_000 + (part.toLongOrNull() ?: 0) } }
+            ?.path ?: throw GradleException("$tool.exe not found, install the Windows SDK")
+
+    val msixImages = tasks.register<JavaExec>("msixImages") {
+        description = "Renders the images of the package for the Microsoft Store."
+        val logo = packagingDir.file("icons/logo.png").asFile
+        val target = msixDir.map { it.dir("resources") }
+        inputs.file(logo)
+        outputs.dir(target)
+        classpath = tools.runtimeClasspath
+        mainClass = "dev.davamu.filebotpro.tools.StoreImages"
+        args(logo.path, target.get().dir("Assets").asFile.path)
+    }
+
+    // index of the images by size
+    val msixResources = tasks.register<Exec>("msixResources") {
+        dependsOn(msixImages)
+        val config = packagingDir.file("msix/priconfig.xml").asFile
+        val target = msixDir.map { it.file("resources.pri") }
+        inputs.file(config)
+        inputs.property("name", msixName)
+        inputs.dir(msixDir.map { it.dir("resources") })
+        outputs.file(target)
+        commandLine(windowsSdk("makepri"), "new", "/pr", msixDir.get().dir("resources").asFile.path, "/cf", config.path, "/in", msixName, "/of", target.get().asFile.path, "/o")
+    }
+
+    val msixFiles = tasks.register<Sync>("msixFiles") {
+        dependsOn(jpackageImage, msixImages, msixResources)
+        val tokens = msixTokens
+        val tokenPattern = Regex("@\\{([^}]+)}")
+        inputs.property("tokens", tokens)
+        from(jpackageImageDir.map { it.dir(appName) }) {
+            // updates come from the Store
+            filesMatching("app/*.cfg") { filter { line: String -> line.replace("-Dapplication.deployment=zip", "-Dapplication.deployment=msix") } }
+        }
+        from(packagingDir.file("msix/AppxManifest.xml")) {
+            filter { line: String -> tokenPattern.replace(line) { tokens.getValue(it.groupValues[1]) } }
+        }
+        from(msixDir.map { it.dir("resources") })
+        from(msixDir.map { it.file("resources.pri") })
+        into(msixDir.map { it.dir("package") })
+    }
+
+    tasks.register<Exec>("msix") {
+        group = "distribution"
+        description = "Builds the package for the Microsoft Store, without a signature."
+        dependsOn(msixFiles)
+        val target = layout.buildDirectory.file("distributions/${appName.replace(' ', '-')}-${project.version}-$platformArch.msix")
+        inputs.dir(msixDir.map { it.dir("package") })
+        outputs.file(target)
+        commandLine(windowsSdk("makeappx"), "pack", "/o", "/h", "SHA256", "/d", msixDir.get().dir("package").asFile.path, "/p", target.get().asFile.path)
+    }
+}
+
 val cleanJpackageInstaller = tasks.register<Delete>("cleanJpackageInstaller") {
     delete(jpackageInstallerDir)
 }

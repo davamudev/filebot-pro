@@ -23,6 +23,7 @@ En Windows usa `gradlew.bat` en lugar de `./gradlew`.
 ./gradlew portableZip     # zip portable con Java incluido, en build/distributions/
 ./gradlew jpackage        # instalador para este sistema: msi, dmg o deb (-PinstallerType=exe|pkg|rpm)
 ./gradlew synologyPackage # paquete para Synology DSM 7 con Java incluido (-PsynologyArch=x86_64|armv8), desde cualquier sistema
+./gradlew msix            # paquete para la Microsoft Store, en Windows con el SDK de Windows
 ```
 
 Cada instalador solo se puede generar en su propio sistema: el `.exe` y el `.msi` en Windows, el `.deb` y el `.rpm`
@@ -144,6 +145,29 @@ request. Para comprobar los manifiestos de una compilación local en Windows:
 powershell -File packaging/winget/manifest.ps1 -Msi "build/jpackage/installer/FileBot Pro-1.0.0.msi" -Output build/winget
 winget validate --manifest build/winget
 ```
+
+### Microsoft Store
+
+`./gradlew msix` crea un paquete para la Microsoft Store con la imagen de la aplicación,
+`packaging/msix/AppxManifest.xml` y el logo. Necesita el SDK de Windows. La tienda firma el paquete, así que no se puede
+instalar tal cual.
+
+1. Reserva el nombre del producto en [Partner Center](https://partner.microsoft.com/dashboard) (**New product › MSIX or PWA
+   app**). Las cuentas individuales son gratis en [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com).
+2. Copia los tres valores de **Product identity** en las variables del repositorio de abajo. Desde entonces, el workflow
+   `Release` deja un paquete para x64 y otro para arm64 en los artefactos de su ejecución.
+3. Sube los dos. El envío pregunta para qué hace falta `runFullTrust`: es una aplicación de escritorio que renombra archivos
+   en las carpetas que elige el usuario, con línea de comandos. También pide una
+   [política de privacidad](/es/reference/privacy/), un enlace a la [licencia](https://github.com/davamudev/filebot-pro/blob/master/LICENSE.md) y otro al código fuente.
+
+| Nombre | Tipo | Valor |
+| --- | --- | --- |
+| `MSIX_NAME` | Variable | `Package/Identity/Name` |
+| `MSIX_PUBLISHER` | Variable | `Package/Identity/Publisher`, empieza por `CN=` |
+| `MSIX_PUBLISHER_NAME` | Variable | `Package/Properties/PublisherDisplayName` |
+
+Esta edición no busca versiones nuevas, porque las instala la tienda. Windows guarda sus ajustes y su carpeta de datos aparte
+de los de otras instalaciones.
 
 ### Scoop
 

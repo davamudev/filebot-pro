@@ -12,6 +12,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.UpdateCheck;
 import dev.davamu.filebotpro.RecycleBin;
 
 /**
@@ -48,6 +49,18 @@ public class PreferencesModelTest {
 
 	private static String get(PreferencesModel model, String key) {
 		return model.get(model.getOption(key));
+	}
+
+	@Test
+	public void storesTakeCareOfNewVersions() throws Exception {
+		assertNotNull(model().getOption("application.update"));
+		System.setProperty("application.deployment", "msix");
+		try {
+			assertNull(model().getOption("application.update"));
+			assertFalse(UpdateCheck.isAvailable());
+		} finally {
+			System.clearProperty("application.deployment");
+		}
 	}
 
 	@Test
