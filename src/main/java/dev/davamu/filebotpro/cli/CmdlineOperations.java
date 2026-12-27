@@ -1468,6 +1468,7 @@ public class CmdlineOperations implements CmdlineInterface {
 		if (complete) {
 			log.info("No missing subtitles");
 		}
+		HistorySpooler.getInstance().commit();
 		return subtitleFiles;
 	}
 

@@ -314,6 +314,15 @@ public class PostProcess {
 	 *            checked before each step
 	 */
 	public static void apply(Collection<File> files, Set<Feature> features, Options options, Consumer<String> message, BiConsumer<Long, Long> progress, Supplier<Boolean> cancelled) {
+		try {
+			applyFeatures(files, features, options, message, progress, cancelled);
+		} finally {
+			// -revert may be called while this process keeps running, e.g. fn:watcher
+			HistorySpooler.getInstance().commit();
+		}
+	}
+
+	private static void applyFeatures(Collection<File> files, Set<Feature> features, Options options, Consumer<String> message, BiConsumer<Long, Long> progress, Supplier<Boolean> cancelled) {
 		// extras and prune need the source files (see importExtras and prune)
 		Set<Feature> steps = EnumSet.noneOf(Feature.class);
 		steps.addAll(features);
@@ -594,6 +603,7 @@ public class PostProcess {
 				deleteEmptyFolders(folder);
 			}
 		}
+		HistorySpooler.getInstance().commit();
 		return extras;
 	}
 

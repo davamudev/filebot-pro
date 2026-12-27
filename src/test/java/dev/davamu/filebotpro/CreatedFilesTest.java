@@ -202,6 +202,17 @@ public class CreatedFilesTest {
 	}
 
 	@Test
+	public void theHistoryIsWrittenBeforeTheProcessEnds() throws Exception {
+		file("Avatar (2009)/a-trailer.mkv");
+		file("Avatar (2009)/a.mkv");
+		Files.writeString(folder.resolve("Avatar (2009)/a.eng.sub"), "{1}{1}25\n{25}{50}Hello|there\n");
+		run("-rename", folder.resolve("Avatar (2009)").toString(), "--file-filter", "!fn.contains('trailer')", "--db", "file", "--format", "Avatar/{fn}", "--output", folder.resolve("out").toString(), "--apply", "extras", "srt");
+		String history = Files.readString(ApplicationFolder.AppData.resolve("history.xml").toPath());
+		assertTrue(history.contains(folder.resolve("out/Avatar/a-trailer.mkv").toString()));
+		assertTrue(history.contains(folder.resolve("out/Avatar/a.eng.srt").toString()));
+	}
+
+	@Test
 	public void thousandsOfFilesInOneFolder() throws Exception {
 		Map<File, File> reverted = new LinkedHashMap<File, File>();
 		Sequence sequence = null;
