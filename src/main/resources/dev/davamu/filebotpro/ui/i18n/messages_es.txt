@@ -1845,6 +1845,21 @@ Guardar el historial de renombrados
 Without the history, renames cannot be undone later.
 Sin el historial, los renombrados no se pueden deshacer después.
 
+Notify me about watched folders
+Avisarme de las carpetas vigiladas
+
+A system notification about the files that arrive in them.
+Una notificación del sistema sobre los archivos que llegan a ellas.
+
+When a file is not renamed
+Cuando un archivo no se renombre
+
+When files are renamed
+Cuando se renombren archivos
+
+In both cases
+En los dos casos
+
 Notify me when a long rename is done
 Avisarme cuando termine un renombrado largo
 
@@ -2226,6 +2241,45 @@ En espera
 
 Running…
 En marcha…
+
+1 file done, %d not renamed
+1 archivo hecho, %d sin renombrar
+
+%d files done, %d not renamed
+%d archivos hechos, %d sin renombrar
+
+1 file not renamed
+1 archivo sin renombrar
+
+%d files not renamed
+%d archivos sin renombrar
+
+1 file renamed
+1 archivo renombrado
+
+%d files renamed
+%d archivos renombrados
+
+%s has not been renamed (%s)
+No se ha renombrado %s (%s)
+
+%d files have not been renamed
+%d archivos no se han renombrado
+
+no match found
+sin coincidencia
+
+no matching episode
+sin un episodio que encaje
+
+no year in file or folder name
+sin año en el nombre del archivo ni de la carpeta
+
+destination already exists
+el destino ya existe
+
+another edition has this name
+otra edición tiene ese nombre
 
 1 file done
 1 archivo hecho

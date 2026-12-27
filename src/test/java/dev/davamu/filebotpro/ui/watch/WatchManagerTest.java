@@ -222,6 +222,57 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void userIsToldAboutFilesThatAreNotRenamed() throws Exception {
+		preset("Videos", folder.toFile(), null, "{fn == 'a' ? 'taken' : 'new'}");
+		Files.writeString(folder.resolve("a.mkv"), "a");
+		renamed.add(Files.writeString(folder.resolve("taken.mkv"), "taken").toFile());
+
+		List<String> messages = new CopyOnWriteArrayList<String>();
+		WatchManager m = manager(WatchManager::rename);
+		m.notification = messages::add;
+
+		WatchJob job = m.runNow("Videos");
+		await(job);
+		awaitMessages(messages, 1);
+		assertEquals("1 file not renamed", job.getResult());
+		assertEquals(Map.of(folder.resolve("a.mkv").toFile(), "destination already exists"), job.getNotRenamed());
+		assertEquals(List.of("Videos: a.mkv has not been renamed (destination already exists)"), messages);
+
+		// once is enough
+		Files.writeString(folder.resolve("b.mkv"), "b");
+		job = m.runNow("Videos");
+		await(job);
+		assertEquals("1 file done, 1 not renamed", job.getResult());
+		Thread.sleep(300);
+		assertEquals(1, messages.size());
+
+		// or about the others as well
+		System.setProperty(WatchManager.NOTIFY, "always");
+		try {
+			Files.delete(folder.resolve("new.mkv"));
+			Files.writeString(folder.resolve("c.mkv"), "c");
+			Files.writeString(folder.resolve("a.mkv"), "another a");
+			await(m.runNow("Videos"));
+			awaitMessages(messages, 2);
+			assertEquals("Videos: 1 file renamed, a.mkv has not been renamed (destination already exists)", messages.get(1));
+
+			System.setProperty(WatchManager.NOTIFY, "never");
+			Files.writeString(folder.resolve("a.mkv"), "one more a");
+			await(m.runNow("Videos"));
+			Thread.sleep(300);
+			assertEquals(2, messages.size());
+		} finally {
+			System.clearProperty(WatchManager.NOTIFY);
+		}
+	}
+
+	private static void awaitMessages(List<String> messages, int count) throws Exception {
+		for (int i = 0; i < 100 && messages.size() < count; i++) {
+			Thread.sleep(50);
+		}
+	}
+
+	@Test
 	public void watchedPresetsStartWithTheApplication() throws Exception {
 		preset("Videos", folder.toFile(), null, "{fn}");
 		watched.put("Videos", "true");

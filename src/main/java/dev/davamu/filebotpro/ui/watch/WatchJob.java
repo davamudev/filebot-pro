@@ -3,6 +3,7 @@ package dev.davamu.filebotpro.ui.watch;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One run of a preset on the files that have arrived in its folder
@@ -23,6 +24,7 @@ public class WatchJob {
 	private volatile Status status = Status.QUEUED;
 	private volatile int processed = 0;
 	private volatile String error;
+	private volatile Map<File, String> notRenamed = Map.of();
 
 	public WatchJob(String preset, File folder, List<File> files) {
 		this.preset = preset;
@@ -52,6 +54,17 @@ public class WatchJob {
 
 	public int getProcessed() {
 		return processed;
+	}
+
+	/**
+	 * Files that have not been renamed, and why
+	 */
+	public Map<File, String> getNotRenamed() {
+		return notRenamed;
+	}
+
+	void setNotRenamed(Map<File, String> notRenamed) {
+		this.notRenamed = notRenamed;
 	}
 
 	void start() {
@@ -91,9 +104,10 @@ public class WatchJob {
 		case RUNNING:
 			return "Running…";
 		case DONE:
-			return processed == 1 ? "1 file done" : processed + " files done";
+			String done = processed == 1 ? "1 file done" : processed + " files done";
+			return notRenamed.isEmpty() ? done : done + ", " + notRenamed.size() + " not renamed";
 		case NOTHING:
-			return "Nothing to do";
+			return notRenamed.isEmpty() ? "Nothing to do" : notRenamed.size() == 1 ? "1 file not renamed" : notRenamed.size() + " files not renamed";
 		default:
 			return error == null ? "Failed" : "Failed: " + error;
 		}

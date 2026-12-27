@@ -14,6 +14,7 @@ import dev.davamu.filebotpro.subtitle.SubtitleNaming;
 import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.ui.prefs.Option.Kind;
 import dev.davamu.filebotpro.ui.rename.RenameModel;
+import dev.davamu.filebotpro.ui.watch.WatchManager;
 import dev.davamu.filebotpro.web.NameAssistant;
 
 /**
@@ -50,6 +51,7 @@ public class PreferencesModel {
 				Option.on("application.rename.history", OFF, "Keep the rename history", "Without the history, renames cannot be undone later."), //
 				Option.folder(RecycleBin.PROPERTY, "Folder for replaced files", "Files that are replaced while renaming are moved there, by date. Empty: the trash of your system."), //
 				Option.on("application.notify", OFF, "Notify me when a long rename is done", "A system notification, when the rename took more than ten seconds and you are working in another application."), //
+				Option.choice(WatchManager.NOTIFY, "Notify me about watched folders", "A system notification about the files that arrive in them.", "", "When a file is not renamed", "success", "When files are renamed", "always", "In both cases", "never", "Never"), //
 				Option.on("application.single.instance", OFF, "Use one window", "Files opened with the application go to the window that is already open."), //
 				Option.choice("dev.davamu.filebotpro.UserFiles.fileChooser", "File dialogs", "The dialogs of your system, or the plain ones of the application.", "", "System", "Swing", "Application"));
 

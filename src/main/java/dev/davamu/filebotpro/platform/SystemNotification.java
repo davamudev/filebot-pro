@@ -57,6 +57,18 @@ public final class SystemNotification {
 		timer.start();
 	}
 
+	/**
+	 * Tell the user about something that has happened in the background
+	 *
+	 * @param message
+	 *            in the language of the interface
+	 */
+	public static void tell(String message) {
+		if (isEnabled()) {
+			javax.swing.SwingUtilities.invokeLater(() -> show(getApplicationName(), message));
+		}
+	}
+
 	private static void requestAttention(Window window) {
 		try {
 			if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.USER_ATTENTION_WINDOW)) {

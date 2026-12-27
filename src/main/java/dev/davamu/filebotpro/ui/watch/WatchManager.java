@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -22,12 +23,16 @@ import java.util.logging.LogRecord;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RecycleBin;
 import dev.davamu.filebotpro.Settings;
+import dev.davamu.filebotpro.StandardRenameAction;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
 import dev.davamu.filebotpro.cli.ConflictAction;
 import dev.davamu.filebotpro.cli.FolderWatchService;
+import dev.davamu.filebotpro.cli.Notifier;
 import dev.davamu.filebotpro.format.ExpressionFileFilter;
 import dev.davamu.filebotpro.format.ExpressionFileFormat;
+import dev.davamu.filebotpro.platform.SystemNotification;
 import dev.davamu.filebotpro.ui.NotificationHandler;
+import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.ui.rename.RenamePanel;
 
@@ -41,6 +46,11 @@ public class WatchManager {
 	 * Milliseconds without changes in a folder before its new files are processed (files that are still being copied keep changing)
 	 */
 	public static final String SETTLE_DELAY = "dev.davamu.filebotpro.watch.delay";
+
+	/**
+	 * Which files a system notification tells about: those that have not been renamed unless it is success, always or never
+	 */
+	public static final String NOTIFY = "dev.davamu.filebotpro.watch.notify";
 
 	private static final int MAX_JOBS = 200;
 
@@ -86,6 +96,9 @@ public class WatchManager {
 
 	// everything that jobs have written in this session, also without a rename history
 	private final Set<File> written = ConcurrentHashMap.newKeySet();
+
+	// where the user is told about jobs (another one in tests)
+	Consumer<String> notification = SystemNotification::tell;
 
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread thread = new Thread(r, "WatchManager");
@@ -344,6 +357,33 @@ public class WatchManager {
 			JobLogHandler.CURRENT.remove();
 		}
 		fireChanged();
+
+		String message = getMessage(job, System.getProperty(NOTIFY, "failure"));
+		if (message != null) {
+			notification.accept(preset.getName() + ": " + message);
+		}
+	}
+
+	/**
+	 * @return what the user is told about the job, or null for nothing
+	 */
+	private static String getMessage(WatchJob job, String notify) {
+		List<String> messages = new ArrayList<String>(2);
+		if (job.getProcessed() > 0 && (notify.equals("success") || notify.equals("always"))) {
+			messages.add(Messages.tr(job.getProcessed() == 1 ? "1 file renamed" : job.getProcessed() + " files renamed"));
+		}
+		if (notify.equals("failure") || notify.equals("always")) {
+			// once for each file, which may be tried again
+			Map<File, String> failures = Notifier.getNews(job.getNotRenamed());
+			Notifier.setTold(job.getNotRenamed());
+
+			if (failures.size() == 1) {
+				failures.forEach((file, reason) -> messages.add(Messages.tr(String.format("%s has not been renamed (%s)", file.getName(), reason))));
+			} else if (failures.size() > 1) {
+				messages.add(Messages.tr(String.format("%d files have not been renamed", failures.size())));
+			}
+		}
+		return messages.isEmpty() ? null : String.join(", ", messages);
 	}
 
 	/**
@@ -363,7 +403,15 @@ public class WatchManager {
 
 		Locale locale = preset.getLanguage() == null ? Locale.ENGLISH : preset.getLanguage().getLocale();
 
-		return new CmdlineOperations().rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, outputFolder, preset.getRenameAction(), ConflictAction.SKIP, null);
+		CmdlineOperations operations = new CmdlineOperations();
+		try {
+			return operations.rename(files, preset.getDatasource(), null, preset.getSortOrder(), locale, null, null, strict, format, outputFolder, preset.getRenameAction(), ConflictAction.SKIP, null);
+		} finally {
+			WatchJob job = JobLogHandler.CURRENT.get();
+			if (job != null && preset.getRenameAction() != StandardRenameAction.TEST) {
+				job.setNotRenamed(operations.getNotRenamed(files));
+			}
+		}
 	}
 
 	private static class JobLogHandler extends Handler {
