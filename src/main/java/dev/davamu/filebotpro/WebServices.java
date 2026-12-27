@@ -351,7 +351,8 @@ public final class WebServices {
 			}
 			String[] values = decodePassword(stored).split("\n", 4);
 			return values.length == 4 ? values : null;
-		} catch (Exception e) {
+		} catch (Exception | LinkageError e) {
+			// e.g. encrypted by another Windows user, see getLogin
 			debug.log(Level.WARNING, e, e::toString);
 			return null;
 		}

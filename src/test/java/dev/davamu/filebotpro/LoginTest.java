@@ -24,8 +24,13 @@ public class LoginTest {
 
 			settings.remove("test.login");
 			assertArrayEquals(new String[] { "", "" }, WebServices.getLogin("test.login"));
+
+			settings.put("trakt.session", "dpapi:AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAA");
+			assertNull(WebServices.getTraktUser());
+			assertNull(WebServices.getTraktSession());
 		} finally {
 			settings.remove("test.login");
+			settings.remove("trakt.session");
 		}
 	}
 
