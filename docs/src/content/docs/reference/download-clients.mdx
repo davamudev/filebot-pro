@@ -22,7 +22,8 @@ keeps seeding, and the space is used only once. Both folders have to be on the s
 
 The client runs [`fn:amc`](/reference/command-line/#automate-downloads-with-amc), which tells movies, series, anime and
 music apart, extracts archives and leaves samples alone. Replace the folder after `--output` with the one of your
-library. To see the new names in the log before anything is changed, begin with `--action test`.
+library. To see the new names in the log before anything is renamed, begin with `--action test`. Archives are extracted
+all the same, next to the download.
 
 <Tabs syncKey="download-client">
 <TabItem label="qBittorrent">
@@ -134,7 +135,7 @@ The containers of linuxserver.io have the `curl` command that the requests need.
 In **Tools › Options › Downloads**, tick **Run external program on torrent finished** and paste this line:
 
 ```text
-curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=%F" -d "format={plex}" -d output=/media/library -d action=hardlink -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+curl -sS --fail-with-body -H "X-Api-Key: TOKEN" --data-urlencode "path=%F" -d "format={plex}" -d output=/media/library -d action=hardlink -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
 ```
 
 </TabItem>
@@ -145,7 +146,7 @@ Save this script as `filebot.sh` in the `/config` folder of the container and ma
 
 ```sh title="filebot.sh"
 #!/bin/sh
-curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$TR_TORRENT_DIR/$TR_TORRENT_NAME" -d "format={plex}" -d output=/media/library -d action=hardlink -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+curl -sS --fail-with-body -H "X-Api-Key: TOKEN" --data-urlencode "path=$TR_TORRENT_DIR/$TR_TORRENT_NAME" -d "format={plex}" -d output=/media/library -d action=hardlink -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
 ```
 
 Stop the container, because Transmission writes its settings when it ends, and set these two in its `settings.json`:
@@ -165,7 +166,7 @@ Save this script as `filebot.sh` in `/config/scripts`, make it executable with `
 #!/bin/sh
 # only downloads that have been repaired and unpacked
 [ "$SAB_PP_STATUS" = 0 ] || exit 0
-curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$SAB_COMPLETE_DIR" -d "format={plex}" -d output=/media/library -d action=move -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+curl -sS --fail-with-body -H "X-Api-Key: TOKEN" --data-urlencode "path=$SAB_COMPLETE_DIR" -d "format={plex}" -d output=/media/library -d action=move -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
 ```
 
 Then choose the script in **Config › Categories**, in the column **Script**.
@@ -189,4 +190,7 @@ docker exec qbittorrent curl -sS -H "X-Api-Key: TOKEN" http://filebot-pro:8642/a
   runs as a service often has a user of its own: that user needs access to the library, and its data folder is another one.
 - `fn:amc` skips videos that are smaller than 50 MB or shorter than 10 minutes. `minFileSize=0 minLengthMS=0` takes
   them as well.
-- A job with `File not found` means that the two containers do not see the download under the same path.
+- In containers, the server answers what is wrong: `A valid token is required` if the token is not the same one, or `not in
+  a folder that this server works in` if the download is outside of the folders in `allow`. SABnzbd shows the answer in its
+  history. For the others, open the container with `docker exec -it qbittorrent sh` and run the line with the path of a
+  download. A job with `File not found` means that the two containers do not see the download under the same path.

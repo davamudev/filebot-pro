@@ -22,7 +22,8 @@ compartiéndose y el espacio se ocupa una sola vez. Las dos carpetas tienen que 
 
 El cliente ejecuta [`fn:amc`](/es/reference/command-line/#automatizar-las-descargas-con-amc), que distingue películas, series,
 anime y música, extrae los archivos comprimidos y deja las muestras en paz. Cambia la carpeta que va detrás de `--output`
-por la de tu biblioteca. Para ver los nombres nuevos en el registro antes de que cambie nada, empieza con `--action test`.
+por la de tu biblioteca. Para ver los nombres nuevos en el registro antes de renombrar nada, empieza con `--action test`.
+Los archivos comprimidos se extraen igualmente, junto a la descarga.
 
 <Tabs syncKey="download-client">
 <TabItem label="qBittorrent">
@@ -137,7 +138,7 @@ Los contenedores de linuxserver.io tienen la orden `curl`, que hace falta para l
 En **Herramientas › Opciones › Descargas**, marca **Ejecutar programa externo al finalizar el torrent** y pega esta línea:
 
 ```text
-curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=%F" -d "format={plex}" -d output=/media/library -d action=hardlink -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+curl -sS --fail-with-body -H "X-Api-Key: TOKEN" --data-urlencode "path=%F" -d "format={plex}" -d output=/media/library -d action=hardlink -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
 ```
 
 </TabItem>
@@ -147,7 +148,7 @@ Guarda este script como `filebot.sh` en la carpeta `/config` del contenedor y ha
 
 ```sh title="filebot.sh"
 #!/bin/sh
-curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$TR_TORRENT_DIR/$TR_TORRENT_NAME" -d "format={plex}" -d output=/media/library -d action=hardlink -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+curl -sS --fail-with-body -H "X-Api-Key: TOKEN" --data-urlencode "path=$TR_TORRENT_DIR/$TR_TORRENT_NAME" -d "format={plex}" -d output=/media/library -d action=hardlink -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
 ```
 
 Detén el contenedor, porque Transmission escribe sus ajustes al terminar, y pon estos dos en su `settings.json`:
@@ -167,7 +168,7 @@ Guarda este script como `filebot.sh` en `/config/scripts`, hazlo ejecutable con 
 #!/bin/sh
 # solo las descargas que se han reparado y descomprimido bien
 [ "$SAB_PP_STATUS" = 0 ] || exit 0
-curl -sS -H "X-Api-Key: TOKEN" --data-urlencode "path=$SAB_COMPLETE_DIR" -d "format={plex}" -d output=/media/library -d action=move -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
+curl -sS --fail-with-body -H "X-Api-Key: TOKEN" --data-urlencode "path=$SAB_COMPLETE_DIR" -d "format={plex}" -d output=/media/library -d action=move -d lang=es -d strict=false -d recursive=true http://filebot-pro:8642/api/v1/jobs
 ```
 
 Después elige el script en **Config › Categories**, en la columna **Script**.
@@ -192,4 +193,7 @@ docker exec qbittorrent curl -sS -H "X-Api-Key: TOKEN" http://filebot-pro:8642/a
   que funciona como servicio suele tener un usuario propio: ese usuario necesita acceso a la biblioteca y su carpeta de
   datos es otra.
 - `fn:amc` se salta los vídeos de menos de 50 MB o de menos de 10 minutos. `minFileSize=0 minLengthMS=0` los incluye.
-- Un trabajo con `File not found` significa que los dos contenedores no ven la descarga en la misma ruta.
+- En contenedores, el servidor responde qué falla: `A valid token is required` si el token no es el mismo, o `not in a
+  folder that this server works in` si la descarga está fuera de las carpetas de `allow`. SABnzbd muestra la respuesta en su
+  historial. Con los demás, abre el contenedor con `docker exec -it qbittorrent sh` y ejecuta la línea con la ruta de una
+  descarga. Un trabajo con `File not found` significa que los dos contenedores no ven la descarga en la misma ruta.
