@@ -27,6 +27,7 @@ import java.util.AbstractList;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -418,8 +419,12 @@ class RenameAction extends AbstractAction {
 
 		List<File> reverted = new ArrayList<File>();
 		withWaitCursor(window, () -> {
+			Set<File> replaced = getReplacedPaths(batch.getValue().entrySet());
 			batch.getValue().forEach((original, current) -> {
 				try {
+					if (replaced.contains(current)) {
+						throw new IOException("Another file has been renamed to this path since");
+					}
 					reverted.add(revert(batch.getKey(), current, original));
 				} catch (Exception e) {
 					log.log(Level.WARNING, String.format("Failed to revert %s: %s", current.getName(), e.getMessage()), e);
@@ -436,6 +441,18 @@ class RenameAction extends AbstractAction {
 			log.info(String.format("%d %s reverted.", size, size == 1 ? "file" : "files"));
 		} else {
 			log.warning(String.format("%d of %d files reverted.", reverted.size(), size));
+		}
+	}
+
+	/**
+	 * @return paths that have another file by now, e.g. because a watched folder has replaced it with a better version
+	 */
+	static Set<File> getReplacedPaths(Collection<Entry<File, File>> revertList) {
+		try {
+			return HistorySpooler.getInstance().getCompleteHistory().getReplacedPaths(revertList);
+		} catch (IOException e) {
+			log.log(Level.WARNING, e, e::getMessage);
+			return emptySet();
 		}
 	}
 

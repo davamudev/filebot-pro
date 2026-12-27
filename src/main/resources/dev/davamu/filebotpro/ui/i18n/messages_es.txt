@@ -2204,3 +2204,9 @@ Client ID de una aplicación en trakt.tv › Settings › Your API apps
 
 Add the movies and episodes to your collection at Trakt (sign in under Preferences first)
 Añade las películas y los episodios a tu colección de Trakt (inicia antes sesión en Preferencias)
+
+Another file has been renamed to this path since
+Desde entonces se ha renombrado otro archivo con esta ruta
+
+Failed to revert %s: Another file has been renamed to this path since
+No se pudo revertir %s: desde entonces se ha renombrado otro archivo con esta ruta

@@ -1661,6 +1661,8 @@ public class CmdlineOperations implements CmdlineInterface {
 			}).collect(toList());
 		}
 
+		Set<File> replaced = history.getReplacedPaths(revertList);
+
 		// revert most recent renames first, so that files renamed multiple times (A to B, B to C) are reverted step by step (C to B, B to A)
 		List<File> reverted = new ArrayList<File>();
 		for (Entry<File, File> it : revertList) {
@@ -1669,6 +1671,12 @@ public class CmdlineOperations implements CmdlineInterface {
 
 			// renamed folders (e.g. disk folders) are reverted as well, the filter only applies to files
 			if (!current.exists() || !(current.isDirectory() || filter.accept(current))) {
+				continue;
+			}
+
+			// e.g. a later rename has replaced the movie with a better version
+			if (replaced.contains(current)) {
+				log.warning(format("Cannot revert [%s] to [%s], because another file has been renamed to this path since", current, original));
 				continue;
 			}
 
@@ -1685,6 +1693,8 @@ public class CmdlineOperations implements CmdlineInterface {
 						reverted.add(file);
 					}
 				} catch (Exception e) {
+					// an earlier file with the same new name must not get this one instead
+					replaced.add(current);
 					log.warning("Failed to revert file: " + e);
 				}
 			}

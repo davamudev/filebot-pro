@@ -10,10 +10,13 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import jakarta.xml.bind.JAXBContext;
@@ -130,6 +133,15 @@ public class History {
 			return to;
 		}
 
+		public File original() {
+			return new File(dir, from);
+		}
+
+		public File destination() {
+			File file = new File(to);
+			return file.isAbsolute() ? file : new File(dir, to);
+		}
+
 		@Override
 		public boolean equals(Object obj) {
 			if (obj instanceof Element) {
@@ -196,6 +208,27 @@ public class History {
 		}
 		reverse(list);
 		return list;
+	}
+
+	/**
+	 * @param revertList
+	 *            original and current path of files that are about to be reverted
+	 * @return current paths where another file is by now, because it has been renamed to the same path later, e.g. a better version of a movie
+	 */
+	public Set<File> getReplacedPaths(Collection<Map.Entry<File, File>> revertList) {
+		Map<File, Set<File>> originals = new HashMap<File, Set<File>>();
+		revertList.forEach(it -> originals.computeIfAbsent(it.getValue(), k -> new HashSet<File>()).add(it.getKey()));
+
+		Map<File, File> last = new HashMap<File, File>();
+		for (Sequence sequence : sequences) {
+			for (Element it : sequence.elements()) {
+				File destination = it.destination();
+				if (originals.containsKey(destination)) {
+					last.put(destination, it.original());
+				}
+			}
+		}
+		return last.entrySet().stream().filter(it -> !originals.get(it.getKey()).contains(it.getValue())).map(Map.Entry::getKey).collect(toCollection(HashSet::new));
 	}
 
 	public void add(Sequence sequence) {
