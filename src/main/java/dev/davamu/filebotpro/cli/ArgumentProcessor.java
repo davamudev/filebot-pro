@@ -134,11 +134,6 @@ public class ArgumentProcessor {
 	}
 
 	public int runCommand(CmdlineInterface cli, ArgumentBean args) throws Exception {
-		// custom conflict action (e.g. --conflict "{ from, to -> 'index' }")
-		if (cli instanceof CmdlineOperations) {
-			((CmdlineOperations) cli).setConflictResolver(args.getConflictResolver());
-			((CmdlineOperations) cli).setFileOrder(args.getFileOrder());
-		}
 		setOptions(cli, args);
 
 		// print the names of the presets
@@ -290,9 +285,13 @@ public class ArgumentProcessor {
 		return values.peek(System.out::println).mapToInt(v -> 1).sum() > 0 ? SUCCESS : ERROR;
 	}
 
-	private static void setOptions(CmdlineInterface cli, ArgumentBean args) {
-		// --def trash=/media/.recycle
+	private static void setOptions(CmdlineInterface cli, ArgumentBean args) throws Exception {
 		if (cli instanceof CmdlineOperations) {
+			// custom conflict action (e.g. --conflict "{ from, to -> 'index' }")
+			((CmdlineOperations) cli).setConflictResolver(args.getConflictResolver());
+			((CmdlineOperations) cli).setFileOrder(args.getFileOrder());
+
+			// --def trash=/media/.recycle
 			try {
 				((CmdlineOperations) cli).setRecycleBin(RecycleBin.of(args.defines));
 			} catch (IllegalArgumentException e) {

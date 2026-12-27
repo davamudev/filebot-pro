@@ -94,6 +94,7 @@ All notable changes to FileBot Pro.
 - The box that remembers your choice now remembers the movie, instead of taking the first result for the others.
 - Remembered series are no longer lost after an update, after six months or when the cache is cleared.
 - Watched folders no longer take the files of a long job for new downloads.
+- Scripts such as `fn:watcher` use `--file-order` and a `--conflict` action of your own.
 
 ## [Unreleased]
 
