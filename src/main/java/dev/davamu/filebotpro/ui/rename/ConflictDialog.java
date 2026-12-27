@@ -257,13 +257,14 @@ class ConflictDialog extends JDialog {
 
 	private void updateSummary() {
 		// Continue skips every file that is still listed as a conflict and is not ticked, all other files are renamed
-		int ticked = (int) model.stream().filter(it -> it.replace).count();
-		int skipped = model.size() - ticked;
+		int skipped = (int) model.stream().filter(it -> !it.replace).count();
 		int renamed = Math.max(0, fileCount - skipped);
-		replaceLabel.setText(ticked == 1 ? "1 existing file will be replaced." : ticked + " existing files will be replaced.");
-		replaceLabel.setVisible(ticked > 0);
+		// Override has taken its files off the list
+		int existing = replaced.size() + model.size() - skipped;
+		replaceLabel.setText(existing == 1 ? "1 existing file will be replaced." : existing + " existing files will be replaced.");
+		replaceLabel.setVisible(existing > 0);
 		summaryLabel.setText(String.format("%s will be skipped, %s will be renamed", pluralize(skipped), pluralize(renamed)));
-		continueButton.setText(skipped > 0 && ticked == 0 ? "Skip " + pluralize(skipped) : "Continue");
+		continueButton.setText(skipped > 0 && existing == 0 ? "Skip " + pluralize(skipped) : "Continue");
 	}
 
 	private static String pluralize(int count) {
