@@ -15,6 +15,9 @@ import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.davamu.filebotpro.StandardRenameAction;
+import dev.davamu.filebotpro.media.LocalDatasource;
+
 /**
  * Files that are there already when an archive is extracted
  */
@@ -64,6 +67,11 @@ public class ExtractOperationTest {
 		CmdlineOperations cli = new CmdlineOperations();
 		assertThrows(Exception.class, () -> cli.extract(List.of(archive, damaged), folder.resolve("out").toFile(), ConflictAction.SKIP, null, true));
 		assertEquals(Map.of(damaged, "cannot be extracted"), cli.getNotRenamed(List.of(archive, damaged)));
+
+		// it is still damaged when the files next to it are renamed, as in fn:watcher
+		File video = Files.writeString(folder.resolve("video.mkv"), "video").toFile();
+		assertThrows(CmdlineException.class, () -> cli.rename(List.of(damaged, video), LocalDatasource.XATTR, null, null, null, null, null, true, null, null, StandardRenameAction.MOVE, ConflictAction.SKIP, null));
+		assertEquals(Map.of(damaged, "cannot be extracted", video, "Failed to identify or process any files"), cli.getNotRenamed(List.of(damaged, video)));
 	}
 
 	@Test

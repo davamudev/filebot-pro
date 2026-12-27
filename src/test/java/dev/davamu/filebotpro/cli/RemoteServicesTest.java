@@ -260,6 +260,13 @@ public class RemoteServicesTest {
 		assertTrue(requests.get(0).startsWith("POST /topic [FileBot Pro] 2 files not renamed\nb-new.mkv: destination already exists\nc.mkv: Failed to process ["), requests.get(0));
 
 		assertThrows(CmdlineException.class, () -> run(new CmdlineOperations(), "-rename", input, "--db", "file", "--apply", "notify", "--def", service, "notifyOn=never"));
+
+		// the video has not even been tried
+		requests.clear();
+		Files.writeString(folder.resolve("in/damaged.zip"), "not an archive");
+		Files.writeString(folder.resolve("in/d.mkv"), "d");
+		assertThrows(Exception.class, () -> run(new CmdlineOperations(), "-rename", folder.resolve("in/damaged.zip").toString(), folder.resolve("in/d.mkv").toString(), "-extract", "--db", "file", "--apply", "notify", "--def", service, "notifyOn=failure"));
+		assertTrue(requests.get(0).contains("damaged.zip: cannot be extracted") && !requests.get(0).contains("no match found"), requests.toString());
 	}
 
 	@Test

@@ -198,6 +198,12 @@ public class ArgumentProcessor {
 
 		try {
 			return runCommand(cli, args, files);
+		} catch (Exception e) {
+			// e.g. an archive that cannot be extracted, so that the others have not even been tried
+			if (cli instanceof CmdlineOperations) {
+				((CmdlineOperations) cli).setFailed(files, e);
+			}
+			throw e;
 		} finally {
 			// also if one file has stopped the others
 			if (args.rename && args.getRenameAction() != StandardRenameAction.TEST && args.getPostProcessFeatures().contains(PostProcess.Feature.notify) && cli instanceof CmdlineOperations) {

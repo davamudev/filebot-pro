@@ -128,15 +128,22 @@ public class CmdlineOperations implements CmdlineInterface {
 
 		// what has happened to them before does not matter any more
 		files.forEach(finished::remove);
-		files.forEach(failures::remove);
+		files.stream().filter(CmdlineOperations::isMedia).forEach(failures::remove);
 
 		try {
 			return renameByMode(files, db, query, order, locale, filter, mapper, strict, format, output, action, conflict, exec);
 		} catch (Exception e) {
-			// those that have a reason of their own keep it
-			files.stream().filter(CmdlineOperations::isMedia).forEach(f -> failures.putIfAbsent(f, e.getMessage() == null ? e.toString() : e.getMessage()));
+			setFailed(files, e);
 			throw e;
 		}
+	}
+
+	/**
+	 * What has kept these files from being renamed, except for those that have been renamed and those that have a reason of their own
+	 */
+	void setFailed(Collection<File> files, Exception error) {
+		String reason = error.getMessage() == null ? error.toString() : error.getMessage();
+		files.stream().filter(CmdlineOperations::isMedia).filter(f -> !finished.contains(f)).forEach(f -> failures.putIfAbsent(f, reason));
 	}
 
 	private List<File> renameByMode(Collection<File> files, Datasource db, String query, SortOrder order, Locale locale, ExpressionFilter filter, ExpressionMapper mapper, boolean strict, ExpressionFileFormat format, File output, RenameAction action, ConflictAction conflict, ExecCommand exec) throws Exception {
