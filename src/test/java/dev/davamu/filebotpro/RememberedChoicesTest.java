@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.davamu.filebotpro.RememberedChoices.Choice;
 import dev.davamu.filebotpro.RememberedChoices.Key;
@@ -103,11 +104,13 @@ public class RememberedChoicesTest {
 			"Cars 2 (2011)/The Movie.mkv, cars 2, 2011", //
 			"Cars 2 (2011)/title_t00.mkv, cars 2, 2011", //
 			"Saw II/Main Feature.mkv, saw ii, ''", //
-			"movie.mkv, a movie, ''", //
 			"The Lego Movie/The.Lego.Movie.mkv, the lego movie, ''", //
 			"Dune (2021) 2160p/Dune.2021.mkv, dune, 2021", //
 			"Blade.Runner.2049.2017.1080p.mkv, blade runner 2049, 2017", //
 			"1917.mkv, 1917, ''", //
+			"My Stuff/1917.mkv, 1917, ''", //
+			"My Stuff/2012.mkv, 2012, 2012", //
+			"My Stuff/movie.mkv, my stuff, ''", //
 			"1917.2019.1080p.mkv, 1917, 2019", //
 			"2001.A.Space.Odyssey.1968.mkv, 2001 a space odyssey, 1968", //
 			"2012.2009.mkv, 2012, 2009", //
@@ -119,7 +122,14 @@ public class RememberedChoicesTest {
 			"National.Theatre.Live.2019.Fleabag.1080p.mkv, national theatre live fleabag, 2019", //
 	})
 	public void nameOfAMovie(String path, String name, String year) throws Exception {
-		assertEquals(new Key(name, year), Key.movie(folder.resolve(path).toFile()));
+		// the name of the temporary folder is a different one on each system
+		assertEquals(new Key(name, year), Key.movie(folder.resolve("Movies").resolve(path).toFile()));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "movie.mkv", "film.mkv", "title_t00.mkv", "01.mkv" })
+	public void nameThatCouldBeAnyMovie(String name) throws Exception {
+		assertNull(Key.movie(folder.resolve("Movies").resolve(name).toFile()));
 	}
 
 	@ParameterizedTest

@@ -109,19 +109,23 @@ public class RememberedChoices {
 			String name = stripReleaseInfo(getName(file));
 			File folder = guessMovieFolder(file);
 
-			// e.g. Dune (2021)/movie.mkv
-			boolean generic = GENERIC_NAME.matcher(name).matches();
+			// e.g. Dune (2021)/movie.mkv (nothing is left of some of these names without the release info)
+			boolean generic = GENERIC_NAME.matcher(name).matches() || GENERIC_NAME.matcher(getName(file)).matches();
 			if (generic && folder == null && !parseMovieYear(file.getName()).isEmpty()) {
 				generic = false; // e.g. F1.2025.mkv
 			}
 			if (generic && folder == null) {
 				return null;
 			}
-			if (folder != null && (generic || name.length() < 2)) {
+			if (folder != null && generic) {
 				name = stripReleaseInfo(folder.getName());
 			}
+			// e.g. 1917.mkv and 2012.mkv in the same folder are not the same movie
 			if (name.length() < 2) {
 				name = checkMovieStripReleaseInfo(file, false);
+			}
+			if (folder != null && name.length() < 2) {
+				name = stripReleaseInfo(folder.getName());
 			}
 
 			List<Integer> years = parseMovieYear(file.getName());
