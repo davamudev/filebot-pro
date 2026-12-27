@@ -179,6 +179,28 @@ public class CreatedFilesTest {
 		assertEquals(List.of("in/", "in/1.mkv"), tree());
 	}
 
+	/**
+	 * A better version of the movie has the same name, so undoing the first rename must not take it away
+	 */
+	@Test
+	public void filesThatHaveBeenReplacedSince() throws Exception {
+		file("in/a.mkv");
+		file("in/b.mkv");
+		String operation = HistorySpooler.getInstance().startSession();
+		run("-rename", folder.resolve("in/a.mkv").toString(), "--db", "file", "--format", "Movie", "--output", folder.resolve("lib").toString());
+		HistorySpooler.getInstance().startSession();
+		run("-rename", folder.resolve("in/b.mkv").toString(), "--db", "file", "--format", "Movie", "--output", folder.resolve("lib").toString(), "--conflict", "override", "--def", "trash=" + folder.resolve("old"));
+
+		CmdlineOperations cli = new CmdlineOperations();
+		assertEquals(List.of(), cli.revert(operation));
+		assertEquals("another file has been renamed to this path since", cli.getReport().get(0).get("reason"));
+		assertEquals("in/b.mkv", Files.readString(folder.resolve("lib/Movie.mkv")));
+
+		// the last one can be undone, and then there is nothing left of the first one
+		run("-revert");
+		assertTrue(Files.exists(folder.resolve("in/b.mkv")));
+	}
+
 	@Test
 	public void thousandsOfFilesInOneFolder() throws Exception {
 		Map<File, File> reverted = new LinkedHashMap<File, File>();

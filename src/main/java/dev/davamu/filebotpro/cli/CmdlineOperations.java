@@ -1953,6 +1953,7 @@ public class CmdlineOperations implements CmdlineInterface {
 
 	private List<File> revert(History history, List<Entry<File, File>> revertList, FileFilter filter, RenameAction action) {
 		Map<File, File> revertMap = new LinkedHashMap<File, File>();
+		Set<File> replaced = history.getReplacedPaths(revertList);
 
 		// revert most recent renames first, so that files renamed multiple times (A to B, B to C) are reverted step by step (C to B, B to A)
 		List<File> reverted = new ArrayList<File>();
@@ -1962,6 +1963,13 @@ public class CmdlineOperations implements CmdlineInterface {
 
 			// renamed folders (e.g. disk folders) are reverted as well, the filter only applies to files
 			if (!current.exists() || !(current.isDirectory() || filter.accept(current))) {
+				continue;
+			}
+
+			// e.g. an earlier job of the REST API, and a later one has replaced the movie with a better version
+			if (replaced.contains(current)) {
+				log.warning(format("Cannot revert [%s] to [%s], because another file has been renamed to this path since", current, original));
+				report(current, original, REVERT, FAILED, "another file has been renamed to this path since", null);
 				continue;
 			}
 

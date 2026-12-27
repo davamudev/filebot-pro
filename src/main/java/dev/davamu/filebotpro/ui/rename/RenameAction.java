@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.util.AbstractList;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -500,8 +501,12 @@ class RenameAction extends AbstractAction {
 		List<File> reverted = new ArrayList<File>();
 		withWaitCursor(window, () -> {
 			Map<File, File> revertMap = new LinkedHashMap<File, File>();
+			Set<File> replaced = getReplacedPaths(renamed.entrySet());
 			renamed.forEach((original, current) -> {
 				try {
+					if (replaced.contains(current)) {
+						throw new IOException("Another file has been renamed to this path since");
+					}
 					reverted.add(revert(batch.action(), current, original));
 					revertMap.put(current, original);
 				} catch (Exception e) {
@@ -539,6 +544,18 @@ class RenameAction extends AbstractAction {
 		JCheckBox option = new JCheckBox(String.format("Also remove %d added %s (artwork, NFO, subtitles)", files.size(), files.size() == 1 ? "file" : "files"), true);
 		option.setToolTipText(files.stream().limit(20).map(f -> escapeHTML(f.getPath())).collect(joining("<br>", "<html>", files.size() > 20 ? "<br>…</html>" : "</html>")));
 		return option;
+	}
+
+	/**
+	 * @return paths that have another file by now, e.g. because a watched folder has replaced it with a better version
+	 */
+	static Set<File> getReplacedPaths(Collection<Entry<File, File>> revertList) {
+		try {
+			return HistorySpooler.getInstance().getCompleteHistory().getReplacedPaths(revertList);
+		} catch (IOException e) {
+			log.log(Level.WARNING, e, e::getMessage);
+			return emptySet();
+		}
 	}
 
 	/**

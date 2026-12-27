@@ -2906,3 +2906,9 @@ Siempre como diga el formato
 
 In the folder that the series already has, and not in the one of the format
 En la carpeta que la serie ya tiene, y no en la del formato
+
+Another file has been renamed to this path since
+Desde entonces se ha renombrado otro archivo con esta ruta
+
+Failed to revert %s: Another file has been renamed to this path since
+No se pudo revertir %s: desde entonces se ha renombrado otro archivo con esta ruta

@@ -523,11 +523,15 @@ class HistoryDialog extends JDialog {
 		private void revert(File directory, List<Element> elements, boolean removeCreated) {
 			Map<File, File> renamePlan = getRenameMap(directory);
 			Map<File, File> reverted = new LinkedHashMap<File, File>();
+			Set<File> replaced = directory != null ? emptySet() : RenameAction.getReplacedPaths(renamePlan.entrySet().stream().map(it -> Map.entry(it.getValue(), it.getKey())).toList());
 
 			int count = 0;
 			for (Entry<File, File> entry : renamePlan.entrySet()) {
 				File current = entry.getKey();
 				try {
+					if (replaced.contains(current)) {
+						throw new IOException("Another file has been renamed to this path since");
+					}
 					File original = StandardRenameAction.revert(current, entry.getValue());
 					reverted.put(current, original);
 					count++;
