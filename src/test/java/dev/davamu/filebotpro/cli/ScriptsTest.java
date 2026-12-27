@@ -162,6 +162,14 @@ public class ScriptsTest {
 	}
 
 	@Test
+	public void missTellsIfMoviesCannotBeLookedUp() throws Throwable {
+		answer("movie/77", "this is not what TheMovieDB answers");
+		video("Memento (2000)/Memento (2000).mkv", new Movie("Memento", null, 2000, 209144, 77, Locale.ENGLISH));
+		String message = assertThrows(ScriptDeath.class, () -> run("fn:miss", "collections=y")).getMessage();
+		assertTrue(message.startsWith("There may be more: 1 movie could not be looked up"), message);
+	}
+
+	@Test
 	public void editionsOfAMovieAreNotDuplicates() throws Throwable {
 		Movie avatar = new Movie("Avatar", 2009, 499549);
 		video("Avatar (2009)/Avatar (2009).mkv", avatar);

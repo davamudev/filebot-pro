@@ -1,5 +1,5 @@
 #!/usr/bin/env filebot-pro -script
-// Modified for FileBot Pro on 2026-12-26, licensed under the GPL-3.0, see README.md
+// Modified for FileBot Pro on 2026-12-27, licensed under the GPL-3.0, see README.md
 
 /*
  * List the episodes that are missing in a library, by the matches that are stored on the files.
@@ -87,20 +87,39 @@ missingEpisodes.each{
 // print missing movies
 if (listCollections) {
 	def known = [] as Set
+
+	// movies that nobody can tell about right now, e.g. because there is no connection
+	def failed = [:]
+	def lookup = { movie, request ->
+		try {
+			return request()
+		} catch (FileNotFoundException e) {
+			return null // e.g. a movie that is part of no collection
+		} catch (e) {
+			failed[movie] = e.message
+			return null
+		}
+	}
+
 	// some movies only have an id of IMDb
-	movies = movies.collect{ m -> m.tmdbId > 0 || m.imdbId <= 0 ? m : any{ TheMovieDB.getMovieDescriptor(m, m.language ?: Locale.ENGLISH) }{ m } } as LinkedHashSet
+	movies = movies.collect{ m -> m.tmdbId > 0 || m.imdbId <= 0 ? m : lookup(m){ TheMovieDB.getMovieDescriptor(m, m.language ?: Locale.ENGLISH) } ?: m } as LinkedHashSet
 	movies.findAll{ it.tmdbId > 0 }.each{ m ->
 		if (m in known) {
 			return
 		}
 		def locale = m.language ?: Locale.ENGLISH
-		def collection = any{ TheMovieDB.getCollection(m.tmdbId, locale) }{ [] }.collect{ new Movie(it) }
+		def collection = (lookup(m){ TheMovieDB.getCollection(m.tmdbId, locale) } ?: []).collect{ new Movie(it) }
 		collection.findAll{ !(it in known) && !(it in movies) && it.year <= Year.now().value }.each{ part ->
 			// only the year is known
-			if (part.year < Year.now().value || any{ isPast(TheMovieDB.getMovieInfo(part, locale, false).released) }{ false }) {
+			def released = part.year < Year.now().value ? null : lookup(part){ TheMovieDB.getMovieInfo(part, locale, false) }?.released
+			if (part.year < Year.now().value || (released && any{ isPast(released) }{ false })) {
 				println part
 			}
 		}
 		known += collection
+	}
+
+	if (failed) {
+		die "There may be more: ${failed.size()} ${failed.size() == 1 ? 'movie' : 'movies'} could not be looked up (${failed.values().first()})", ExitCode.FAILURE
 	}
 }
