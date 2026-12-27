@@ -4,10 +4,12 @@ import static java.nio.charset.StandardCharsets.*;
 import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.media.MediaDetection.*;
 import static dev.davamu.filebotpro.similarity.Normalization.*;
+import static dev.davamu.filebotpro.util.FileUtilities.*;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,6 +59,9 @@ public class RememberedChoices {
 
 		private static final Pattern TRAILING_YEAR = Pattern.compile("(?<=\\S)\\s+((?:19|20)\\d{2})$");
 
+		// names of files that could be any movie
+		private static final Pattern GENERIC_NAME = Pattern.compile("(?:(?:the |a |main |full )*(?:movie|film|video|title|feature|pel[ií]cula|disc|disk|dvd|cd|part|vts|track|untitled|new)[ _-]?t?\\d*|\\d{1,2})", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
 		private static Key of(String name, String year) {
 			name = normalizePunctuation(name).toLowerCase(Locale.ROOT);
 			return name.isEmpty() ? null : new Key(name, year);
@@ -101,12 +106,15 @@ public class RememberedChoices {
 		 * @return null if neither the file nor its folder have a name that says anything
 		 */
 		public static Key movie(File file) throws Exception {
-			String name = checkMovieStripReleaseInfo(file, false);
+			String name = stripReleaseInfo(getName(file));
 			File folder = guessMovieFolder(file);
 
-			// e.g. Dune (2021)/01.mkv
-			if (folder != null && (name.length() < 2 || name.matches("\\d{1,2}"))) {
-				name = checkMovieStripReleaseInfo(folder, false);
+			// e.g. Dune (2021)/movie.mkv
+			if (folder != null && (name.length() < 2 || GENERIC_NAME.matcher(name).matches())) {
+				name = stripReleaseInfo(folder.getName());
+			}
+			if (name.length() < 2) {
+				name = checkMovieStripReleaseInfo(file, false);
 			}
 
 			List<Integer> years = parseMovieYear(file.getName());
@@ -240,13 +248,32 @@ public class RememberedChoices {
 
 			Path temp = file.resolveSibling(FILE_NAME + ".tmp");
 			Files.write(temp, lines, UTF_8);
-			try {
-				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-			} catch (AtomicMoveNotSupportedException e) {
-				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
-			}
+			replace(temp);
 		} catch (IOException e) {
 			log.log(Level.WARNING, e, cause("Failed to save the remembered choices", e));
+		}
+	}
+
+	private void replace(Path temp) throws IOException {
+		for (int attempts = 20;; attempts--) {
+			try {
+				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+				return;
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+				return;
+			} catch (AccessDeniedException e) {
+				// Windows does not replace a file that another process is reading at this moment
+				if (attempts <= 0) {
+					throw e;
+				}
+				try {
+					Thread.sleep(50);
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					throw e;
+				}
+			}
 		}
 	}
 

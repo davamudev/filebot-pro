@@ -492,8 +492,8 @@ class MovieMatcher implements AutoCompleteMatcher {
 
 		// allow only one select dialog at a time
 		synchronized (selectionMemory) {
-			// Dune.mkv may be another movie in the folder Dune (2021)
-			String selectionKey = (fileQuery.length() >= 2 || folderQuery.length() <= 2 ? fileQuery : folderQuery) + (key == null ? "" : " " + key.year());
+			// Dune.mkv may be another movie in the folder Dune (2021), and movie.mkv is another one in each folder
+			String selectionKey = userQuery != null || key == null ? fileQuery : key.name() + " " + key.year();
 			if (selectionMemory.containsKey(selectionKey)) {
 				chosenByUser.add(movieFile);
 				return selectionMemory.get(selectionKey);

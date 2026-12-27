@@ -143,6 +143,15 @@ public class RememberedChoiceTest {
 	}
 
 	@Test
+	public void eachFolderIsAMovieOfItsOwn() throws Exception {
+		Movie dune = new Movie("Zorblax", new String[0], 2021, 0, 1, Locale.ENGLISH), sequel = new Movie("Zorblax Part Two", new String[0], 2024, 0, 2, Locale.ENGLISH);
+		choices.put(DATABASE, Key.movie(file("Zorblax/movie.mkv")), dune);
+		MovieMatcher matcher = movies();
+		assertSame(dune, matcher.selectMovie(file("Zorblax/movie.mkv"), true, null, true, List.of(sequel, dune), null));
+		assertSame(sequel, matcher.selectMovie(file("Zorblax Part Two/movie.mkv"), false, null, true, List.of(dune, sequel), null));
+	}
+
+	@Test
 	public void rowsTellThatTheyAreRemembered() throws Exception {
 		RenameModel model = new RenameModel();
 		File file = file("Zorblax.mkv"), other = file("Other.mkv");

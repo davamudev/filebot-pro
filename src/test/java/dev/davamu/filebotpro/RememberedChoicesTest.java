@@ -97,6 +97,14 @@ public class RememberedChoicesTest {
 			"Dune.2021.1080p.BluRay.x264-GRP.mkv, dune, 2021", //
 			"Dune (2021)/Dune.mkv, dune, 2021", //
 			"Dune (2021)/01.mkv, dune, 2021", //
+			"Dune (2021)/movie.mkv, dune, 2021", //
+			"Dune Part Two/movie.mkv, dune part two, ''", //
+			"Saw II/film.mkv, saw ii, ''", //
+			"Cars 2 (2011)/The Movie.mkv, cars 2, 2011", //
+			"Cars 2 (2011)/title_t00.mkv, cars 2, 2011", //
+			"Saw II/Main Feature.mkv, saw ii, ''", //
+			"movie.mkv, a movie, ''", //
+			"The Lego Movie/The.Lego.Movie.mkv, the lego movie, ''", //
 			"Dune (2021) 2160p/Dune.2021.mkv, dune, 2021", //
 			"Blade.Runner.2049.2017.1080p.mkv, blade runner 2049, 2017", //
 			"1917.mkv, 1917, ''", //
