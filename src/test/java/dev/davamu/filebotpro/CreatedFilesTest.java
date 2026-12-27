@@ -21,6 +21,7 @@ import dev.davamu.filebotpro.History.Sequence;
 import dev.davamu.filebotpro.cli.ArgumentBean;
 import dev.davamu.filebotpro.cli.ArgumentProcessor;
 import dev.davamu.filebotpro.cli.CmdlineOperations;
+import dev.davamu.filebotpro.cli.PostProcess;
 
 /**
  * Undo of a rename: the artwork, NFO files, subtitles and folders that have been made for the files are taken away as well, but nothing else
@@ -176,6 +177,21 @@ public class CreatedFilesTest {
 		// the history of earlier versions has none
 		String old = out.toString("UTF-8").replaceAll("<create [^>]*/>", "");
 		assertEquals(List.of(), History.importHistory(new ByteArrayInputStream(old.getBytes("UTF-8"))).sequences().get(0).created());
+	}
+
+	@Test
+	public void extrasComeBackTogetherWithTheMovie() throws Exception {
+		file("in/movie-trailer.mkv");
+		file("in/Featurettes/Making of.mkv");
+		Map<File, File> reverted = rename(StandardRenameAction.MOVE, Map.of("in/movie.mkv", "out/Avatar/Avatar.mkv"));
+
+		Map<File, File> renameLog = new LinkedHashMap<File, File>();
+		reverted.forEach((to, from) -> renameLog.put(from, to));
+		assertEquals(2, PostProcess.importExtras(renameLog, StandardRenameAction.MOVE).size());
+		assertEquals(List.of("in/", "out/", "out/Avatar/", "out/Avatar/Avatar-trailer.mkv", "out/Avatar/Avatar.mkv", "out/Avatar/Featurettes/", "out/Avatar/Featurettes/Making of.mkv"), tree());
+
+		run("-revert", folder.toString());
+		assertEquals(List.of("in/", "in/Featurettes/", "in/Featurettes/Making of.mkv", "in/movie-trailer.mkv", "in/movie.mkv"), tree());
 	}
 
 	private String run(String... arguments) throws Exception {

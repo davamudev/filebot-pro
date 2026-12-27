@@ -32,6 +32,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,7 +54,9 @@ import com.sun.jna.Platform;
 import groovy.lang.Closure;
 
 import dev.davamu.filebotpro.CreatedFiles;
+import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RenameAction;
+import dev.davamu.filebotpro.RenameService;
 import dev.davamu.filebotpro.WebServices;
 import dev.davamu.filebotpro.format.MediaBindingBean;
 import dev.davamu.filebotpro.media.EmbeddedTags;
@@ -523,11 +526,15 @@ public class PostProcess {
 	 * extras suffix (e.g. Movie-trailer.mkv is renamed to New Name-trailer.mkv), and Plex extras folders (e.g. Trailers) if
 	 * the source folder holds only one video.
 	 */
-	public static void importExtras(Map<File, File> renameLog, RenameAction action) {
-		importExtras(renameLog, action, new AllowedFolders(List.of()));
+	public static Map<File, File> importExtras(Map<File, File> renameLog, RenameAction action) {
+		return importExtras(renameLog, action, new AllowedFolders(List.of()));
 	}
 
-	public static void importExtras(Map<File, File> renameLog, RenameAction action, AllowedFolders folders) {
+	/**
+	 * @return original path and new path of each of the extras
+	 */
+	public static Map<File, File> importExtras(Map<File, File> renameLog, RenameAction action, AllowedFolders folders) {
+		Map<File, File> extras = new LinkedHashMap<File, File>();
 		Set<File> imported = new HashSet<File>();
 
 		for (Map.Entry<File, File> it : renameLog.entrySet()) {
@@ -548,7 +555,7 @@ public class PostProcess {
 				String name = getNameWithoutExtension(f.getName());
 				java.util.regex.Matcher suffix = EXTRAS_SUFFIX.matcher(name);
 				if (suffix.find() && name.substring(0, suffix.start()).equalsIgnoreCase(sourceName) && imported.add(f)) {
-					transferExtra(f, new File(destinationFolder, destinationName + suffix.group() + "." + getExtension(f)), action, folders);
+					transferExtra(destination, f, new File(destinationFolder, destinationName + suffix.group() + "." + getExtension(f)), action, folders, extras);
 				}
 			}
 
@@ -571,16 +578,17 @@ public class PostProcess {
 				}
 
 				for (File f : listFiles(folder, FILES)) {
-					transferExtra(f, new File(destinationFolder, folder.getName() + File.separator + folder.toPath().relativize(f.toPath())), action, folders);
+					transferExtra(destination, f, new File(destinationFolder, folder.getName() + File.separator + folder.toPath().relativize(f.toPath())), action, folders, extras);
 				}
 
 				// delete extras folders that are empty after moving
 				deleteEmptyFolders(folder);
 			}
 		}
+		return extras;
 	}
 
-	private static void transferExtra(File from, File to, RenameAction action, AllowedFolders folders) {
+	private static void transferExtra(File video, File from, File to, RenameAction action, AllowedFolders folders, Map<File, File> extras) {
 		if (to.exists()) {
 			log.warning(String.format("[extras] File already exists: %s", to));
 			return;
@@ -590,8 +598,13 @@ public class PostProcess {
 			folders.checkSource(from);
 			folders.checkDestination(from, to);
 			log.info(String.format("[extras] %s [%s] to [%s]", action, from, to));
+			List<File> created = CreatedFiles.getMissingFolders(to);
 			to.getParentFile().mkdirs();
-			action.rename(from, to);
+			File renamed = action.rename(from, to);
+
+			// together with the video, so that they are reverted together
+			RenameService.appendHistory(action, HistorySpooler.getInstance().getSequence(video.getParentFile()), from, renamed == null ? to : renamed, created);
+			extras.put(from, renamed == null ? to : renamed);
 		} catch (Exception e) {
 			log.log(Level.WARNING, e, cause(String.format("[extras] Failed to %s [%s]", action, from), e));
 		}
