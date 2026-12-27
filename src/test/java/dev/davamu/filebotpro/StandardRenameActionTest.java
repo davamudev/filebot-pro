@@ -64,6 +64,21 @@ public class StandardRenameActionTest {
 	}
 
 	@Test
+	public void filesStayIfThereCannotBeALink() throws Exception {
+		File original = file("a.mkv", "a"), current = new File(folder.toFile(), "out/b.mkv");
+		try {
+			StandardRenameAction.KEEPLINK.rename(original, current);
+			assertTrue(Files.isSymbolicLink(original.toPath()));
+			assertEquals(List.of("a.mkv = a", "out/b.mkv = a"), files());
+			assertEquals(original, StandardRenameAction.revert(current, original));
+		} catch (IOException e) {
+			// Windows only lets administrators and developers create links
+		}
+		assertFalse(Files.isSymbolicLink(original.toPath()));
+		assertEquals(List.of("a.mkv = a"), files());
+	}
+
+	@Test
 	public void copies() throws Exception {
 		File original = file("a.mkv", "a"), current = new File(folder.toFile(), "b.mkv");
 		for (StandardRenameAction action : List.of(StandardRenameAction.COPY, StandardRenameAction.HARDLINK)) {

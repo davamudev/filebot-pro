@@ -77,6 +77,7 @@ All notable changes to FileBot Pro.
 - Moving a folder to another drive never deletes files that were added or changed in the meantime.
 - `fn:watcher` no longer misses files that arrive right after their folder has been created.
 - `--conflict override` never deletes a file that an earlier run has put aside before it was killed.
+- **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
 
 ### Security
 
