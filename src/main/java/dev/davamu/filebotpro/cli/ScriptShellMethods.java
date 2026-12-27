@@ -60,6 +60,14 @@ public class ScriptShellMethods {
 		return new File(DefaultGroovyMethods.getAt(FileUtilities.listPath(self), range).stream().map(File::getName).collect(joining(File.separator)));
 	}
 
+	/**
+	 * Since Groovy 5 a file is only true if it exists. Scripts and formats ask whether there is a value, e.g. <code>folder ?: f.dir</code> or <code>if (excludeList)</code> before the
+	 * file is created.
+	 */
+	public static boolean asBoolean(File self) {
+		return true;
+	}
+
 	public static File resolve(File self, String name) {
 		return new File(self, name);
 	}

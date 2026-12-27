@@ -97,6 +97,7 @@ All notable changes to FileBot Pro.
 - Watched folders no longer take the files of a long job for new downloads.
 - Scripts such as `fn:watcher` use `--file-order` and a `--conflict` action of your own.
 - A backup from Windows with an OpenSubtitles login no longer keeps the application from starting on Linux and macOS.
+- `fn:amc` uses `excludeList`, `extractFolder`, `storeReport` and `ut_file` again, which it has ignored since 1.4.0.
 
 ## [Unreleased]
 
