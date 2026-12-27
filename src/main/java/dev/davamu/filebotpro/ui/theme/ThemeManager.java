@@ -89,12 +89,13 @@ public final class ThemeManager {
 
 	private static void installBundledFonts() {
 		try {
-			FlatInterFont.install();
+			// each family is loaded when it is needed for the first time
+			FlatInterFont.installLazy();
 			FlatLaf.setPreferredFontFamily(FlatInterFont.FAMILY);
 			FlatLaf.setPreferredLightFontFamily(FlatInterFont.FAMILY_LIGHT);
 			FlatLaf.setPreferredSemiboldFontFamily(FlatInterFont.FAMILY_SEMIBOLD);
 
-			FlatJetBrainsMonoFont.install();
+			FlatJetBrainsMonoFont.installLazy();
 			FlatLaf.setPreferredMonospacedFontFamily(FlatJetBrainsMonoFont.FAMILY);
 		} catch (Throwable e) {
 			debug.log(Level.WARNING, e, e::toString);

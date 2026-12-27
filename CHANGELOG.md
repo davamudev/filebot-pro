@@ -51,6 +51,7 @@ All notable changes to FileBot Pro.
 
 - `fn:watcher` also renames the files that are already in its folders when it starts. `--def existing=n` leaves them alone.
 - `{plex}`, `{jellyfin}`, `{emby}` and `{kodi}` keep the edition of a movie in its name (**Preferences** › **Matching**).
+- The window and the commands start faster.
 - New episodes go to the folder that their series already has, also if the format names it differently (**Preferences** › **Matching**).
 - Subtitles in regional languages are named `.pt-BR`, `.es-419`, `.zh-TW`, `.zh-HK` or `.fr-CA`, as media servers expect.
 - Downloaded subtitles that are forced or for the hearing impaired are named `.forced` or `.SDH`.

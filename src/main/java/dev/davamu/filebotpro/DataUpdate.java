@@ -35,6 +35,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.logging.Level;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -86,7 +87,39 @@ public final class DataUpdate {
 		public static final Manifest EMPTY = new Manifest(FORMAT, Instant.EPOCH, Collections.emptyMap());
 
 		public static Manifest parse(byte[] json) {
-			Object root = readJson(new String(json, UTF_8));
+			String text = new String(json, UTF_8).replace("\r\n", "\n");
+
+			// it is read whenever the application starts, and loading the JSON library takes longer than everything else that is done then
+			Manifest manifest = parseLines(text);
+			return manifest != null && manifest.toJson().equals(text) ? manifest : parseJson(text);
+		}
+
+		private static final Pattern FORMAT_LINE = Pattern.compile("\\s*\"format\": (\\d{1,9}),");
+		private static final Pattern DATE_LINE = Pattern.compile("\\s*\"date\": \"([^\"]+)\",");
+		private static final Pattern FILE_LINE = Pattern.compile("\\s*\"([^\"]+)\": \\{ \"sha256\": \"([^\"]+)\", \"size\": (\\d{1,18}), \"date\": \"([^\"]+)\" \\},?");
+
+		/**
+		 * @return the manifest as {@link #toJson()} writes it, or null
+		 */
+		private static Manifest parseLines(String text) {
+			try {
+				String[] lines = text.split("\n");
+				Matcher format = FORMAT_LINE.matcher(lines[1]), date = DATE_LINE.matcher(lines[2]);
+				Map<String, Entry> files = new TreeMap<String, Entry>();
+				for (int i = 4; i < lines.length; i++) {
+					Matcher file = FILE_LINE.matcher(lines[i]);
+					if (file.matches()) {
+						files.put(file.group(1), new Entry(file.group(2), Long.parseLong(file.group(3)), Instant.parse(file.group(4))));
+					}
+				}
+				return format.matches() && date.matches() ? new Manifest(Integer.parseInt(format.group(1)), Instant.parse(date.group(1)), Collections.unmodifiableMap(files)) : null;
+			} catch (RuntimeException e) {
+				return null;
+			}
+		}
+
+		private static Manifest parseJson(String text) {
+			Object root = readJson(text);
 			Map<String, Entry> files = new TreeMap<String, Entry>();
 			getMap(root, "files").forEach((k, v) -> {
 				String sha256 = getString(v, "sha256");

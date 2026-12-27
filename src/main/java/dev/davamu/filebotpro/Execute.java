@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.lang.ProcessBuilder.Redirect;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import com.sun.jna.Platform;
 
@@ -79,18 +81,12 @@ public class Execute {
 			return null;
 		}
 
-		for (String folder : path.split(File.pathSeparator)) {
-			// PATH entries may be quoted on Windows
-			folder = folder.trim().replace("\"", "");
-			if (folder.length() > 0) {
-				File executable = findExecutable(new File(folder, command), extensions);
-				if (executable != null) {
-					return executable;
-				}
-			}
-		}
-		return null;
+		// PATH entries may be quoted on Windows, and are often in it twice
+		return stream(path.split(File.pathSeparator)).map(folder -> folder.trim().replace("\"", "")).filter(folder -> folder.length() > 0).distinct().map(folder -> findExecutable(new File(folder, command), extensions)).filter(Objects::nonNull).findFirst().orElse(null);
 	}
+
+	// other files on the PATH are opened by another program, which only the shell does (e.g. .JS or .PY)
+	private static final Set<String> EXECUTABLE_EXTENSIONS = Set.of(".COM", ".EXE", ".BAT", ".CMD");
 
 	private static List<String> getExecutableExtensions(String command) {
 		if (!Platform.isWindows()) {
@@ -103,7 +99,7 @@ public class Execute {
 		if (FileUtilities.hasExtension(command, "exe", "com", "bat", "cmd", "ps1")) {
 			extensions.add("");
 		}
-		stream((pathext == null ? ".COM;.EXE;.BAT;.CMD" : pathext).split(";")).map(String::trim).filter(s -> s.startsWith(".")).forEach(extensions::add);
+		stream((pathext == null ? ".COM;.EXE;.BAT;.CMD" : pathext).split(";")).map(String::trim).filter(s -> EXECUTABLE_EXTENSIONS.contains(s.toUpperCase())).forEach(extensions::add);
 		return extensions;
 	}
 

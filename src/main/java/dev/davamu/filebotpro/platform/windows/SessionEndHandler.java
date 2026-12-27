@@ -2,8 +2,6 @@ package dev.davamu.filebotpro.platform.windows;
 
 import static dev.davamu.filebotpro.Logging.*;
 
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.sun.jna.Native;
@@ -57,16 +55,12 @@ public final class SessionEndHandler {
 			return;
 		}
 
-		CountDownLatch ready = new CountDownLatch(1);
-		Thread thread = new Thread(() -> run(ready), "SessionEndHandler");
+		windowProc = SessionEndHandler::windowProc;
+
+		// the first window takes a while, and nobody has to wait for it
+		Thread thread = new Thread(SessionEndHandler::run, "SessionEndHandler");
 		thread.setDaemon(true);
 		thread.start();
-
-		try {
-			ready.await(5, TimeUnit.SECONDS);
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		}
 	}
 
 	/**
@@ -101,12 +95,10 @@ public final class SessionEndHandler {
 		}
 	}
 
-	private static void run(CountDownLatch ready) {
+	private static void run() {
 		try {
 			User32 user32 = User32.INSTANCE;
 			HMODULE instance = Kernel32.INSTANCE.GetModuleHandle(null);
-
-			windowProc = SessionEndHandler::windowProc;
 
 			WNDCLASSEX windowClass = new WNDCLASSEX();
 			windowClass.hInstance = instance;
@@ -120,11 +112,14 @@ public final class SessionEndHandler {
 				debug.warning("CreateWindowEx failed: " + Native.getLastError());
 				return;
 			}
+
+			// files are being renamed already
+			if (busy.get() > 0) {
+				ShutdownBlock.INSTANCE.ShutdownBlockReasonCreate(window, new WString(reason));
+			}
 		} catch (Throwable e) {
 			debug.warning(cause("Failed to register session end handler", e));
 			return;
-		} finally {
-			ready.countDown();
 		}
 
 		// pump messages for the hidden window
