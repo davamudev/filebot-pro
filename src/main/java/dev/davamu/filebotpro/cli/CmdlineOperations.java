@@ -995,8 +995,9 @@ public class CmdlineOperations implements CmdlineInterface {
 								// move the existing file aside, it is only deleted once the replacement is in place
 								overridden = new File(destination.getParentFile(), destination.getName() + ".filebot-old");
 								try {
-									if (existsNoFollowLinks(overridden)) {
-										delete(overridden);
+									// one that is there already may be the only copy, if an earlier run was killed
+									for (int i = 1; existsNoFollowLinks(overridden); i++) {
+										overridden = new File(destination.getParentFile(), destination.getName() + ".filebot-old" + i);
 									}
 									java.nio.file.Files.move(destination.toPath(), overridden.toPath());
 								} catch (Exception e) {

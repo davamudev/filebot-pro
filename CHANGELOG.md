@@ -76,6 +76,7 @@ All notable changes to FileBot Pro.
 - Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
 - Moving a folder to another drive never deletes files that were added or changed in the meantime.
 - `fn:watcher` no longer misses files that arrive right after their folder has been created.
+- `--conflict override` never deletes a file that an earlier run has put aside before it was killed.
 
 ### Security
 
