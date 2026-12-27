@@ -1197,7 +1197,10 @@ public class RenamePanel extends JComponent {
 
 			Action newPreset = newAction("New Preset …", ResourceManager.getIcon("script.add"), a -> {
 				Optional.ofNullable(JOptionPane.showInputDialog(window, "Preset Name:", a.getActionCommand(), JOptionPane.PLAIN_MESSAGE, null, null, "My Preset")).map(Object::toString).map(String::trim).filter(s -> s.length() > 0).ifPresent(n -> {
-					showPresetEditor(new Preset(n, null, null, null, null, null, null, null, null), window);
+					// the name can still be changed in the editor, but it never stands for a preset that is there already
+					Preset preset = new Preset(n, null, null, null, null, null, null, null, null);
+					boolean taken = persistentPresets.keySet().stream().anyMatch(n::equalsIgnoreCase);
+					showPresetEditor(taken ? preset.duplicate(persistentPresets.keySet()) : preset, false, window);
 				});
 			});
 
@@ -1238,7 +1241,7 @@ public class RenamePanel extends JComponent {
 			Object selection = selectDialog.getSelectedValue();
 			if (selection instanceof Preset) {
 				Preset preset = (Preset) selection;
-				showPresetEditor(preset, window);
+				showPresetEditor(preset, true, window);
 			} else if (selection instanceof Action) {
 				Action action = (Action) selection;
 				action.actionPerformed(new ActionEvent(newPreset, ActionEvent.ACTION_PERFORMED, "New Preset …"));
@@ -1538,11 +1541,17 @@ public class RenamePanel extends JComponent {
 		});
 	}
 
-	private void showPresetEditor(Preset preset, Window owner) {
+	/**
+	 * @param stored
+	 *            false for a new preset, which takes the place of no other one
+	 */
+	private void showPresetEditor(Preset preset, boolean stored, Window owner) {
 		try {
 			String name = preset.getName();
 			Set<String> otherNames = new HashSet<String>(persistentPresets.keySet());
-			otherNames.remove(name);
+			if (stored) {
+				otherNames.remove(name);
+			}
 
 			PresetEditor presetEditor = new PresetEditor(owner);
 			presetEditor.setPreset(preset, otherNames);
@@ -1554,18 +1563,22 @@ public class RenamePanel extends JComponent {
 			case SET:
 				Preset changed = presetEditor.getPreset();
 				persistentPresets.put(changed.getName(), changed);
-				if (!changed.getName().equals(name) && persistentPresets.containsKey(name)) {
-					persistentPresets.remove(name);
+				if (stored) {
+					if (!changed.getName().equals(name)) {
+						persistentPresets.remove(name);
+					}
+					WatchManager.getInstance().update(name, changed.getName());
 				}
-				WatchManager.getInstance().update(name, changed.getName());
 				break;
 			case DUPLICATE:
 				// it is stored when it is saved
-				showPresetEditor(presetEditor.getPreset().duplicate(persistentPresets.keySet()), owner);
+				showPresetEditor(presetEditor.getPreset().duplicate(persistentPresets.keySet()), false, owner);
 				break;
 			case DELETE:
-				persistentPresets.remove(name);
-				WatchManager.getInstance().forget(name);
+				if (stored) {
+					persistentPresets.remove(name);
+					WatchManager.getInstance().forget(name);
+				}
 				break;
 			case CANCEL:
 				break;
