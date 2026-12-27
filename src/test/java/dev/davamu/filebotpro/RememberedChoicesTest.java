@@ -111,6 +111,12 @@ public class RememberedChoicesTest {
 			"1917.2019.1080p.mkv, 1917, 2019", //
 			"2001.A.Space.Odyssey.1968.mkv, 2001 a space odyssey, 1968", //
 			"2012.2009.mkv, 2012, 2009", //
+			"Dune (2021)/B1_t00.mkv, dune, 2021", //
+			"Saw II/B1_t00.mkv, saw ii, ''", //
+			"Dune (2021)/00800.m2ts, dune, 2021", //
+			"Dune (2021)/VTS_01_1.vob, dune, 2021", //
+			"U2 (2010)/U2 (2010).mkv, u2, 2010", //
+			"National.Theatre.Live.2019.Fleabag.1080p.mkv, national theatre live fleabag, 2019", //
 	})
 	public void nameOfAMovie(String path, String name, String year) throws Exception {
 		assertEquals(new Key(name, year), Key.movie(folder.resolve(path).toFile()));

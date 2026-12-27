@@ -59,8 +59,8 @@ public class RememberedChoices {
 
 		private static final Pattern TRAILING_YEAR = Pattern.compile("(?<=\\S)\\s+((?:19|20)\\d{2})$");
 
-		// names of files that could be any movie
-		private static final Pattern GENERIC_NAME = Pattern.compile("(?:(?:the |a |main |full )*(?:movie|film|video|title|feature|pel[ií]cula|disc|disk|dvd|cd|part|vts|track|untitled|new)[ _-]?t?\\d*|\\d{1,2})", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+		// names of files that could be any movie, e.g. title_t00.mkv or B1_t00.mkv by MakeMKV, VTS_01_1.vob or 00800.m2ts
+		private static final Pattern GENERIC_NAME = Pattern.compile("(?:(?:the |a |main |full )*(?:movie|film|video|title|feature|pel[ií]cula|disc|disk|dvd|cd|part|track|untitled|new)[ _-]?t?\\d*|vts(?:[ _-]\\d+)*|[a-z]\\d{1,2}(?:[ _-]t\\d+)?|\\d{1,2}|0\\d{4})", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
 		private static Key of(String name, String year) {
 			name = normalizePunctuation(name).toLowerCase(Locale.ROOT);
@@ -110,7 +110,14 @@ public class RememberedChoices {
 			File folder = guessMovieFolder(file);
 
 			// e.g. Dune (2021)/movie.mkv
-			if (folder != null && (name.length() < 2 || GENERIC_NAME.matcher(name).matches())) {
+			boolean generic = GENERIC_NAME.matcher(name).matches();
+			if (generic && folder == null && !parseMovieYear(file.getName()).isEmpty()) {
+				generic = false; // e.g. F1.2025.mkv
+			}
+			if (generic && folder == null) {
+				return null;
+			}
+			if (folder != null && (generic || name.length() < 2)) {
 				name = stripReleaseInfo(folder.getName());
 			}
 			if (name.length() < 2) {
@@ -125,15 +132,23 @@ public class RememberedChoices {
 				return of(name, "");
 			}
 
-			// what follows the year may be the name of the release group, e.g. Dune 2021 GRP
 			for (int i = years.size() - 1; i >= 0; i--) {
 				String year = String.valueOf(years.get(i));
 				int end = name.lastIndexOf(year);
 				if (end > 0) {
-					return of(name.substring(0, end), year);
+					String rest = name.substring(end + year.length()).trim();
+					return of(name.substring(0, end) + (isPartOfName(rest, year, file) ? " " + rest : ""), year);
 				}
 			}
 			return of(name, String.valueOf(years.get(years.size() - 1)));
+		}
+
+		/**
+		 * What follows the year is part of the name (e.g. National Theatre Live 2019 Fleabag), or the name of the release group at the end if there is something else in between (e.g. Dune
+		 * 2021 1080p-GRP)
+		 */
+		private static boolean isPartOfName(String rest, String year, File file) {
+			return !rest.isEmpty() && Pattern.compile(year + "[\\W_]+" + Pattern.quote(rest.split("\\s+")[0]), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(file.getName()).find();
 		}
 	}
 

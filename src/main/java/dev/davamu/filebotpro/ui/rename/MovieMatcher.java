@@ -458,7 +458,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 			header.setBorder(createCompoundBorder(createTitledBorder(""), createPadding(3, 3, 3, 3)));
 
 			// multiple results have been found, user must select one
-			SelectDialog<Movie> selectDialog = new SelectDialog<Movie>(parent, options, thumbnail, true, false, header);
+			SelectDialog<Movie> selectDialog = new SelectDialog<Movie>(parent, options, thumbnail, key != null, false, header);
 
 			selectDialog.setTitle(service.getName());
 			selectDialog.getMessageLabel().setText("<html>" + dev.davamu.filebotpro.ui.i18n.Messages.tr("Select best match for") + " <b>\"" + escapeHTML(query) + "\"</b>:</html>");
@@ -493,7 +493,7 @@ class MovieMatcher implements AutoCompleteMatcher {
 		// allow only one select dialog at a time
 		synchronized (selectionMemory) {
 			// Dune.mkv may be another movie in the folder Dune (2021), and movie.mkv is another one in each folder
-			String selectionKey = userQuery != null || key == null ? fileQuery : key.name() + " " + key.year();
+			String selectionKey = userQuery != null ? userQuery : String.join("|", fileQuery, key == null ? movieFile.getParent() : key.name() + "|" + key.year());
 			if (selectionMemory.containsKey(selectionKey)) {
 				chosenByUser.add(movieFile);
 				return selectionMemory.get(selectionKey);
