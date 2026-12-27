@@ -208,6 +208,26 @@ public class WatchManagerTest {
 	}
 
 	@Test
+	public void runNowLeavesTheOriginalsOfCopiesAlone() throws Exception {
+		Path input = Files.createDirectory(folder.resolve("in")), output = Files.createDirectory(folder.resolve("out"));
+		Preset preset = new Preset("Copy", input.toFile(), null, new ExpressionFormat("{fn}"), LocalDatasource.FILE, null, RenamePanel.MATCH_MODE_STRICT, null, StandardRenameAction.COPY);
+		presets.put("Copy", preset.withOutputFolder(output.toString()));
+		manager = new WatchManager(() -> presets, watched, modes, WatchManager::rename, WatchManager::isRenamed, 300);
+
+		File file = Files.writeString(input.resolve("a.mkv"), "x").toFile();
+		file.setLastModified(System.currentTimeMillis() - 60_000);
+		await(manager.runNow("Copy"));
+		Files.delete(output.resolve("a.mkv"));
+		assertNull(manager.runNow("Copy"));
+
+		// another file with the same name
+		Files.writeString(file.toPath(), "y");
+		file.setLastModified(System.currentTimeMillis() + 5_000);
+		await(manager.runNow("Copy"));
+		assertEquals("y", Files.readString(output.resolve("a.mkv")));
+	}
+
+	@Test
 	public void failuresAreKeptWithTheJob() throws Exception {
 		preset("Videos", folder.toFile(), null, "{fn}");
 		Files.writeString(folder.resolve("a.mkv"), "a");

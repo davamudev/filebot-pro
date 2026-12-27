@@ -344,7 +344,7 @@ public class WatchManager {
 		return submit(preset, files);
 	}
 
-	private static Predicate<File> isRenamed(RenameAction action) {
+	static Predicate<File> isRenamed(RenameAction action) {
 		try {
 			return HistorySpooler.getInstance().isRenamed(action);
 		} catch (Exception e) {
