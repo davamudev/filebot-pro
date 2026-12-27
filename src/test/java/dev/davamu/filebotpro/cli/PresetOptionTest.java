@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -167,6 +168,25 @@ public class PresetOptionTest {
 	}
 
 	@Test
+	public void originalsOfCopiesAreLeftAlone() throws Exception {
+		Path in = Files.createDirectories(folder.resolve("in"));
+		store(new Preset("Files", in.toFile(), null, new ExpressionFormat("done-{fn}"), LocalDatasource.FILE, null, null, null, StandardRenameAction.COPY).withOutputFolder(folder.resolve("out").toString()));
+		file("in/a.mkv");
+		assertEquals(ExitCode.SUCCESS, new ArgumentProcessor().run(parse("-rename", "--preset", "Files")));
+		assertEquals(List.of("in/a.mkv", "out/done-a.mkv"), files());
+
+		// the copy may have been deleted from the library since
+		Files.delete(folder.resolve("out/done-a.mkv"));
+		assertEquals(ExitCode.NOOP, new ArgumentProcessor().run(parse("-rename", "--preset", "Files")));
+		assertEquals(List.of("in/a.mkv"), files());
+
+		// another file with the same name
+		Files.setLastModifiedTime(file("in/a.mkv"), FileTime.fromMillis(System.currentTimeMillis() + 60_000));
+		assertEquals(ExitCode.SUCCESS, new ArgumentProcessor().run(parse("-rename", "--preset", "Files")));
+		assertEquals(List.of("in/a.mkv", "out/done-a.mkv"), files());
+	}
+
+	@Test
 	public void names() throws Exception {
 		assertEquals(ExitCode.NOOP, new ArgumentProcessor().run(parse("-list-presets")));
 
@@ -183,6 +203,29 @@ public class PresetOptionTest {
 		}
 		names.sort(String.CASE_INSENSITIVE_ORDER);
 		assertEquals(names, output.toString(UTF_8).lines().filter(names::contains).toList());
+	}
+
+	@Test
+	public void watcherTakesTheLargestFile() throws Exception {
+		Path in = Files.createDirectories(folder.resolve("in")), out = Files.createDirectories(folder.resolve("out"));
+		store(new Preset("Files", in.toFile(), null, new ExpressionFormat("same"), LocalDatasource.FILE, null, null, null, StandardRenameAction.MOVE).withOutputFolder(out.toString()).withFileOrder("size"));
+		file("in/a.mkv");
+		Files.writeString(file("in/b.mkv"), "a larger file");
+
+		// -rename is what a preset is for
+		ArgumentBean args = parse("-script", "fn:watcher", "--preset", "Files", "--def", "settle=1", "poll=1");
+		assertTrue(args.rename);
+		Thread thread = new Thread(() -> new ArgumentProcessor().run(args));
+		thread.start();
+		try {
+			for (int i = 0; i < 600 && !Files.exists(out.resolve("same.mkv")); i++) {
+				Thread.sleep(50);
+			}
+			assertEquals("a larger file", Files.readString(out.resolve("same.mkv")));
+		} finally {
+			thread.interrupt();
+			thread.join(20_000);
+		}
 	}
 
 	@Test

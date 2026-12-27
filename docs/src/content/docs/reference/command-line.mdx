@@ -232,7 +232,8 @@ filebot-pro -script fn:watcher -rename --preset "My TV Shows" # and the ones tha
   renamed before. **Includes** applies in any case, unless there is a `--file-filter`.
 - Nobody checks the names first, so only reliable matches are accepted whatever the match mode of the preset is.
   `-non-strict` guesses more.
-- Give the preset an **Output Folder**. Without one, the folders of the format are created next to each file.
+- Give the preset an **Output Folder**. Without one, the folders of the format are created next to each file, and
+  `fn:watcher` does not start, because it needs an output folder that exists.
 
 Presets belong to the user who runs the command. For another user, a NAS or a container, copy them with
 [`-export-data` and `-import-data`](/reference/configuration/#backup-and-restore), which replaces the settings there.

@@ -350,6 +350,7 @@ public class ArgumentBean {
 			fileOrder = p.fileOrder == null ? fileOrder : p.fileOrder;
 			output = p.outputFolder == null ? output : p.outputFolder;
 			conflict = p.getConflictAction().name().toLowerCase();
+			rename = true; // that is what a preset is for, also in fn:watcher
 		} catch (IllegalArgumentException e) {
 			throw new CmdLineException(parser, e.getMessage(), e);
 		}

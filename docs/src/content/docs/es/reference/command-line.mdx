@@ -234,7 +234,8 @@ filebot-pro -script fn:watcher -rename --preset "Mis series" # y los que lleguen
   **Incluye** se aplica siempre, salvo que haya un `--file-filter`.
 - Nadie revisa antes los nombres, así que solo se aceptan coincidencias seguras, sea cual sea el modo del preset.
   `-non-strict` adivina más.
-- Dale al preset una **Carpeta de destino**. Si no tiene, las carpetas del formato se crean junto a cada archivo.
+- Dale al preset una **Carpeta de destino**. Si no tiene, las carpetas del formato se crean junto a cada archivo, y
+  `fn:watcher` no arranca, porque necesita una carpeta de destino que exista.
 
 Los presets son del usuario que ejecuta el comando. Para otro usuario, un NAS o un contenedor, cópialos con
 [`-export-data` e `-import-data`](/es/reference/configuration/#copia-de-seguridad-y-restauración), que sustituye los

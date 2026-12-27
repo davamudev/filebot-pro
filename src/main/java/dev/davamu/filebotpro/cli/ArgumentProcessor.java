@@ -11,8 +11,10 @@ import static dev.davamu.filebotpro.util.FileUtilities.*;
 import java.io.Console;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.logging.Level;
@@ -22,8 +24,10 @@ import javax.script.Bindings;
 import javax.script.SimpleBindings;
 
 import dev.davamu.filebotpro.format.ExpressionFormat;
+import dev.davamu.filebotpro.History;
 import dev.davamu.filebotpro.HistorySpooler;
 import dev.davamu.filebotpro.RecycleBin;
+import dev.davamu.filebotpro.RenameAction;
 import dev.davamu.filebotpro.subtitle.SubtitleOptions;
 import dev.davamu.filebotpro.ui.rename.Preset;
 import dev.davamu.filebotpro.StandardRenameAction;
@@ -185,7 +189,7 @@ public class ArgumentProcessor {
 			if (!folder.isDirectory()) {
 				throw new CmdlineException("Folder not found: " + folder);
 			}
-			files.removeAll(HistorySpooler.getInstance().getCompleteHistory().getRenameMap().values());
+			removeRenamedFiles(files, args.getRenameAction());
 			if (files.isEmpty()) {
 				log.info("No files to process in " + folder);
 				return NOOP;
@@ -272,6 +276,22 @@ public class ArgumentProcessor {
 		}
 
 		return exitCode;
+	}
+
+	/**
+	 * Leave the files alone that have been renamed before, and also the originals of copies and links unless they have changed since
+	 */
+	private static void removeRenamedFiles(Set<File> files, RenameAction action) throws Exception {
+		Map<File, Long> renamed = new HashMap<File, Long>();
+		for (History.Sequence sequence : HistorySpooler.getInstance().getCompleteHistory().sequences()) {
+			for (History.Element it : sequence.elements()) {
+				if (action != StandardRenameAction.MOVE) {
+					renamed.put(new File(it.dir(), it.from()), sequence.date().getTime());
+				}
+				renamed.put(resolve(new File(it.dir(), it.from()), new File(it.to())), Long.MAX_VALUE);
+			}
+		}
+		files.removeIf(f -> renamed.getOrDefault(f, 0L) >= f.lastModified());
 	}
 
 	// values of -list, -mediainfo and -find, which are part of the JSON document instead of being printed with -json
