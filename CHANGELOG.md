@@ -6,8 +6,6 @@ All notable changes to FileBot Pro.
 
 ### Added
 
-- `fn:amc` refreshes `jellyfin` and sends notifications with ntfy, Gotify, Telegram and webhooks.
-- `kodi=user:password@host` refreshes a Kodi that asks for a password.
 - Episodes that are not translated have their English title instead of "Episodio 3" (**Preferences** › **Matching** turns it off).
 - `{edition}` in formats: the edition of a movie, e.g. Extended or Director's Cut.
 - The Subtitles panel and the download dialog show which subtitles are forced or for the hearing impaired.
@@ -63,23 +61,16 @@ All notable changes to FileBot Pro.
 - The **Photos** preset and `--db exif` name mov and mp4 videos by the date they were recorded.
 - `{encodedDate}` works again.
 - Rename panel: movies whose title or year does not fit the file name are marked, now also with a warning sign.
-- Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
 - Folders can be renamed to change only the case of their name.
 - `fn:watcher` no longer stops because of a subfolder that it cannot read.
 - `fn:watcher` watches every folder it is given, not only the first one.
 - `fn:watcher` waits for downloads that are not complete.
-- `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
-- `fn:amc` no longer stops with an error when the label of the download client says what it is (`ut_label`).
 - `fn:watcher` passes the `--def` settings of `--apply` on.
-- Moving a folder to another drive never deletes files that were added or changed in the meantime.
-- Rename panel: **Override** never deletes a file whose new name leads to the same file, e.g. on a network drive.
 - Subtitles are named after their own version of a movie or episode if there are several in a folder.
 - Files marked CD1, Part 1 or Disc 1 are parts of the same movie even if their resolution differs.
 - Two editions of a movie are no longer renamed as CD1 and CD2, and two resolutions no longer get the same name.
 - `fn:duplicates` no longer takes two editions of a movie for duplicates.
-- Subtitles that are exported or downloaded without converting them to another format are no longer empty or cut off.
 - A damaged archive is no longer in use until the application is closed.
-- Watch folders and `fn:watcher` no longer miss files that arrive right after their folder has been created.
 - `fn:watcher -extract` renames the files that an earlier run has extracted, and is not stopped by a damaged archive.
 - `fn:watcher` leaves a library alone when its network share is connected again.
 - Subtitle names with `.cc`, `.default`, `.sdh.forced`, `.pt-BR` or `.es-419` keep their language and tags, and such subtitles are not downloaded again every time.
@@ -91,24 +82,15 @@ All notable changes to FileBot Pro.
 - **Export…** applies the timing offset to subtitles that are not converted.
 - `--apply srt` only changes the text encoding of SubRip files, and no longer removes styles or lines.
 - `fn:watcher -extract` keeps the files of archives with the same file names apart.
-- Extracting with `--conflict override` never changes other hard links to the file that it replaces.
-- Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
 - `-revert` brings back upper and lower case in names.
 - Rename panel: **Override** keeps the existing files until the new ones are in their place.
 - `fn:watcher` stops at once if an option is not valid, instead of failing with every file.
 - The box that remembers your choice now remembers the movie, instead of taking the first result for the others.
 - Remembered series are no longer lost after an update, after six months or when the cache is cleared.
-- Watched folders no longer take the files of a long job for new downloads.
 - Scripts such as `fn:watcher` use `--file-order` and a `--conflict` action of your own.
-- A backup from Windows with an OpenSubtitles or Trakt login no longer keeps the application from starting on Linux and macOS.
-- `fn:amc` uses `excludeList`, `extractFolder`, `storeReport` and `ut_file` again, which it has ignored since 1.4.0.
 - The notice of a new version is in the language of the interface.
-- Watched folders rename the other files if one of them fails, e.g. because it is in use.
-- Watched folders wait for downloads that are not complete, and leave hidden files alone.
 - Watched folders: **Run Now** no longer copies the same files again and again.
 - Watched folders no longer miss files that arrive while their preset is saved.
-- **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
-- `--conflict auto` and `fn:duplicates` no longer prefer a PROPER or REPACK of a lower quality.
 - Lists in a format, e.g. the groups of a regular expression, are written with their values again.
 
 ## [Unreleased]
@@ -143,6 +125,8 @@ All notable changes to FileBot Pro.
 - Rename panel: system notification when a long rename is done while you work in another application.
 - Rename panel: status line with counts, rows without match, matches to check and **Find** (`Ctrl`+`F`).
 - File name assistant: an AI model proposes the title of files that are not recognized, with Claude, any OpenAI compatible service or a local model (off by default).
+- `fn:amc` refreshes `jellyfin` and sends notifications with ntfy, Gotify, Telegram and webhooks.
+- `kodi=user:password@host` refreshes a Kodi that asks for a password.
 
 ### Changed
 
@@ -173,6 +157,20 @@ All notable changes to FileBot Pro.
 - `fn:miss` lists missing episodes again instead of stopping with an error.
 - The NFO file of a series is named `tvshow.nfo`, so that Kodi and Jellyfin read it.
 - Artwork and NFO files of a series without season folders go into the folder of the series.
+- `fn:amc` uses `excludeList`, `extractFolder`, `storeReport` and `ut_file` again, which it has ignored since 1.4.0.
+- Subtitles that are exported or downloaded without converting them to another format are no longer empty or cut off.
+- Rename panel: **Override** never deletes a file whose new name leads to the same file, e.g. on a network drive.
+- Reverting a rename never deletes the renamed file or folder if another one has taken its original place.
+- Extracting with `--conflict override` never changes other hard links to the file that it replaces.
+- A backup from Windows with an OpenSubtitles or Trakt login no longer keeps the application from starting on Linux and macOS.
+- `fn:amc` no longer writes API keys and tokens to the log when a server does not answer.
+- Cancelling a copy or a move to another drive stops it at once and leaves no incomplete file.
+- Moving a folder to another drive never deletes files that were added or changed in the meantime.
+- `fn:watcher` no longer misses files that arrive right after their folder has been created.
+- `--conflict override` never deletes a file that an earlier run has put aside before it was killed.
+- **Keeplink** never moves a file if it cannot leave a link in its place, e.g. on Windows without permission for links.
+- `fn:amc` no longer stops with an error when the label of the download client says what it is (`ut_label`).
+- `--conflict auto` and `fn:duplicates` no longer prefer a PROPER or REPACK of a lower quality.
 
 ### Security
 
