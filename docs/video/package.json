@@ -13,7 +13,7 @@
         "render": "npm run music && npm run render:en && npm run render:es && npm run render:posters"
     },
     "dependencies": {
-        "@remotion/cli": "4.0.551",
+        "@remotion/cli": "4.0.552",
         "@remotion/google-fonts": "4.0.551",
         "@remotion/transitions": "4.0.551",
         "lucide-react": "1.94.0",
