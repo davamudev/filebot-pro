@@ -635,13 +635,12 @@ public class RenamePanel extends JComponent {
 		}
 
 		for (int j = 0; j < rows.length; j++) {
-			// keep the match (and its metadata) of names that have not been changed
+			// names that have not been changed still go with the format
 			if (!edited.get(j).equals(names.get(j))) {
-				int i = rows[j];
-				File file = renameModel.files().get(i);
-				renameModel.matches().set(i, new Match<Object, File>(edited.get(j).trim() + '.' + getExtension(file), file));
+				renameModel.setName(rows[j], edited.get(j).trim());
 			}
 		}
+		updateMatchDetails();
 	}
 
 	private static final int MENU_SHORTCUT = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
@@ -926,8 +925,9 @@ public class RenamePanel extends JComponent {
 			renameModel.names().stream().map(String::valueOf).distinct().limit(200).forEach(suggestions::add);
 
 			String string = showInputDialog("Enter Name:", object.toString(), "Edit Name", this, suggestions);
-			if (string != null && string.length() > 0) {
-				renameModel.matches().set(index, new Match<Object, File>(string + '.' + getExtension(file), file));
+			if (string != null && string.length() > 0 && !string.equals(object.toString())) {
+				renameModel.setName(index, string.trim());
+				updateMatchDetails();
 			}
 		} catch (Exception e) {
 			debug.log(Level.WARNING, e, e::toString);
@@ -961,7 +961,7 @@ public class RenamePanel extends JComponent {
 		Object value = match.getValue();
 		File file = match.getCandidate();
 
-		// plain names (e.g. Edit Name) have no bindings, but the file still has media properties
+		// plain names (e.g. from a text file) have no bindings, but the file still has media properties
 		Object info = value instanceof Episode || value instanceof Movie || value instanceof AudioTrack || value instanceof File ? value : null;
 		matchDetails.setSample(file == null && info == null ? null : new MediaBindingBean(info, file, renameModel.getMatchContext(match)));
 	}

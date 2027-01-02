@@ -101,6 +101,7 @@ All notable changes to FileBot Pro.
 - Watched folders no longer miss files that arrive while their preset is saved.
 - Lists in a format, e.g. the groups of a regular expression, are written with their values again.
 - `-revert` brings back the trailers and extras that `--apply extras` has moved.
+- Rename panel: **Edit Name** and **Edit All Names …** keep the match of the file, so that it still gets its artwork and NFO file.
 
 ## [1.6.0] - 2026-12-27
 

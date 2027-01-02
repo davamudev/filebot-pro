@@ -13,6 +13,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,7 @@ import dev.davamu.filebotpro.media.SubtitleFolders;
 import dev.davamu.filebotpro.similarity.EpisodeMetrics;
 import dev.davamu.filebotpro.similarity.Match;
 import dev.davamu.filebotpro.util.ui.SwingUI;
+import dev.davamu.filebotpro.web.AudioTrack;
 import dev.davamu.filebotpro.web.Episode;
 import dev.davamu.filebotpro.web.Movie;
 
@@ -82,6 +84,57 @@ public class RenameModel extends MatchModel<Object, File> {
 
 	// matches that the user has picked for the same name at an earlier time
 	private final Map<Match<Object, File>, Choice> remembered = new HashMap<Match<Object, File>, Choice>();
+
+	// names that the user has typed, by the object of the match, so that they go along when it is moved to another row
+	private final Map<Object, MatchFormatter> editedNames = new IdentityHashMap<Object, MatchFormatter>();
+
+	/**
+	 * Give a file the name that the user has typed. The file keeps its match, e.g. for artwork and NFO files.
+	 */
+	public void setName(int index, String name) {
+		Match<Object, File> match = getMatch(index);
+		File file = match.getCandidate();
+
+		// the name may have been typed with or without the extension
+		String extension = getExtension(file);
+		if (extension != null && name.toLowerCase().endsWith('.' + extension.toLowerCase())) {
+			name = name.substring(0, name.length() - extension.length() - 1);
+		}
+
+		// files may share the object of their match, e.g. a video and its subtitles
+		Object value = copy(match.getValue());
+		if (value == null) {
+			// there is nothing to keep
+			matches().set(index, new Match<Object, File>(extension == null ? name : name + '.' + extension, file));
+			return;
+		}
+
+		Match<Object, File> edited = new Match<Object, File>(value, file);
+		if (confirmed.contains(match)) {
+			confirmed.add(edited);
+		}
+		if (remembered.containsKey(match)) {
+			remembered.put(edited, remembered.get(match));
+		}
+		editedNames.put(value, new EditedNameFormatter(name));
+		matches().set(index, edited);
+	}
+
+	private static Object copy(Object value) {
+		if (value instanceof Episode) {
+			return ((Episode) value).clone();
+		}
+		if (value instanceof Movie) {
+			return ((Movie) value).clone();
+		}
+		if (value instanceof AudioTrack) {
+			return ((AudioTrack) value).clone();
+		}
+		if (value instanceof File) {
+			return new File(((File) value).getPath());
+		}
+		return null;
+	}
 
 	/**
 	 * Never tell the user to check this match
@@ -275,6 +328,11 @@ public class RenameModel extends MatchModel<Object, File> {
 	}
 
 	private MatchFormatter getFormatter(Match<Object, File> match) {
+		MatchFormatter editedName = editedNames.get(match.getValue());
+		if (editedName != null) {
+			return editedName;
+		}
+
 		for (MatchFormatter formatter : formatters.values()) {
 			if (formatter.canFormat(match)) {
 				return formatter;
@@ -513,6 +571,9 @@ public class RenameModel extends MatchModel<Object, File> {
 		protected String doInBackground() throws Exception {
 			probability = getMatchProbability(match);
 			String name = formatter.format(match, extension, context, outputFolder).trim();
+			if (formatter instanceof EditedNameFormatter) {
+				return resolvePath(name); // as it has been typed, without another folder or language
+			}
 			return resolve(SubtitleNames.addTags(match.getCandidate(), match.getValue(), name, context, outputFolder, other -> {
 				return MatchContext.getName(context, other, asList(formatter, extension, outputFolder), it -> formatter.format(new Match<Object, File>(match.getValue(), it), extension, context, outputFolder).trim());
 			}));

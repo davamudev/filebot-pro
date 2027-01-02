@@ -130,6 +130,57 @@ public class RenameModelTest {
 	}
 
 	@Test
+	public void namesThatTheUserHasTyped() throws Exception {
+		Movie matrix = new Movie("The Matrix", 1999);
+		File subtitle = new File("/media/Movies/The.Matrix.1999.en.srt");
+		add(matrix, MATRIX);
+		add(matrix, subtitle);
+
+		// the match stays, and the other file with the same match has its own name
+		model.setName(0, "My 1.5 name");
+		assertEquals(matrix, model.getMatch(0).getValue());
+		assertEquals("My 1.5 name", model.names().get(0).get(10, TimeUnit.SECONDS));
+		assertEquals("The Matrix (1999)", model.names().get(1).get(10, TimeUnit.SECONDS));
+		assertEquals(new File("My 1.5 name.mkv"), model.getRenameMap().get(MATRIX));
+
+		// also with another format, and with the extension
+		model.useFormatter(Movie.class, new ExpressionFormatter("{n}", null, Movie.class));
+		assertEquals("My 1.5 name", model.names().get(0).get(10, TimeUnit.SECONDS));
+		model.setPreserveExtension(false);
+		assertEquals("My 1.5 name.mkv", model.names().get(0).get(10, TimeUnit.SECONDS));
+		model.setName(0, "Another name.mkv");
+		assertEquals("Another name.mkv", model.names().get(0).get(10, TimeUnit.SECONDS));
+		model.setPreserveExtension(true);
+		assertEquals("Another name", model.names().get(0).get(10, TimeUnit.SECONDS));
+
+		// the name goes along with the match if the rows are moved
+		Object value = model.values().get(0);
+		model.values().set(0, model.values().get(1));
+		model.values().set(1, value);
+		assertEquals("The Matrix", model.names().get(0).get(10, TimeUnit.SECONDS));
+		assertEquals("Another name", model.names().get(1).get(10, TimeUnit.SECONDS));
+
+		// a new match has the name of the format
+		model.values().set(1, matrix.clone());
+		assertEquals("The Matrix", model.names().get(1).get(10, TimeUnit.SECONDS));
+	}
+
+	@Test
+	public void typedNamesOfFilesWithoutMatch() throws Exception {
+		add("Some name.mkv", MATRIX);
+		model.setName(0, "My name");
+		assertEquals("My name.mkv", model.getMatch(0).getValue());
+	}
+
+	@Test
+	public void typedNamesKeepWhatTheUserHasPicked() throws Exception {
+		add(new Movie("Inception", 2010), MATRIX);
+		model.confirm(model.getMatch(0));
+		model.setName(0, "My name");
+		assertEquals(1, probability(0));
+	}
+
+	@Test
 	public void subtitlesInSeveralLanguages() throws Exception {
 		Movie matrix = new Movie("The Matrix", 1999);
 		add(matrix, MATRIX);
