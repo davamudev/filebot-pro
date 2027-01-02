@@ -45,6 +45,16 @@ public class NameDetectionTest {
 	}
 
 	@Test
+	public void yearsOfMovies() throws Exception {
+		assertEquals("Dune 2021", reduceMovieName("Dune.2021.1080p", false));
+		assertEquals("Dune 2021", reduceMovieName("Dune2021", false));
+
+		// a part of a longer number is not a year
+		assertNull(reduceMovieName("download-5842021773", false));
+		assertNull(reduceMovieName("download-2021773583794141", false));
+	}
+
+	@Test
 	public void airdate() {
 		assertEquals("2019-03-15", String.valueOf(parseDate("Show.2019.03.15.Title")));
 		assertTrue(isEpisode("Show.2019.03.15.Title", true));

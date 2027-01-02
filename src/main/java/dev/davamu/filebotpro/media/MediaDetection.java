@@ -856,7 +856,8 @@ public class MediaDetection {
 	}
 
 	public static String reduceMovieName(String name, boolean strict) throws IOException {
-		Matcher matcher = compile(strict ? "^(.+)[\\[\\(]((?:19|20)\\d{2})[\\]\\)]" : "^(.+?)((?:19|20)\\d{2})").matcher(name);
+		// a year is a number of its own, and not a part of a longer one, e.g. 5842021773
+		Matcher matcher = compile(strict ? "^(.+)[\\[\\(]((?:19|20)\\d{2})[\\]\\)]" : "^(.+?)(?<!\\d)((?:19|20)\\d{2})(?!\\d)").matcher(name);
 		if (matcher.find() && parseMovieYear(matcher.group(2)).size() > 0) {
 			return String.format("%s %s", trimTrailingPunctuation(matcher.group(1)), matcher.group(2));
 		}

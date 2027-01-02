@@ -93,9 +93,10 @@ public class RememberedChoicesOptionTest {
 
 	@Test
 	public void movies() throws Exception {
-		assertEquals("Zorblax 841.mkv", rename(false, false, "Zorblax.mkv"));
-		assertEquals("Zorblax 438631.mkv", rename(true, false, "Zorblax.mkv"));
-		assertEquals("Zorblax 841.mkv", rename(true, false, "Zorblax (1984)/Zorblax.mkv"));
+		// not right in the temporary folder, because its name has a random number and may tell something about the movie
+		assertEquals("Zorblax 841.mkv", rename(false, false, "Movies/Zorblax.mkv"));
+		assertEquals("Zorblax 438631.mkv", rename(true, false, "Movies/Zorblax.mkv"));
+		assertEquals("Zorblax 841.mkv", rename(true, false, "Movies/Zorblax (1984)/Zorblax.mkv"));
 	}
 
 	@Test
