@@ -1,5 +1,6 @@
 package dev.davamu.filebotpro.ui.rename;
 
+import static java.awt.event.InputEvent.*;
 import static java.awt.event.KeyEvent.*;
 import static java.util.stream.Collectors.*;
 import static javax.swing.KeyStroke.*;
@@ -12,11 +13,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.ListSelectionModel;
 
+import dev.davamu.filebotpro.ResourceManager;
 import dev.davamu.filebotpro.ui.Accessibility;
 import dev.davamu.filebotpro.ui.SelectDialog;
 import dev.davamu.filebotpro.ui.WindowFit;
@@ -24,10 +29,11 @@ import dev.davamu.filebotpro.ui.i18n.Messages;
 import dev.davamu.filebotpro.ui.i18n.Translator;
 import dev.davamu.filebotpro.util.ui.DefaultFancyListCellRenderer;
 import dev.davamu.filebotpro.web.Episode;
+import dev.davamu.filebotpro.web.MultiEpisode;
 import net.miginfocom.swing.MigLayout;
 
 /**
- * Pick the episode of a file from the list of its series, by number or by title
+ * Pick the episode of a file from the list of its series, by number or by title, or all of its episodes if it has more than one
  */
 class EpisodeDialog extends SelectDialog<Episode> {
 
@@ -35,7 +41,9 @@ class EpisodeDialog extends SelectDialog<Episode> {
 	private final JCheckBox companions;
 
 	// still null while the constructor of the superclass fills the list
-	private Episode current;
+	private List<Episode> current;
+
+	private boolean otherSeries = false;
 
 	/**
 	 * @param companions
@@ -54,6 +62,16 @@ class EpisodeDialog extends SelectDialog<Episode> {
 		Accessibility.name(getList(), "Episodes");
 		installAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, getKeyStroke(VK_ESCAPE, 0), getCancelAction());
 
+		// a file may have several episodes
+		getList().setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+		installAction(getSearchField(), JComponent.WHEN_FOCUSED, getKeyStroke(VK_UP, SHIFT_DOWN_MASK), newAction("Extend Selection Up", evt -> extendSelection(getList(), -1)));
+		installAction(getSearchField(), JComponent.WHEN_FOCUSED, getKeyStroke(VK_DOWN, SHIFT_DOWN_MASK), newAction("Extend Selection Down", evt -> extendSelection(getList(), 1)));
+
+		getContentPane().add(new JButton(newAction("Other Series …", ResourceManager.getIcon("action.search"), evt -> {
+			otherSeries = true;
+			close();
+		})), "gap unrel");
+
 		setMinimumSize(WindowFit.scale(520, 420));
 	}
 
@@ -63,6 +81,9 @@ class EpisodeDialog extends SelectDialog<Episode> {
 		if (companions != null) {
 			header.add(companions, "wmin 0");
 		}
+		JLabel hint = new JLabel(Messages.tr("Select several episodes with Ctrl or Shift if the file has more than one."));
+		hint.setEnabled(false);
+		header.add(hint, "wmin 0");
 		return header;
 	}
 
@@ -71,11 +92,46 @@ class EpisodeDialog extends SelectDialog<Episode> {
 	}
 
 	/**
-	 * Start with the episode that the file has
+	 * @return true if the user wants to look for the episode in another series
+	 */
+	public boolean isOtherSeries() {
+		return otherSeries;
+	}
+
+	/**
+	 * @return the episode, or a multi-episode if the user has selected several ones
+	 */
+	@Override
+	public Episode getSelectedValue() {
+		return super.getSelectedValue() == null ? null : join(getList().getSelectedValuesList());
+	}
+
+	static Episode join(List<Episode> selection) {
+		// the episodes are shared with the cache
+		return selection.size() == 1 ? selection.get(0) : new MultiEpisode(selection.stream().map(Episode::clone).toArray(Episode[]::new));
+	}
+
+	private static void extendSelection(JList<?> list, int delta) {
+		int anchor = list.getAnchorSelectionIndex(), lead = list.getLeadSelectionIndex() + delta;
+		if (anchor >= 0 && lead >= 0 && lead < list.getModel().getSize()) {
+			list.setSelectionInterval(anchor, lead);
+			list.ensureIndexIsVisible(lead);
+		}
+	}
+
+	/**
+	 * Start with the episode that the file has, or with all of them
 	 */
 	public void setCurrent(Episode episode) {
-		current = episodes.get(indexOf(episodes, episode));
-		setSelectedValue(current);
+		current = select(episodes, episode);
+		int[] selection = getFilterSelection(episodes);
+		getList().setSelectedIndices(selection);
+		getList().ensureIndexIsVisible(selection[0]);
+	}
+
+	static List<Episode> select(List<Episode> episodes, Episode episode) {
+		Stream<Episode> parts = episode instanceof MultiEpisode ? ((MultiEpisode) episode).stream() : Stream.of(episode);
+		return parts.map(it -> episodes.get(indexOf(episodes, it))).distinct().collect(toList());
 	}
 
 	static int indexOf(List<Episode> episodes, Episode episode) {
@@ -91,21 +147,22 @@ class EpisodeDialog extends SelectDialog<Episode> {
 	}
 
 	@Override
-	protected int getFilterSelection(List<Episode> matches) {
+	protected int[] getFilterSelection(List<Episode> matches) {
 		if (current == null) {
-			return 0;
+			return new int[] { 0 };
 		}
 		if (getSearchField().getText().isBlank()) {
-			return Math.max(0, matches.indexOf(current));
+			int[] selection = current.stream().mapToInt(matches::indexOf).filter(i -> i >= 0).sorted().toArray();
+			return selection.length > 0 ? selection : new int[] { 0 };
 		}
 
 		// 5 is more likely to be the episode of this season
 		for (int i = 0; i < matches.size(); i++) {
-			if (Objects.equals(matches.get(i).getSeason(), current.getSeason())) {
-				return i;
+			if (Objects.equals(matches.get(i).getSeason(), current.get(0).getSeason())) {
+				return new int[] { i };
 			}
 		}
-		return 0;
+		return new int[] { 0 };
 	}
 
 	@Override

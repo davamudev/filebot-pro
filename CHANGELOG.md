@@ -13,6 +13,7 @@ All notable changes to FileBot Pro.
 - Subtitles in a `Subs` folder go next to their video and are named by language (**Preferences** › **Subtitles** turns it off).
 - `fn:amc` and `fn:watcher` take the subtitles of the `Subs` folder of a download along with its video.
 - Rename panel: **Choose Episode …** (`Ctrl`+`E`) picks the right episode of a file, and of its subtitles, from the list of the series.
+- **Choose Episode …** takes several episodes for a file that has more than one, and looks for other series.
 - `fn:subshift` also changes the speed, syncs two lines, brings back the original and shows the new times first with `--action test`.
 - **Adjust Timing …** in the Subtitles and Rename panels fixes subtitles that are early, late or made for another frame rate, with a preview.
 - `{doviProfile}` in formats: the Dolby Vision profile of a video, e.g. 5, 7 or 8.1.

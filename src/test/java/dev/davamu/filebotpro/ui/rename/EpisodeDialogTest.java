@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.davamu.filebotpro.web.Episode;
+import dev.davamu.filebotpro.web.MultiEpisode;
 import dev.davamu.filebotpro.web.SimpleDate;
 
 /**
@@ -72,6 +73,20 @@ public class EpisodeDialogTest {
 		assertEquals("Special 1  ·  Making Of", EpisodeDialog.getLabel(EPISODES.get(5)));
 		assertEquals("07  ·  Title", EpisodeDialog.getLabel(new Episode("Show", null, 7, "Title")));
 		assertEquals("Title", EpisodeDialog.getLabel(new Episode("Show", null, null, "Title")));
+	}
+
+	@Test
+	public void severalEpisodes() {
+		// one episode is the one of the list
+		assertSame(EPISODES.get(1), EpisodeDialog.join(EPISODES.subList(1, 2)));
+
+		Episode episode = EpisodeDialog.join(EPISODES.subList(0, 2));
+		assertEquals(new MultiEpisode(EPISODES.get(0), EPISODES.get(1)), episode);
+		assertEquals("Show - 1x01 & 1x05 - Pilot & Out of Gas", episode.toString());
+
+		// the dialog starts with all of them
+		assertEquals(EPISODES.subList(0, 2), EpisodeDialog.select(EPISODES, episode));
+		assertEquals(EPISODES.subList(3, 4), EpisodeDialog.select(EPISODES, EPISODES.get(3)));
 	}
 
 	@Test

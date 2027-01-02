@@ -409,6 +409,27 @@ class EpisodeListMatcher implements AutoCompleteMatcher {
 		return html.toString();
 	}
 
+	/**
+	 * Ask the user for a series
+	 */
+	public SearchResult selectSeries(File file, String name, Locale locale, Component parent) throws Exception {
+		String query = showInputDialog("Enter series name or id:", name, "Other Series", parent);
+		if (query == null || query.isBlank()) {
+			throw new CancellationException();
+		}
+
+		List<SearchResult> options = search(query.trim(), locale);
+		if (options.isEmpty()) {
+			throw new Exception(String.format("'%s' has not been found.", query.trim()));
+		}
+
+		SearchResult selection = selectSearchResult(singletonList(file), query.trim(), options, false, parent);
+		if (selection == null) {
+			throw new CancellationException();
+		}
+		return selection;
+	}
+
 	public List<Match<File, ?>> justFetchEpisodeList(SortOrder sortOrder, Locale locale, Component parent) throws Exception {
 		// require user input
 		List<String> input = showMultiValueInputDialog("Enter series name or id:", "", "Fetch Episode List", parent);

@@ -210,18 +210,18 @@ public class SelectDialog<T> extends JDialog {
 		if (listModel.isEmpty()) {
 			list.clearSelection();
 		} else {
-			int index = getFilterSelection(matches);
-			list.setSelectedIndex(index);
-			list.ensureIndexIsVisible(index);
+			int[] selection = getFilterSelection(matches);
+			list.setSelectedIndices(selection);
+			list.ensureIndexIsVisible(selection[0]);
 		}
 		selectAction.setEnabled(!listModel.isEmpty());
 	}
 
 	/**
-	 * @return index of the value that is selected if the filter leaves the given ones
+	 * @return index of the value (or of each value, if several can be selected) that is selected if the filter leaves the given ones
 	 */
-	protected int getFilterSelection(List<T> matches) {
-		return 0;
+	protected int[] getFilterSelection(List<T> matches) {
+		return new int[] { 0 };
 	}
 
 	/**

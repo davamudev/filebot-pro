@@ -44,6 +44,7 @@ import java.util.Optional;
 import java.util.PrimitiveIterator;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -798,7 +799,7 @@ public class RenamePanel extends JComponent {
 	}
 
 	private static boolean hasEpisodeList(Object value) {
-		if (!(value instanceof Episode) || value instanceof MultiEpisode) {
+		if (!(value instanceof Episode)) {
 			return false;
 		}
 		SeriesInfo series = ((Episode) value).getSeriesInfo();
@@ -820,13 +821,21 @@ public class RenamePanel extends JComponent {
 		String language = series.getLanguage() == null ? "en" : series.getLanguage();
 		Locale locale = preferred.getLanguage().equals(language) ? preferred : Locale.forLanguageTag(language);
 
-		SwingWorker<List<Episode>, Void> worker = newSwingWorker(() -> db.getEpisodeList(series.getId(), order, locale), episodes -> {
+		chooseEpisode(match, db, series::getId, order, locale);
+	}
+
+	/**
+	 * @param series
+	 *            id of the series, which may ask the user
+	 */
+	private void chooseEpisode(Match<Object, File> match, EpisodeListProvider db, Callable<Integer> series, SortOrder order, Locale locale) {
+		SwingWorker<List<Episode>, Void> worker = newSwingWorker(() -> db.getEpisodeList(series.call(), order, locale), episodes -> {
 			namesList.firePropertyChange(LOADING_PROPERTY, true, false);
 			if (episodes.isEmpty()) {
 				log.warning("No episodes found");
 			} else if (renameModel.matches().contains(match)) {
 				// the row has not changed in the meantime
-				chooseEpisode(match, episode, episodes, order, locale);
+				chooseEpisode(match, db, episodes, order, locale);
 			}
 		}, error -> {
 			namesList.firePropertyChange(LOADING_PROPERTY, true, false);
@@ -840,8 +849,9 @@ public class RenamePanel extends JComponent {
 		worker.execute();
 	}
 
-	private void chooseEpisode(Match<Object, File> match, Episode series, List<Episode> episodes, SortOrder order, Locale locale) {
+	private void chooseEpisode(Match<Object, File> match, EpisodeListProvider db, List<Episode> episodes, SortOrder order, Locale locale) {
 		File file = match.getCandidate();
+		String series = episodes.get(0).getSeriesInfo().getName();
 		List<File> companions = getCompanions(match);
 		PreferencesEntry<String> persistentCompanions = Settings.forPackage(RenamePanel.class).entry("rename.episode.companions").defaultValue("true");
 
@@ -852,7 +862,7 @@ public class RenamePanel extends JComponent {
 		}
 
 		Language language = Language.getLanguage(locale);
-		String description = Stream.of(series.getSeriesInfo().getName(), Messages.tr(order.toString()), language == null ? null : Messages.languageName(language)).filter(Objects::nonNull).collect(joining(" · "));
+		String description = Stream.of(series, Messages.tr(order.toString()), language == null ? null : Messages.languageName(language)).filter(Objects::nonNull).collect(joining(" · "));
 
 		EpisodeDialog dialog = new EpisodeDialog(this, file.getName(), description, episodes, checkBox);
 		if (match.getValue() != null) {
@@ -864,6 +874,13 @@ public class RenamePanel extends JComponent {
 		setOffsetLocation(dialog);
 		dialog.setVisible(true);
 		dialog.saveState(state);
+
+		if (dialog.isOtherSeries()) {
+			EpisodeListMatcher matcher = new EpisodeListMatcher(db, WebServices.isAnimeDatabase(db));
+			Window window = getWindow(this);
+			chooseEpisode(match, db, () -> matcher.selectSeries(file, series, locale, window).getId(), order, locale);
+			return;
+		}
 
 		Episode selection = dialog.getSelectedValue();
 		if (selection == null) {

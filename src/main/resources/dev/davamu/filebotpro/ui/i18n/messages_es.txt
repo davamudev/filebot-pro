@@ -765,6 +765,18 @@ Elegir episodio
 Filter by number or title
 Filtra por número o título
 
+Select several episodes with Ctrl or Shift if the file has more than one.
+Selecciona varios episodios con Ctrl o Mayús si el archivo tiene más de uno.
+
+Other Series
+Otra serie
+
+Other Series …
+Otra serie …
+
+'%s' has not been found.
+No se ha encontrado '%s'.
+
 Special
 Especial
 
