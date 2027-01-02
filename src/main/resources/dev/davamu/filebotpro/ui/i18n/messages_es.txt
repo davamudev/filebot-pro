@@ -11,6 +11,15 @@
 Close
 Cerrar
 
+Close Tab
+Cerrar pestaña
+
+Close Other Tabs
+Cerrar las demás pestañas
+
+Close All Tabs
+Cerrar todas las pestañas
+
 Iconify
 Minimizar
 

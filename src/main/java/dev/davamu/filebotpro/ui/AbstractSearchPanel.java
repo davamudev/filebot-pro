@@ -44,7 +44,7 @@ public abstract class AbstractSearchPanel<S, E> extends JComponent {
 
 	protected final JPanel tabbedPaneGroup = new JPanel(new MigLayout("nogrid, fill, insets 0", "align center", "[fill]8[pref!]4"));
 
-	protected final JTabbedPane tabbedPane = new JTabbedPane();
+	protected final JTabbedPane tabbedPane = ResultTab.createTabbedPane();
 
 	{
 		// the tab titles are what the user has searched for

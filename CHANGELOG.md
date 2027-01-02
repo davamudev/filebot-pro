@@ -42,6 +42,7 @@ All notable changes to FileBot Pro.
 - Unraid: a template sets up the Docker image by filling in fields.
 - **After renaming** tells Plex, Jellyfin, Emby or Kodi about the new files, and sends the names to ntfy, Discord, Telegram and others.
 - **After renaming** also sets the default tracks of mkv files, and takes trailers and other extras along.
+- Episodes and Subtitles: close a tab with the middle mouse button, or right-click it to close the other ones or all of them.
 - **Preferences** › **After Renaming** holds the servers, services and languages, also for `--apply` without `--def`.
 - Undo also removes the artwork, NFO files, subtitles and folders that were added for the files, also with `-revert`.
 - `-json` tells what `-revert` has done.
