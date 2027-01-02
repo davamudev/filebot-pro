@@ -262,12 +262,10 @@ public class RenameModelTest {
 		assertEquals(List.of(one, wrong, second, first), model.files());
 		assertEquals(3, model.names().size());
 		assertEquals(3, model.values().size());
-		probability(2);
-		assertEquals(Set.of(one, wrong, second), model.getRenameMap().keySet());
+		assertEquals(Set.of(one, wrong, second), names().keySet());
 
 		assertEquals(3, model.choose(first, new Episode("Firefly", 1, 5, "Safe")));
-		probability(3);
-		assertEquals(4, model.getRenameMap().size());
+		assertEquals(4, names().size());
 		assertEquals(-1, model.choose(new File("/media/TV/gone.mkv"), new Episode("Firefly", 1, 5, "Safe")));
 	}
 
