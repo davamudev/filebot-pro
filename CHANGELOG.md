@@ -106,6 +106,7 @@ All notable changes to FileBot Pro.
 - Rename panel: **Edit Name** and **Edit All Names …** keep the match of the file, so that it still gets its artwork and NFO file.
 - Anime matched with AniDB has its poster in Match Details, and gets artwork and covers after renaming.
 - Rename panel: **Match Details** are no longer cut off at the bottom of a small window.
+- API keys are no longer written to the error log or to log files.
 
 ## [1.6.0] - 2026-12-27
 

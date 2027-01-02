@@ -425,7 +425,7 @@ public class TMDbClient implements MovieIdentificationService, ArtworkProvider {
 		Object json = cache.json(key, k -> getResource(k, language)).fetch(withPermit(fetchIfNoneMatch(url -> key, cache), r -> REQUEST_LIMIT.acquirePermit())).expire(Cache.ONE_WEEK).get();
 
 		if (asMap(json).isEmpty()) {
-			throw new FileNotFoundException(String.format("Resource is empty: %s => %s", json, getResource(key, language)));
+			throw new FileNotFoundException(String.format("Resource is empty: %s => %s", json, WebRequest.redact(String.valueOf(getResource(key, language)))));
 		}
 		return json;
 	}

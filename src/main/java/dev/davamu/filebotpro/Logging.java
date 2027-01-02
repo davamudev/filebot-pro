@@ -40,6 +40,7 @@ import com.sun.jna.platform.win32.Wincon;
 import com.sun.jna.ptr.IntByReference;
 
 import dev.davamu.filebotpro.util.SystemProperty;
+import dev.davamu.filebotpro.web.WebRequest;
 
 public final class Logging {
 
@@ -147,7 +148,8 @@ public final class Logging {
 			}
 
 			try {
-				ByteBuffer bytes = ByteBuffer.wrap(getFormatter().format(record).getBytes(StandardCharsets.UTF_8));
+				// log files are attached to bug reports, and any message or exception may have the URL of a request
+				ByteBuffer bytes = ByteBuffer.wrap(WebRequest.redact(getFormatter().format(record)).getBytes(StandardCharsets.UTF_8));
 				size += bytes.remaining();
 				while (bytes.hasRemaining()) {
 					channel.write(bytes);

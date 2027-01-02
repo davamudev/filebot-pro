@@ -662,11 +662,13 @@ public final class WebRequest {
 		reader.parse(new InputSource(new StringReader(xml)));
 	}
 
+	private static final Pattern SECRET_PARAMETER = Pattern.compile("\\b(api_?key|key|client|token|access_token|password|pwd|passwd|secret)=[^&\\s]+", Pattern.CASE_INSENSITIVE);
+
 	/**
 	 * Hide API keys, tokens and passwords in log messages (query parameters of request URLs).
 	 */
 	public static String redact(String text) {
-		return text.replaceAll("(?i)\\b(api_?key|key|client|token|access_token|password|pwd|passwd|secret)=[^&\\s]+", "$1=***");
+		return SECRET_PARAMETER.matcher(text).replaceAll("$1=***");
 	}
 
 	public static Supplier<String> log(URL url, long lastModified, Object etag) {

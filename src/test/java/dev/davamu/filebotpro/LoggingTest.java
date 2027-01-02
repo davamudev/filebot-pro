@@ -3,11 +3,13 @@ package dev.davamu.filebotpro;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.logging.Formatter;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
+import java.util.logging.SimpleFormatter;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -59,6 +61,23 @@ public class LoggingTest {
 
 		assertEquals("new\n", Files.readString(file.toPath()));
 		assertTrue(Files.readString(folder.resolve("log.txt.1")).startsWith("a log file"));
+	}
+
+	@Test
+	public void secrets(@TempDir Path folder) throws Exception {
+		File file = folder.resolve("error.log").toFile();
+
+		// in the message and in the exception
+		RotatingFileHandler handler = new RotatingFileHandler(file, false, new SimpleFormatter(), Level.ALL, 0, 0);
+		LogRecord record = new LogRecord(Level.WARNING, "Not found: https://api.example.org/3/movie/1?api_key=SECRET&language=es");
+		record.setThrown(new IOException("Resource is empty: {} => https://api.example.org/lookup?client=SECRET"));
+		handler.publish(record);
+		handler.close();
+
+		String text = Files.readString(file.toPath());
+		assertFalse(text.contains("SECRET"), text);
+		assertTrue(text.contains("movie/1?api_key=***&language=es"), text);
+		assertTrue(text.contains("lookup?client=***"), text);
 	}
 
 	@Test
