@@ -3,6 +3,9 @@ package dev.davamu.filebotpro.ui.rename;
 import static dev.davamu.filebotpro.Logging.*;
 import static dev.davamu.filebotpro.util.ui.SwingUI.*;
 
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,7 +43,25 @@ class MatchInfoCard extends JPanel {
 	private static final int TEXT_WIDTH = 190;
 	private static final int MAX_OVERVIEW = 320;
 
-	private final JLabel poster = new JLabel();
+	private final JLabel poster = new JLabel() {
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			// all of the poster, also if there is not enough room for its size
+			Icon icon = getIcon();
+			if (icon == null || icon.getIconHeight() <= getHeight()) {
+				super.paintComponent(g);
+				return;
+			}
+
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+			double scale = getHeight() / (double) icon.getIconHeight();
+			g2.scale(scale, scale);
+			icon.paintIcon(this, g2, 0, 0);
+			g2.dispose();
+		}
+	};
 	private final JLabel text = new JLabel();
 
 	// posters of the movies and series seen in this session, so that moving through the episodes of a series does not flicker
@@ -64,8 +85,8 @@ class MatchInfoCard extends JPanel {
 		poster.setVerticalAlignment(SwingConstants.TOP);
 		text.setVerticalAlignment(SwingConstants.TOP);
 
-		add(poster, "aligny top, hidemode 3");
-		add(text, "aligny top, wmin 0");
+		add(poster, "aligny top, hmin 0, hidemode 3");
+		add(text, "aligny top, wmin 0, hmin 0");
 		setInfo(null);
 	}
 

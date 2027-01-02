@@ -398,7 +398,7 @@ public class RenamePanel extends JComponent {
 			}
 		}));
 
-		setLayout(new MigLayout("fill, insets dialog, gapx 10", "[fill][align center, pref!][fill]", "[grow, align 33%][]"));
+		setLayout(new MigLayout("fill, insets dialog, gapx 10", "[fill][align center, pref!][fill]", "[grow, align 33%, shrinkprio 200][][]"));
 		add(new LoadingOverlayPane(filesList, filesList, "37", "30"), "grow, sizegroupx list");
 
 		BackgroundFileTransferablePolicy<?> transferablePolicy = (BackgroundFileTransferablePolicy<?>) filesList.getTransferablePolicy();
@@ -430,7 +430,8 @@ public class RenamePanel extends JComponent {
 
 		// match details below the lists (F6)
 		matchDetails.setVisible(Boolean.parseBoolean(persistentMatchDetails.getValue()));
-		add(matchDetails, "newline, span 3, growx, w 0:0, h 260!, hidemode 3");
+		// a window that is not high enough for everything takes the space from the lists first
+		add(matchDetails, "newline, span 3, growx, w 0:0, h 120:260:260, hidemode 3");
 
 		// install F2, F3, F6, F7, 1..9 and Ctrl+O/L/M/N keystroke actions
 		SwingUtilities.invokeLater(this::installKeyStrokeActions);

@@ -40,15 +40,15 @@ class MatchDetailsPanel extends JPanel {
 	private SwingWorker<Map<StreamKind, List<Map<String, String>>>, Void> mediaWorker;
 
 	public MatchDetailsPanel() {
-		super(new MigLayout("fill, insets 0", "[][grow, fill]"));
+		super(new MigLayout("fill, insets 0", "[]0[grow, fill]", "[fill]"));
 
 		mediaPanel.setOpaque(false);
 
 		tabs.addTab("Bindings", new JScrollPane(BindingDialog.createBindingTable(bindingModel)));
 		tabs.addTab("Media", mediaPanel);
 		tabs.addChangeListener(evt -> update());
-		add(card, "growy, hidemode 3");
-		add(tabs, "grow");
+		add(card, "cell 0 0, growy, gapright 7, hmin 0, hidemode 3");
+		add(tabs, "cell 1 0, grow, hmin 0"); // the same column if there is no card
 
 		updateTimer.setRepeats(false);
 		setSample(null);
