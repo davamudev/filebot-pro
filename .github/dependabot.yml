@@ -39,6 +39,12 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    # all Remotion packages need the same version
+    groups:
+      remotion:
+        patterns:
+          - remotion
+          - "@remotion/*"
     commit-message:
       prefix: docs
       include: scope
