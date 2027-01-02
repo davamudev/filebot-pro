@@ -76,6 +76,9 @@ public class MetadataMethods {
 		if (isTheMovieDB(self)) {
 			return preferLanguage(TheMovieDB_TV.getArtwork(self.getId(), category, getLocale(language)), language);
 		}
+		if (isAniDB(self)) {
+			return AniDB.getArtwork(self.getId(), category, getLocale(language)); // one picture for each anime
+		}
 		return emptyList();
 	}
 
@@ -109,6 +112,10 @@ public class MetadataMethods {
 
 	private static boolean isTheTVDB(SeriesInfo info) {
 		return TheTVDB.getIdentifier().equalsIgnoreCase(info.getDatabase()) && info.getId() != null;
+	}
+
+	private static boolean isAniDB(SeriesInfo info) {
+		return AniDB.getIdentifier().equalsIgnoreCase(info.getDatabase()) && info.getId() != null;
 	}
 
 	private static Locale getLocale(Object language) {

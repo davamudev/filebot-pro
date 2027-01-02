@@ -269,7 +269,7 @@ public final class WebServices {
 		}
 	}
 
-	private static class AnidbClient extends dev.davamu.filebotpro.web.AnidbClient {
+	private static class AnidbClient extends dev.davamu.filebotpro.web.AnidbClient implements ThumbnailProvider {
 
 		public AnidbClient(String client, int clientver) {
 			super(client, clientver);
@@ -285,6 +285,22 @@ public final class WebServices {
 			// picture from the bundled anime list (anime-offline-database), so no AniDB request is needed
 			String picture = releaseInfo.getAnidbPictures().get(id);
 			return picture == null ? emptyList() : singletonList(new Artwork(Stream.of("picture"), new URL(picture), null, null));
+		}
+
+		@Override
+		public Map<SearchResult, Icon> getThumbnails(List<SearchResult> keys, ResolutionVariant variant) throws Exception {
+			return ThumbnailServices.getThumbnails(keys, variant, k -> getPoster(k, variant));
+		}
+
+		@Override
+		public URI getPoster(SearchResult k, ResolutionVariant variant) {
+			try {
+				String picture = releaseInfo.getAnidbPictures().get(k.getId());
+				return picture == null ? null : URI.create(picture);
+			} catch (Exception e) {
+				debug.log(Level.WARNING, e, e::toString);
+				return null;
+			}
 		}
 	}
 

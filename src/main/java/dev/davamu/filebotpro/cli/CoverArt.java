@@ -113,6 +113,8 @@ public class CoverArt {
 						artwork.addAll(MetadataMethods.getArtwork(series, "season/" + season, series.getLanguage()));
 					}
 					artwork.addAll(MetadataMethods.getArtwork(series, "posters", series.getLanguage()));
+				} else if (AniDB.getIdentifier().equalsIgnoreCase(series.getDatabase())) {
+					artwork.addAll(MetadataMethods.getArtwork(series, "picture", series.getLanguage()));
 				}
 			}
 		}

@@ -36,6 +36,11 @@ def fetchSeriesArtwork(series, language, seriesFolder, seasonFolder, season = nu
 		return
 	}
 
+	if (series.database == 'AniDB') {
+		fetchArtwork(series, 'picture', language, seriesFolder / 'poster.jpg')
+		return
+	}
+
 	log.warning "Artwork not supported: $series"
 	return
 }
@@ -45,6 +50,11 @@ def fetchEpisodeArtwork(episode, episodeFile) {
 	def thumbnailFile = episodeFile.dir / episodeFile.nameWithoutExtension + '.jpg'
 	if (thumbnailFile.exists()) {
 		log.finest "[SKIP] Artwork already exists: $thumbnailFile"
+		return
+	}
+
+	// AniDB has a picture of the anime, but none of its episodes
+	if (episode.seriesInfo?.database == 'AniDB') {
 		return
 	}
 
